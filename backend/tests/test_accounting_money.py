@@ -1,0 +1,103 @@
+from decimal import Decimal, localcontext
+
+import pytest
+
+from backend.accounting.money import (
+    MAX_AMOUNT,
+    MoneyValidationError,
+    format_canonical,
+    parse_canonical,
+    parse_human,
+    requires_confirmation,
+    validate_amount,
+    validate_budget_limit,
+)
+
+
+@pytest.mark.parametrize("text", ["0.01", "100000.50", "999999999.99"])
+def test_canonical_round_trip(text):
+    value = parse_canonical(text)
+    assert isinstance(value, Decimal)
+    assert format_canonical(value) == text
+
+
+@pytest.mark.parametrize("text", [
+    "1000", "1000.5", "1,000.50", "₹1000.50", " ₹ 1,000.50 \t",
+])
+def test_human_small_amounts(text):
+    expected = Decimal("1000.00") if text == "1000" else Decimal("1000.50")
+    assert parse_human(text) == expected
+
+
+@pytest.mark.parametrize("text", ["1,23,456.78", "123,456.78", "123456.78"])
+def test_indian_and_international_grouping(text):
+    assert parse_human(text) == Decimal("123456.78")
+
+
+@pytest.mark.parametrize("text", ["99,99,99,999.99", "999,999,999.99"])
+def test_grouped_maximum(text):
+    assert parse_human(text) == MAX_AMOUNT
+
+
+@pytest.mark.parametrize("text", [
+    "1,00,00", "123,45,678", "1,23,456,789", "1,234,56", "1,,000",
+    ",100", "100,", "01,234", "0,123", "1 000", "1,000 .50",
+    "+1", "-1", "(1)", "1e2", "1E+2", "NaN", "sNaN", "Infinity",
+    "-Infinity", "1.005", "1.000", "1.", ".50", "₹₹1", "1₹", "$1",
+    "", " ", None, 1.5, True, Decimal("1.00"), "١٢.٣٤",
+])
+def test_invalid_human_input(text):
+    with pytest.raises(MoneyValidationError):
+        parse_human(text)
+
+
+@pytest.mark.parametrize("text", [
+    "1", "1.0", "01.00", " 1.00", "1.00\n", "₹1.00", "1,000.00",
+    "+1.00", "-1.00", "1e2", "1.000", "NaN", None, 1.0, True,
+])
+def test_canonical_is_stricter_than_human_input(text):
+    with pytest.raises(MoneyValidationError):
+        parse_canonical(text)
+
+
+@pytest.mark.parametrize("parser", [parse_canonical, parse_human])
+def test_positive_amount_bounds(parser):
+    assert parser("0.01") == Decimal("0.01")
+    assert parser("999999999.99") == MAX_AMOUNT
+    for text in ["0.00", "1000000000.00"]:
+        with pytest.raises(MoneyValidationError):
+            parser(text)
+    assert parser("0.00", positive=False) == Decimal(0)
+
+
+@pytest.mark.parametrize("value", [Decimal("0"), Decimal("-0.01"), Decimal("1000000000")])
+def test_budget_limits_are_strictly_positive_and_bounded(value):
+    with pytest.raises(MoneyValidationError):
+        validate_budget_limit(value)
+
+
+@pytest.mark.parametrize("value", [1.0, 1, True, "1.00", Decimal("NaN"), Decimal("Infinity"), Decimal("1.000")])
+def test_no_float_or_inexact_decimal_validation(value):
+    with pytest.raises(MoneyValidationError):
+        validate_amount(value)
+
+
+def test_confirmation_threshold_and_positive_transaction_contract():
+    assert not requires_confirmation(Decimal("99999.99"))
+    assert not requires_confirmation(Decimal("100000.00"))
+    assert requires_confirmation(Decimal("100000.01"))
+    with pytest.raises(MoneyValidationError):
+        requires_confirmation(Decimal("0.00"))
+
+
+def test_exact_arithmetic_and_aggregate_formatting():
+    assert format_canonical(parse_canonical("0.10") + parse_canonical("0.20")) == "0.30"
+    assert format_canonical(Decimal("-50.00")) == "-50.00"
+    assert format_canonical(Decimal("-0.00")) == "0.00"
+    assert format_canonical(Decimal("1999999999.98")) == "1999999999.98"
+    with localcontext() as context:
+        context.prec = 2
+        assert format_canonical(Decimal("123456.78")) == "123456.78"
+    for value in [Decimal("1.000"), Decimal("NaN"), 0.1]:
+        with pytest.raises(MoneyValidationError):
+            format_canonical(value)
