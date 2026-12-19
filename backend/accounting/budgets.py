@@ -16,9 +16,21 @@ from .dates import DateContext, DateWindow, month_window, require_date
 from .money import exact_context, validate_amount, validate_budget_limit
 
 
-def _identifier(value: str) -> None:
-    if not isinstance(value, str) or not value.strip():
-        raise ValueError("A nonempty stable identifier is required.")
+MAX_IDENTIFIER_LENGTH = 128
+
+
+def require_identifier(value: str) -> None:
+    """Identifiers are compared exactly, so "cat-a " must not pass as "cat-a".
+
+    Requires a nonblank string without surrounding whitespace and of bounded
+    length. Database UUIDs and the "uncategorized" fallback satisfy this.
+    """
+    if (not isinstance(value, str) or not value.strip() or value != value.strip()
+            or len(value) > MAX_IDENTIFIER_LENGTH):
+        raise ValueError("A nonempty, unpadded stable identifier is required.")
+
+
+_identifier = require_identifier
 
 
 @dataclass(frozen=True)

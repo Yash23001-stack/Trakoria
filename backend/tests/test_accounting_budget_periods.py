@@ -3,6 +3,7 @@ from decimal import Context, Decimal, localcontext
 
 import pytest
 
+from backend.accounting import budget_periods as bp
 from backend.accounting.budget_periods import BudgetRule, Entry, budget_window, evaluate, reference_day
 from backend.accounting.dates import parse_context
 
@@ -146,3 +147,20 @@ def test_invalid_inputs_are_rejected():
 def test_stored_amounts_above_the_input_maximum_still_read():
     (result,), _ = evaluate(DEC, [rule(amount="5000000000.00")], [exp("2026-12-02", "1234567890.12")])
     assert result.remaining == Decimal("3765432109.88")
+
+
+# BUG-012: identifiers are compared exactly, so padded or oversized ids are refused.
+@pytest.mark.parametrize("bad", ["", "   ", "food ", " food", "\tfood", "food\n", "x" * 129, None, 7])
+def test_padded_blank_or_oversized_identifiers_are_rejected(bad):
+    with pytest.raises((ValueError, TypeError)):
+        bp.BudgetRule("b1", bad, Decimal("10.00"), "monthly", date(2026, 1, 1), None)
+    with pytest.raises((ValueError, TypeError)):
+        bp.BudgetRule(bad, "food", Decimal("10.00"), "monthly", date(2026, 1, 1), None)
+    with pytest.raises((ValueError, TypeError)):
+        bp.Entry(bad, date(2026, 12, 1), Decimal("1.00"), "expense")
+
+
+@pytest.mark.parametrize("good", ["food", "uncategorized", "3f1c9a52-0b6e-4c8e-9d7a-2f5b8e1a6c43", "x" * 128])
+def test_normal_identifiers_are_accepted(good):
+    assert bp.BudgetRule("b1", good, Decimal("10.00"), "monthly", date(2026, 1, 1), None).category_id == good
+    assert bp.Entry(good, date(2026, 12, 1), Decimal("1.00"), "expense").category_id == good

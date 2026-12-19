@@ -25,6 +25,7 @@ from decimal import Decimal, localcontext
 from typing import Literal
 
 from .dates import DateContext, DateWindow, month_window, require_date
+from .budgets import require_identifier
 from .money import MoneyValidationError, exact_context
 
 Period = Literal["weekly", "monthly", "yearly", "custom"]
@@ -55,8 +56,8 @@ class BudgetRule:
     end_date: date | None  # inclusive
 
     def __post_init__(self) -> None:
-        if not self.id or not self.category_id:
-            raise ValueError("Budget id and category id are required.")
+        require_identifier(self.id)
+        require_identifier(self.category_id)
         _stored_amount(self.amount)
         if self.period not in _PERIODS:
             raise ValueError("Unsupported budget period.")
@@ -75,8 +76,7 @@ class Entry:
     type: Literal["expense", "income"]
 
     def __post_init__(self) -> None:
-        if not self.category_id:
-            raise ValueError("Category id is required.")
+        require_identifier(self.category_id)
         require_date(self.transaction_date)
         _stored_amount(self.amount)
         if self.type not in ("expense", "income"):
