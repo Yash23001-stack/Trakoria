@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 
 /**
  * Close a modal dialog with the Escape key while `active`.
@@ -7,7 +7,10 @@ import { useEffect, useRef } from 'react';
  */
 export function useEscapeToClose(active: boolean, onClose: () => void) {
   const latest = useRef(onClose);
-  latest.current = onClose;
+  // Keep the newest callback without re-subscribing; updated after render, not during it.
+  useLayoutEffect(() => {
+    latest.current = onClose;
+  });
   useEffect(() => {
     if (!active) return undefined;
     const onKeyDown = (event: KeyboardEvent) => {
