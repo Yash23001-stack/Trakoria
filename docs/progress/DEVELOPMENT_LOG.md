@@ -2960,3 +2960,25 @@ Backend cwd: `C:/Yash Personal/Trakoria-worktrees/auth-p1`. Runner is a review a
 - A later SDK auth event is accepted as authoritative. These promise-ordering regressions do not claim to identify or suppress a genuinely later external SDK event by attributing it to an earlier action; changing SDK event semantics without evidence would exceed this minimal patch.
 - Original recovery checkout, QA/grants/performance worktrees were not modified. No commits, staging, push, deployment, Docker/Supabase/PostgreSQL startup, hosted requests or real financial data were used. The runner and dependency copy only read installed tooling from the recovery checkout.
 - Final Git verification: `git diff --check` exit 0, no whitespace errors (informational log LF/CRLF notice only). Final status: 15 modified tracked files, 5 untracked files, nothing staged; this review changed 5 existing test files, added 2 test files and appended this T-012 subsection. The other application changes predated the review. Branch and HEAD remain unchanged.
+
+## 2026-12-19 - Workstream preservation, test baseline and integration candidate
+
+### Preservation (no working files, indexes or existing branches changed)
+- Local, unpushed snapshot branches built via a temporary index, parented on `df0365d`: `snapshot/2026-12-19/{main,auth-p1,auth-qa,grants-audit,auth-review}`. All 149 changed files hash-verified against their checkouts; `auth-review` also fetched into the main repository. Ignored evidence (`.trakoria`, QA logs) is not included and remains covered only by the 2026-10-28 backup, which is still not restore-verified.
+
+### Fresh baseline (outbound network denied by a test-run socket/DNS guard; 0 attempts blocked)
+- Auth review checkout: backend 83 passed / 4 skipped; supabase 20 passed; frontend 178 passed / 2 failed; lint and TypeScript exit 0.
+- Main checkout: backend 222 passed / 4 skipped (includes 139 accounting); supabase 26 passed; frontend 125 passed / 2 failed; lint and TypeScript exit 0.
+- Grants audit: supabase 120 passed + 33 subtests (transport-guard remediation included, also passes without the external guard); backend 79 passed / 4 skipped.
+- The 4 skips everywhere are the opt-in local Supabase integration tests (not run; no stack started).
+- TEST-001: the 2 frontend failures were `DashboardPage.test.tsx` fixtures dated October 2026 while the page defaults to the current month; a time-dependent test defect, not a product regression.
+
+### Integration candidate: branch `integration/2026-12` (worktree `Trakoria-worktrees/integration`, local only)
+- Commits: auth T-012 from the review candidate; grants/RLS audit + remediation (its stricter local-Supabase safety bundle supersedes the T-012 versions of the safety and RLS integration tests, by decision); accounting foundation unchanged; 2026-10-22 handover evidence; section-wise development-log merge; TEST-001 test-only clock pin.
+- Verified that no test case was dropped: P1 test variants are superseded by renamed/stricter review versions; P1 race suites are kept as `*.implementation.test.tsx`; main's earlier race-test drafts contain no unique cases.
+- Results on the candidate: backend 229 passed / 4 skipped; supabase 120 passed + 33 subtests; frontend 180 passed / 0 failed (23 files); lint, TypeScript, Vite build (79 modules) and `git diff --check` exit 0.
+
+### Not verified / remaining
+- No PostgreSQL/pgTAP, two-user RLS, hosted grants, real browser/mobile/OAuth, deployed revision, `/api/secure/data` 502 or latency measurement.
+- Known open defects carried forward to step 5: budget spend ignores budget dates, UI caps usage at 100%, money transported as floats, `todayISO()` uses UTC, `budgets.py` inherits Emax/Emin/traps from the caller's Decimal context, shortcut labels without handlers.
+- Not release-approved. Nothing pushed, merged into `main` or deployed.
