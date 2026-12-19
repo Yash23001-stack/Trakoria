@@ -21,7 +21,7 @@ Retested on 2026-12-19 against `dev` at `5e6b0c0` and against production (`trako
 
 | ID | Was | Title | Sev | Module | State | Retest evidence (2026-12-19) | Next action |
 |---|---|---|---|---|---|---|---|
-| BUG-001 | DB-02 | Financial data isolation not fully verified | P0 | DB / RLS | NEEDS-EVIDENCE | Read isolation PASS (CURRENTLY VERIFIED, local isolated stack): user B got 0 rows while user A had 10,000, through the real backend, PostgREST and RLS. Direct PostgREST cross-user select/update/delete/insert, and category-ownership guards: NOT RUN. The opt-in RLS tests are deliberately mock-only since the grants remediation (`local_network_guard`: "Re-enabling a disposable database run requires a separately reviewed harness"). | Build and approve a local-only, two-user isolation probe on the isolated stack covering read, update, delete, insert and foreign category IDs. |
+| BUG-001 | DB-02 | Financial data isolation not fully verified | P0 | DB / RLS | VERIFIED (local) | CURRENTLY VERIFIED 2026-12-19, isolated local stack with migrations 001 and 002: two-user probe 42 PASS / 0 FAIL (`Trakoria-diagnostics/rls-isolation-20261219`). B cannot read, change, delete, insert into, re-own or re-categorize A's transactions, budgets or categories, directly via PostgREST or via the API; A's rows are re-read unchanged after every attempt. Anonymous access is denied (401 / 42501). The internal functions cannot be called by B or anonymous. Owner controls succeed. Hosted verification is still BUG-002. | Keep the probe as the regression check; rerun after any migration change. Hosted equivalent once BUG-007 and BUG-002 are unblocked. |
 | BUG-002 | DB-01 | Hosted grants and RLS not verified | P0 | DB / hosted | BLOCKED | No access to the hosted Supabase dashboard (see BUG-007). Migration-level grants audit exists (`supabase/review/data_api_grants_audit.sql`, read-only). | After access is regained, run the read-only audit SQL in the hosted SQL editor and record the output. |
 | BUG-003 | API-01 | `/api/secure/data` returns HTTP 502 | P1 | API / storage | NEEDS-EVIDENCE | Not reproduced: both owner HAR captures (08:47 and 09:00 UTC) returned 200. PROPOSED cause: the app's 10 s Supabase timeout is exceeded when Render's wake-up (BUG-004) coincides with cross-region connection setup (BUG-005). | Deploy BUG-005's fix, then capture any 502 with UTC time and the matching sanitized Render log line (`table`, `status`, `code`, `reason`). |
 | BUG-004 | UI-02 | First load stalls about 15 s | P1 | Hosting | OPEN | CURRENTLY VERIFIED (owner HAR): CORS preflight for `/api/auth/me` waited 15.1 s and the GET took 2.2 s, then data loaded. The cause is the Render Free instance waking from sleep. | Free-tier options: an honest "waking server" UI state, and/or a keep-alive ping (test that it passes Cloudflare; see BUG-020). |
@@ -76,7 +76,7 @@ Auth suites on `dev`: 111 frontend tests (13 files) and 23 backend JWT/JWKS test
 
 ## Suggested order
 
-1. **Security first:** BUG-001 (approved local isolation probe), then BUG-007 so BUG-002 becomes possible.
+1. **Security first:** BUG-001 is done locally (42/42). Next, BUG-007 so BUG-002 becomes possible.
 2. **Reliability:** release BUG-005 and BUG-008, then watch BUG-003. Add the BUG-004 wake-up UX.
 3. **Small fixes on `dev`:** BUG-010, BUG-011, BUG-012, BUG-013 to BUG-015, BUG-021.
 4. **Larger work:** BUG-009, BUG-006 (after access), BUG-019 decision.
