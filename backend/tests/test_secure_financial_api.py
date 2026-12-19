@@ -45,8 +45,16 @@ def configure(client, monkeypatch, current_user: AuthenticatedUser, responses: l
             raise response
         return response
 
-    monkeypatch.setattr("backend.postgres.financial.requests.request", fake_request)
+    monkeypatch.setattr("backend.postgres.financial._send", fake_request)
     return calls
+
+
+@pytest.fixture(autouse=True)
+def sequential_reads(monkeypatch):
+    # Responses here are scripted in call order (transactions, then budgets),
+    # so run the dashboard's parallel reads in order. Concurrency itself is
+    # covered in test_financial_connections.py.
+    monkeypatch.setattr("backend.postgres.financial._in_parallel", lambda *calls: [call() for call in calls])
 
 
 def teardown_function():

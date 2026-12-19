@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import contextvars
 import csv
 import io
 import logging
 import re
+from concurrent.futures import ThreadPoolExecutor
+from http.cookiejar import DefaultCookiePolicy
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
@@ -41,6 +44,53 @@ _FILTER_PATTERN = re.compile(r"((?:^|[?&])[\w.]+=(?:eq|neq|gt|gte|lt|lte|like|il
 PAGE_SIZE = 1000
 MAX_LIST_ROWS = 1_000_000
 _CONTENT_RANGE_TOTAL = re.compile(r"^(?:\d+-\d+|\*)/(\d+)$")
+POOL_SIZE = 32
+
+
+def _new_session() -> requests.Session:
+    """One keep-alive connection pool for all Supabase REST calls.
+
+    Reusing connections avoids a new TCP and TLS handshake per call, which is
+    paid on every hop between the API host and Supabase. The session holds no
+    per-user state: credentials are passed on each request, cookies are
+    refused (so nothing set by Supabase or its CDN is ever shared between
+    users), and redirects are not followed.
+    """
+    session = requests.Session()
+    session.cookies.set_policy(DefaultCookiePolicy(allowed_domains=[]))
+    adapter = requests.adapters.HTTPAdapter(pool_connections=4, pool_maxsize=POOL_SIZE, max_retries=0)
+    session.mount("https://", adapter)
+    session.mount("http://", adapter)
+    return session
+
+
+_SESSION = _new_session()
+# Independent reads of one request run side by side; small, process-wide pool.
+_READS = ThreadPoolExecutor(max_workers=8, thread_name_prefix="supabase-read")
+
+
+def _send(method: str, url: str, **kwargs):
+    return _SESSION.request(method, url, allow_redirects=False, **kwargs)
+
+
+def _in_parallel(*calls):
+    """Run zero-argument callables concurrently; return results in order.
+
+    Each runs in a copy of the caller's context (request-scoped context
+    variables stay visible). All calls finish before returning; the first
+    failure, in argument order, is re-raised.
+    """
+    futures = [_READS.submit(contextvars.copy_context().run, call) for call in calls]
+    outcomes = []
+    for future in futures:
+        try:
+            outcomes.append((True, future.result()))
+        except BaseException as exc:  # collected so every call completes first
+            outcomes.append((False, exc))
+    for ok, value in outcomes:
+        if not ok:
+            raise value
+    return [value for _, value in outcomes]
 
 
 @dataclass(frozen=True)
@@ -70,7 +120,7 @@ class SupabaseRestClient:
             **kwargs.pop("headers", {}),
         }
         try:
-            response = requests.request(
+            response = _send(
                 method,
                 f"{self.rest_url}/{upstream_path}",
                 headers=headers,
@@ -86,7 +136,8 @@ class SupabaseRestClient:
             _log_storage_failure(method, upstream_path, reason="request_exception", exc=exc)
             raise _storage_error() from exc
 
-        if response.status_code >= 400:
+        # Redirects are never followed (see _send); treat them as failures too.
+        if response.status_code >= 300:
             _log_storage_failure(
                 method,
                 upstream_path,
@@ -391,8 +442,7 @@ def _summary_payload(summary) -> dict[str, Any]:
 
 
 def dashboard_data(client: SupabaseRestClient, context: DateContext) -> dict[str, Any]:
-    transaction_rows = list_transactions(client)
-    budget_rows = list_budgets(client)
+    transaction_rows, budget_rows = _in_parallel(lambda: list_transactions(client), lambda: list_budgets(client))
     transactions = [
         {
             "id": row["id"],
@@ -425,7 +475,8 @@ def dashboard_data(client: SupabaseRestClient, context: DateContext) -> dict[str
 
 
 def budget_payload(client: SupabaseRestClient, context: DateContext) -> dict[str, Any]:
-    items, _ = _evaluate_budgets(context, list_transactions(client), list_budgets(client))
+    transaction_rows, budget_rows = _in_parallel(lambda: list_transactions(client), lambda: list_budgets(client))
+    items, _ = _evaluate_budgets(context, transaction_rows, budget_rows)
     return {"budgets": items}
 
 

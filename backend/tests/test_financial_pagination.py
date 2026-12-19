@@ -87,7 +87,7 @@ def storage(monkeypatch):
     monkeypatch.setenv("SUPABASE_ANON_KEY", "local-anon-key")
 
     def install(fake: FakePostgrest) -> financial.SupabaseRestClient:
-        monkeypatch.setattr("backend.postgres.financial.requests.request", fake)
+        monkeypatch.setattr("backend.postgres.financial._send", fake)
         return financial.get_financial_client(USER)
 
     return install
