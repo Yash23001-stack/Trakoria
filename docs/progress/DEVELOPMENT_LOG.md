@@ -3106,3 +3106,9 @@ Backend cwd: `C:/Yash Personal/Trakoria-worktrees/auth-p1`. Runner is a review a
 - `325836b`: removed the five SQLite routes (contained with 403 since T-010), `verify_pin`, the `config.json` loader, `backend/{bot,db,parser,export}.py`, `backend/config.json`, the frontend PIN client functions and the unused `AiInsights` component; `.env.example`, README tree and STARTUP's `APP_PIN` note updated. The bot had no Telegram dependency in `requirements.txt`, so it could not run in production. No data files are tracked or were touched.
 - Tests: the 7 containment tests are replaced by 22 checks (routes 404/405 with or without a PIN, modules gone, secure routes still 401 without a token); the SQLite-fallback test now asserts a fail-closed 502. Results: backend 414 passed / 4 skipped; supabase 120 + 33 subtests; frontend 303 passed; lint, TypeScript, build exit 0; network guard 0 blocked.
 - Owner follow-ups (not done here): confirm no Render background worker runs `bot.py`; optionally delete the unused `APP_PIN`, `BOT_TOKEN`, `CHAT_ID` environment variables on Render.
+
+## 2026-12-19 - Release candidate 2026-12-RC2 prepared
+
+- Candidate `dev` at `6330df0` (16 commits over `main` `2790ae8`): BUG-009, BUG-019, BUG-023 to BUG-027. No migrations or dependency changes; new deploy file `frontend/public/_headers`; legacy env vars no longer read. Mixed old/new versions checked compatible in both directions.
+- QA on a clean `git archive`: backend 414 passed / 4 skipped; supabase 120 + 33 subtests; frontend 303 passed; lint, TypeScript, production build (with `_headers`, no keys) exit 0. Local stack on the candidate: isolation 42/42; timing at 95 ms RTT 228/236/299 ms for 50/1,000/10,000 rows. Network guard 0 blocked.
+- Release document `docs/release/2026-12-RC2.md`: verdict GO (conditional: owner confirms no Render worker runs `bot.py`, and is available for post-deploy checks). Nothing pushed or deployed.
