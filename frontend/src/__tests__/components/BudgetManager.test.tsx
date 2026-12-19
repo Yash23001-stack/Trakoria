@@ -79,9 +79,39 @@ describe('BudgetManager', () => {
       amount: '2000.00',
     })));
 
-    await user.click(screen.getByRole('button', { name: /delete/i }));
+    await user.click(screen.getByRole('button', { name: /^delete$/i }));
+    expect(onDeleteBudget).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: /delete budget/i }));
 
-    expect(onDeleteBudget).toHaveBeenCalledWith('budget-a');
+    await waitFor(() => expect(onDeleteBudget).toHaveBeenCalledWith('budget-a'));
+  });
+
+  // BUG-027: deleting asks first; Escape or Cancel keep the budget; failures are shown.
+  it('asks before deleting a budget and shows a failed delete', async () => {
+    const user = userEvent.setup();
+    const onDeleteBudget = vi.fn().mockRejectedValueOnce(new Error('Supabase financial storage request failed.')).mockResolvedValueOnce(undefined);
+    render(
+      <BudgetManager budgets={budgets} currency="₹" txns={[]} onAddBudget={vi.fn()} onEditBudget={vi.fn()} onDeleteBudget={onDeleteBudget} />,
+    );
+
+    await user.click(screen.getByRole('button', { name: /^delete$/i }));
+    expect(screen.getByRole('dialog')).toHaveTextContent(/delete this budget\?.*food · monthly · ₹1,000/i);
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /^delete$/i }));
+    await user.click(screen.getByRole('button', { name: /cancel/i }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(onDeleteBudget).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: /^delete$/i }));
+    await user.click(screen.getByRole('button', { name: /delete budget/i }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/storage request failed/i);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /delete budget/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(onDeleteBudget).toHaveBeenCalledTimes(2);
   });
 
   it('uses dark dropdowns for category and every period option', async () => {

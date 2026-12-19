@@ -1,17 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  createTransaction,
   createSecureBudget,
   createSecureTransaction,
   deleteSecureBudget,
-  deleteTransaction,
   deleteSecureTransaction,
-  downloadApiFile,
   fetchSecureDashboardData,
   updateSecureTransaction,
   updateSecureBudget,
   fetchAuthenticatedIdentity,
-  fetchDashboardData,
   resolveApiBaseUrl,
 } from '../../services/api';
 
@@ -76,66 +72,6 @@ describe('frontend API helpers', () => {
     await expect(fetchAuthenticatedIdentity('redacted-access-token')).rejects.toThrow(/expired or invalid/i);
 
     expect(consoleError).not.toHaveBeenCalled();
-  });
-
-  it('preserves legacy PIN authentication for dashboard requests', async () => {
-    fetchMock.mockResolvedValue({
-      ok: true,
-      json: vi.fn().mockResolvedValue({
-        config: { currency: '₹', monthlyBudget: 19800, budgets: {} },
-        transactions: [],
-      }),
-    });
-
-    await fetchDashboardData('2468');
-
-    expect(fetchMock).toHaveBeenCalledWith('http://localhost:8000/api/data', {
-      headers: { 'x-pin': '2468' },
-    });
-    expect(fetchMock.mock.calls[0][1]?.headers).not.toHaveProperty('Authorization');
-  });
-
-  it('reports temporary containment when dashboard data is blocked', async () => {
-    fetchMock.mockResolvedValue({
-      ok: false,
-      status: 403,
-    });
-
-    await expect(fetchDashboardData('2468')).rejects.toThrow(/temporarily disabled/i);
-  });
-
-  it('reports temporary containment when transaction writes are blocked', async () => {
-    fetchMock.mockResolvedValue({
-      ok: false,
-      status: 403,
-    });
-
-    await expect(createTransaction('2468', {
-      type: 'expense',
-      category: 'food',
-      amount: 100,
-      date: '2026-10-07',
-      note: '',
-    })).rejects.toThrow(/temporarily disabled/i);
-  });
-
-  it('reports temporary containment when transaction deletes are blocked', async () => {
-    fetchMock.mockResolvedValue({
-      ok: false,
-      status: 403,
-    });
-
-    await expect(deleteTransaction('2468', 1)).rejects.toThrow(/temporarily disabled/i);
-  });
-
-  it('reports temporary containment when export and backup downloads are blocked', async () => {
-    fetchMock.mockResolvedValue({
-      ok: false,
-      status: 403,
-    });
-
-    await expect(downloadApiFile('2468', '/api/export')).rejects.toThrow(/temporarily disabled/i);
-    await expect(downloadApiFile('2468', '/api/backup')).rejects.toThrow(/temporarily disabled/i);
   });
 
   it('uses bearer authentication for secure dashboard data', async () => {

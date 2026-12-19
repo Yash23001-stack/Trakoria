@@ -92,6 +92,29 @@ export async function fetchSecureDashboardData(
   return response.json();
 }
 
+export type ExportKind = 'csv' | 'json';
+
+/**
+ * Full account export from the server: every transaction, not only the
+ * viewed month (BUG-009). CSV from /api/secure/export, JSON from /api/secure/backup.
+ */
+export async function downloadSecureExport(
+  accessToken: string | null | undefined,
+  kind: ExportKind,
+  period?: FinancialPeriod,
+): Promise<Blob> {
+  const path = kind === 'csv' ? '/api/secure/export' : '/api/secure/backup';
+  const response = await fetch(`${API_BASE}${path}${periodQuery(period)}`, {
+    headers: authHeaders(accessToken),
+  });
+
+  if (!response.ok) {
+    throw financialError(response, 'Unable to export your data. Please try again.');
+  }
+
+  return response.blob();
+}
+
 export async function createSecureTransaction(
   accessToken: string | null | undefined,
   transaction: TransactionInput,
@@ -224,66 +247,6 @@ export async function downloadSecureApiFile(
 
   if (!response.ok) {
     throw financialError(response, 'Download blocked by authorization');
-  }
-
-  return response.blob();
-}
-
-export async function fetchDashboardData(pin: string): Promise<DashboardData> {
-  const response = await fetch(`${API_BASE}/api/data`, {
-    headers: { 'x-pin': pin },
-  });
-
-  if (!response.ok) {
-    throw new Error(response.status === 401
-      ? 'Unauthorized'
-      : response.status === 403
-        ? 'Legacy financial access is temporarily disabled'
-        : 'Unable to load dashboard data');
-  }
-
-  return response.json();
-}
-
-export async function createTransaction(pin: string, transaction: TransactionInput): Promise<void> {
-  const response = await fetch(`${API_BASE}/api/transactions`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-pin': pin,
-    },
-    body: JSON.stringify(transaction),
-  });
-
-  if (!response.ok) {
-    throw new Error(response.status === 403
-      ? 'Legacy financial access is temporarily disabled'
-      : 'Unable to add transaction');
-  }
-}
-
-export async function deleteTransaction(pin: string, transactionId: number): Promise<void> {
-  const response = await fetch(`${API_BASE}/api/transactions/${transactionId}`, {
-    method: 'DELETE',
-    headers: { 'x-pin': pin },
-  });
-
-  if (!response.ok) {
-    throw new Error(response.status === 403
-      ? 'Legacy financial access is temporarily disabled'
-      : 'Unable to delete transaction');
-  }
-}
-
-export async function downloadApiFile(pin: string, endpoint: '/api/export' | '/api/backup'): Promise<Blob> {
-  const response = await fetch(`${API_BASE}${endpoint}`, {
-    headers: { 'x-pin': pin },
-  });
-
-  if (!response.ok) {
-    throw new Error(response.status === 403
-      ? 'Legacy financial access is temporarily disabled'
-      : 'Download blocked by vault');
   }
 
   return response.blob();

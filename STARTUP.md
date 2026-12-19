@@ -402,7 +402,7 @@ Root `.env`, loaded by FastAPI:
 - `SUPABASE_ANON_KEY`: that project's public anonymous key, used by the current backend REST client.
 - `SUPABASE_JWT_AUDIENCE`: optional; defaults to `authenticated`.
 - `CORS_ORIGINS`: optional for local development; defaults allow `http://localhost:5175` and `http://127.0.0.1:5175`.
-- `APP_PIN`: legacy configuration only; does not replace Supabase authentication.
+- `APP_PIN`: removed (BUG-019, 2026-12-19) together with the legacy SQLite routes and Telegram bot; Supabase authentication is the only access path.
 
 `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_DATABASE_URL`, and `DATABASE_URL` are not required by the current REST-based startup/financial flow. Do not add admin credentials or direct database access merely to start the app or run ordinary tests.
 

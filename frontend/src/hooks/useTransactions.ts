@@ -77,36 +77,40 @@ export function useTransactions(
   }, [accessToken, clearData, identityKey, owner]);
 
   const refresh = useCallback(() => load(false), [load]);
+  // After a save or delete, reload quietly: the dashboard stays mounted, so the
+  // user keeps their screen, filters and selected day (BUG-026). The visible
+  // loading state is only for the first load, account changes and "Try again".
+  const reloadAfterChange = useCallback(() => load(true), [load]);
 
   const addTransaction = useCallback(async (transaction: TransactionInput) => {
     await createSecureTransaction(accessToken, transaction);
-    await refresh();
-  }, [accessToken, refresh]);
+    await reloadAfterChange();
+  }, [accessToken, reloadAfterChange]);
 
   const removeTransaction = useCallback(async (transactionId: string) => {
     await deleteSecureTransaction(accessToken, transactionId);
-    await refresh();
-  }, [accessToken, refresh]);
+    await reloadAfterChange();
+  }, [accessToken, reloadAfterChange]);
 
   const editTransaction = useCallback(async (transactionId: string, transaction: TransactionUpdateInput) => {
     await updateSecureTransaction(accessToken, transactionId, transaction);
-    await refresh();
-  }, [accessToken, refresh]);
+    await reloadAfterChange();
+  }, [accessToken, reloadAfterChange]);
 
   const addBudget = useCallback(async (budget: BudgetInput) => {
     await createSecureBudget(accessToken, budget);
-    await refresh();
-  }, [accessToken, refresh]);
+    await reloadAfterChange();
+  }, [accessToken, reloadAfterChange]);
 
   const editBudget = useCallback(async (budgetId: string, budget: BudgetInput) => {
     await updateSecureBudget(accessToken, budgetId, budget);
-    await refresh();
-  }, [accessToken, refresh]);
+    await reloadAfterChange();
+  }, [accessToken, reloadAfterChange]);
 
   const removeBudget = useCallback(async (budgetId: string) => {
     await deleteSecureBudget(accessToken, budgetId);
-    await refresh();
-  }, [accessToken, refresh]);
+    await reloadAfterChange();
+  }, [accessToken, reloadAfterChange]);
 
   // Keep the latest period visible to requests; declared before the owner
   // effect so a fresh owner's first request already uses it.

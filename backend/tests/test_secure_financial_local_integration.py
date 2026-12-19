@@ -173,7 +173,8 @@ def test_secure_financial_routes_deny_direct_cross_user_access(
         "/api/secure/data",
         headers={"Authorization": "Bearer invalid-local-token"},
     ).status_code == 401
+    # BUG-019: the legacy SQLite route no longer exists.
     assert client.get(
         "/api/data",
         headers={"x-pin": "2468", "Authorization": f"Bearer {user_b.access_token}"},
-    ).status_code == 403
+    ).status_code == 404

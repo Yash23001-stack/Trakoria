@@ -3076,3 +3076,39 @@ Backend cwd: `C:/Yash Personal/Trakoria-worktrees/auth-p1`. Runner is a review a
 - Candidate `dev` at `03e5b96` (33 commits over `main` `df0365d`, fast-forward). No migrations, dependency or required environment changes; hosted database already has 001/002. Mixed old/new UI and API versions were checked for compatibility (works both ways; only cosmetic grouping is lost briefly).
 - QA on a clean `git archive` of the candidate: backend 343 passed / 4 skipped; supabase 120 + 33 subtests; frontend 290 passed; lint, TypeScript, production build exit 0; no keys in the bundle. Local stack on the candidate: isolation probe 42/42; timing at 95 ms emulated RTT 117/167/476 ms for 50/1,000/2,500 rows (all rows returned). Network guard 0 blocked.
 - Release notes, deploy steps, post-deploy checks and rollback: `docs/release/2026-12-RC1.md`. Verdict GO (conditional: owner confirms Cloudflare/Render branch settings and the recovery-URL variable, and is available for post-deploy checks). Nothing pushed, no PR opened, nothing deployed.
+
+## 2026-12-19 - Release 2026-12-RC1 deployed (owner merged PR #1)
+
+- Owner opened PR #1 (`dev` → `main`) and merged it with a merge commit: `main` = `2790ae8` (parents `df0365d`, `6d162d1`), tree identical to `dev` `6d162d1`.
+- Public deploy checks (CURRENTLY VERIFIED, about 13:59 UTC): Cloudflare serves a new bundle containing the waking-server notice and the not-found page; its baked-in settings are recovery redirect `https://trakoria.pages.dev/auth/recovery`, callback `https://trakoria.pages.dev/auth/callback`, API `https://trakoria-api.onrender.com`, Supabase project `suxgcpyyhjavgprnlfxj` (the only localhost reference is a supabase-js default). Render's OpenAPI shows the new backend: `month`/`today` on `/api/secure/data`, `/budgets` and `/export`, and amounts typed number-or-string.
+- Signed-in post-deploy checks (release notes section "Post-deploy verification") are pending with the owner. Local `main` checkout is 35 commits behind `origin/main` and was not updated.
+- Post-deploy checks: owner reported all checks done and passing (sign-in both ways, dashboard and months, add/edit/delete with exact amounts and Escape, budgets, export, refresh, not-found page, password reset, phone). Details were not shared, so the tracker labels these "owner-reported". Production `/api/secure/data` timing not yet captured. Tracker updated: BUG-004/006/010/017/018/021/022 VERIFIED (owner-reported); BUG-005/008 RELEASED; BUG-003 still watching.
+
+## 2026-12-19 - Housekeeping and T-013 read-only audit started
+
+- `dev` aligned with `main`: merged `origin/main` (`2790ae8`) into `dev` (merge commit, no file changes beyond two post-release doc commits). Local `main` checkout fast-forwarded `df0365d` → `2790ae8` (clean; ignored files untouched). Nothing pushed.
+- Roadmap recorded in `docs/ROADMAP.md` (T-013 to T-017; T-018 AI assistant parked by the owner).
+- T-013 read-only checks (`docs/release/T-013-production-verification.md`): release identity re-verified; public routes, health and unauthenticated API behaviour as expected (401s, legacy 401). New findings: BUG-023 (no CSP or frame protection), BUG-024 (assets not cached long-term), BUG-025 (`/docs` and `/openapi.json` public). Interim recommendation PASS WITH LIMITATIONS; signed-in evidence, deploy records, production timing and cold start pending owner sign-ins and an approved test account.
+
+## 2026-12-19 - T-013 signed-in production checks (test account)
+
+- The owner signed the approved test account in to the browser pane; Claude never handled its password. Results in `docs/release/T-013-production-verification.md` (S1 to S15). Sign-in to dashboard about 5 s (Supabase token 1.95 s, `/me` 1.22 s, first data 1.71 s); warm dashboard p50 719 ms (262 to 962), refresh 291 ms, versus 1.6 to 3.35 s before release. Escape, invalid-amount refusal, add/edit/delete of a test transaction (exact `-₹123.45` / `-₹124.50`), month-scoped and inactive budget display, test budget add/delete with mid-month clipping, not-found page, 375 px layout without overflow, and no console or API errors all PASS. All test records were removed (account back to 3 budgets, ₹0 spent).
+- New: BUG-026 (mutations reset the dashboard to Overview via the full-screen loader), BUG-027 (budget delete without confirmation). Tracker: BUG-005, 010, 018, 021 VERIFIED (production). Pending: Cloudflare/Render deploy records (pane not signed in), cold-start timing, 502 observation. Recommendation PASS WITH LIMITATIONS.
+
+## 2026-12-19 - T-013 follow-up fixes on dev (BUG-009, BUG-023 to BUG-027)
+
+- BUG-026 (`1addcf6`): mutations reload quietly, so the dashboard no longer remounts on Overview after a save or delete. BUG-027 (`6c55181`): budget delete asks for confirmation and shows failures. BUG-023/024 (`1b4f289`): Cloudflare `_headers` with frame protection, hardening headers, a Report-Only CSP (enforce after a clean production check) and one-year caching of hashed assets. BUG-025 (`d1e2c91`): API docs off unless `TRAKORIA_EXPOSE_API_DOCS=1`; `/healthz` reports the Render commit as `revision`.
+- BUG-009 (`85383ec`, `81644fd`, `9caf512`): month-scoped reads with lean, month-chunked parallel reads for budget windows outside the month; the Data screen's exports now come from the server (they previously contained only the loaded month). Equivalence test: 36 cases against full-history evaluation. Local stack, 95 ms RTT: 50/1,000/10,000 rows 237/247/313 ms (RC1 117/167/about 1,020 ms; the first, sequential version of this change measured 219/246/1,488 ms and was reworked); responses 2.4/10/82 kB (RC1 9.6/155/1,530 kB). Accounts with a yearly, custom or month-crossing weekly budget pay one extra round trip; monthly-only accounts keep a single round. Isolation probe on this code: 42/42.
+- Results: backend 400 passed / 4 skipped; supabase 120 + 33 subtests; frontend 308 passed (twice); lint, TypeScript, build (with `_headers`) and `git diff --check` exit 0; network guard 0 blocked. Nothing pushed or deployed.
+
+## 2026-12-19 - BUG-019: legacy SQLite, PIN and Telegram code removed
+
+- `325836b`: removed the five SQLite routes (contained with 403 since T-010), `verify_pin`, the `config.json` loader, `backend/{bot,db,parser,export}.py`, `backend/config.json`, the frontend PIN client functions and the unused `AiInsights` component; `.env.example`, README tree and STARTUP's `APP_PIN` note updated. The bot had no Telegram dependency in `requirements.txt`, so it could not run in production. No data files are tracked or were touched.
+- Tests: the 7 containment tests are replaced by 22 checks (routes 404/405 with or without a PIN, modules gone, secure routes still 401 without a token); the SQLite-fallback test now asserts a fail-closed 502. Results: backend 414 passed / 4 skipped; supabase 120 + 33 subtests; frontend 303 passed; lint, TypeScript, build exit 0; network guard 0 blocked.
+- Owner follow-ups (not done here): confirm no Render background worker runs `bot.py`; optionally delete the unused `APP_PIN`, `BOT_TOKEN`, `CHAT_ID` environment variables on Render.
+
+## 2026-12-19 - Release candidate 2026-12-RC2 prepared
+
+- Candidate `dev` at `6330df0` (16 commits over `main` `2790ae8`): BUG-009, BUG-019, BUG-023 to BUG-027. No migrations or dependency changes; new deploy file `frontend/public/_headers`; legacy env vars no longer read. Mixed old/new versions checked compatible in both directions.
+- QA on a clean `git archive`: backend 414 passed / 4 skipped; supabase 120 + 33 subtests; frontend 303 passed; lint, TypeScript, production build (with `_headers`, no keys) exit 0. Local stack on the candidate: isolation 42/42; timing at 95 ms RTT 228/236/299 ms for 50/1,000/10,000 rows. Network guard 0 blocked.
+- Release document `docs/release/2026-12-RC2.md`: verdict GO (conditional: owner confirms no Render worker runs `bot.py`, and is available for post-deploy checks). Nothing pushed or deployed.

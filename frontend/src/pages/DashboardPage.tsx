@@ -12,6 +12,7 @@ import type {
   TransactionType,
   TransactionUpdateInput,
 } from '../types/transaction';
+import type { ExportKind } from '../services/api';
 import { currentMonthKey, monthDateFromKey, monthKeysAround, todayISO } from '../utils/date';
 import { formatPaise, parseMoneyInput, ratio, sumPaise, toPaise, type Paise } from '../utils/money';
 import { passwordFeedback, passwordMismatch } from '../utils/password';
@@ -42,6 +43,8 @@ interface DashboardPageProps {
   onEditBudget: (budgetId: string, budget: BudgetInput) => Promise<void>;
   onDeleteBudget: (budgetId: string) => Promise<void>;
   onChangePassword: (password: string) => Promise<void>;
+  /** Full account export (every transaction) from the server. */
+  onExport?: (kind: ExportKind) => Promise<Blob>;
 }
 
 const CATEGORIES = ['food', 'drink', 'petrol', 'travel', 'shopping', 'bills', 'rent', 'entertainment', 'health', 'other', 'salary'];
@@ -786,21 +789,33 @@ function StatePanel({ title, subtitle, action, onAction }: { title: string; subt
   );
 }
 
-function DataScreen({ txns, accountEmail, identityVerified, currency }: { txns: Transaction[]; accountEmail?: string; identityVerified: boolean; currency: string }) {
-  const exportJson = () => downloadBlob(new Blob([JSON.stringify(txns, null, 2)], { type: 'application/json' }), `trakoria_export_${todayISO()}.json`);
-  const exportCsv = () => {
-    if (txns.length === 0) return;
-    const headers = ['id', 'date', 'category', 'amount', 'note', 'type'];
-    const rows = txns.map((txn) => headers.map((key) => `"${String(txn[key as keyof Transaction] ?? '').replace(/"/g, '""')}"`).join(','));
-    downloadBlob(new Blob([[headers.join(','), ...rows].join('\n')], { type: 'text/csv' }), `trakoria_export_${todayISO()}.csv`);
+function DataScreen({ accountEmail, identityVerified, currency, onExport }: { accountEmail?: string; identityVerified: boolean; currency: string; onExport?: (kind: ExportKind) => Promise<Blob> }) {
+  // Exports come from the server and contain every transaction (BUG-009);
+  // the dashboard itself only holds the viewed month.
+  const [busy, setBusy] = useState<ExportKind | null>(null);
+  const [exportError, setExportError] = useState('');
+  const runExport = async (kind: ExportKind) => {
+    if (!onExport || busy) return;
+    setBusy(kind);
+    setExportError('');
+    try {
+      const blob = await onExport(kind);
+      downloadBlob(blob, kind === 'csv' ? `trakoria_export_${todayISO()}.csv` : `trakoria_backup_${todayISO()}.json`);
+    } catch (error) {
+      setExportError(error instanceof Error ? error.message : 'Unable to export your data. Please try again.');
+    } finally {
+      setBusy(null);
+    }
   };
+  const disabled = !onExport || !identityVerified || busy !== null;
   return (
     <section className="rounded-lg border border-[#252930] bg-[#111317] p-6">
       <h2 className="text-[11px] uppercase tracking-[0.16em] text-[#A3A8B0]">Data operations</h2>
-      <p className="mt-3 text-sm text-[#A3A8B0]">Exports include only transactions currently loaded for {accountEmail || 'this account'}.</p>
+      <p className="mt-3 text-sm text-[#A3A8B0]">Exports include every transaction in {accountEmail || 'this account'}, not only the month on screen.</p>
+      {exportError && <div role="alert" className="mt-3 text-xs text-[#FF7A6B]">{exportError}</div>}
       <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <button disabled={txns.length === 0} onClick={exportCsv} className="rounded-md border border-[#353A42] p-4 text-left disabled:opacity-40"><span className="block text-sm font-bold text-white">CSV</span><span className="text-xs text-[#A3A8B0]">Spreadsheet-friendly export</span></button>
-        <button disabled={txns.length === 0} onClick={exportJson} className="rounded-md border border-[#353A42] p-4 text-left disabled:opacity-40"><span className="block text-sm font-bold text-white">JSON</span><span className="text-xs text-[#A3A8B0]">Structured account export</span></button>
+        <button disabled={disabled} onClick={() => void runExport('csv')} className="rounded-md border border-[#353A42] p-4 text-left disabled:opacity-40"><span className="block text-sm font-bold text-white">{busy === 'csv' ? 'Exporting...' : 'CSV'}</span><span className="text-xs text-[#A3A8B0]">All transactions, spreadsheet-friendly</span></button>
+        <button disabled={disabled} onClick={() => void runExport('json')} className="rounded-md border border-[#353A42] p-4 text-left disabled:opacity-40"><span className="block text-sm font-bold text-white">{busy === 'json' ? 'Exporting...' : 'JSON'}</span><span className="text-xs text-[#A3A8B0]">Full backup: transactions and budgets</span></button>
         <div className="rounded-md border border-[#353A42] p-4"><span className="block text-sm font-bold text-white">Status</span><span className="text-xs text-[#A3A8B0]">{identityVerified ? `Authenticated · ${currency}` : 'Account access unavailable'}</span></div>
       </div>
     </section>
@@ -933,6 +948,7 @@ export default function DashboardPage({
   onEditBudget,
   onDeleteBudget,
   onChangePassword,
+  onExport,
 }: DashboardPageProps) {
   const [screen, setScreen] = useState<Screen>('overview');
   const [ownMonth, setOwnMonth] = useState(currentMonthKey);
@@ -985,7 +1001,7 @@ export default function DashboardPage({
               />
             )}
             {screen === 'insights' && <InsightsScreen txns={monthTxns} budgets={budgets} currency={currency} />}
-            {screen === 'data' && <DataScreen txns={monthTxns} accountEmail={accountEmail} identityVerified={identityVerified} currency={currency} />}
+            {screen === 'data' && <DataScreen accountEmail={accountEmail} identityVerified={identityVerified} currency={currency} onExport={onExport} />}
             {screen === 'settings' && (
               <SettingsScreen
                 email={accountEmail}
