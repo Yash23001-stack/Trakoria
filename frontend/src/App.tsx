@@ -9,6 +9,7 @@ import PasswordRecoveryPage from './pages/PasswordRecoveryPage';
 import { useTransactions } from './hooks/useTransactions';
 import { useAuthNavigation } from './auth/useAuthNavigation';
 import { currentMonthKey, todayISO } from './utils/date';
+import { downloadSecureExport } from './services/api';
 import NotFoundPage from './pages/NotFoundPage';
 import { resolveRoute } from './routes';
 
@@ -120,6 +121,7 @@ function AuthenticatedShell() {
       onEditBudget={editBudget}
       onDeleteBudget={removeBudget}
       onChangePassword={updatePassword}
+      onExport={(kind) => downloadSecureExport(session?.access_token, kind, period)}
     />
   );
 }

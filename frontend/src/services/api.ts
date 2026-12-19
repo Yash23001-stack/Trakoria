@@ -92,6 +92,29 @@ export async function fetchSecureDashboardData(
   return response.json();
 }
 
+export type ExportKind = 'csv' | 'json';
+
+/**
+ * Full account export from the server: every transaction, not only the
+ * viewed month (BUG-009). CSV from /api/secure/export, JSON from /api/secure/backup.
+ */
+export async function downloadSecureExport(
+  accessToken: string | null | undefined,
+  kind: ExportKind,
+  period?: FinancialPeriod,
+): Promise<Blob> {
+  const path = kind === 'csv' ? '/api/secure/export' : '/api/secure/backup';
+  const response = await fetch(`${API_BASE}${path}${periodQuery(period)}`, {
+    headers: authHeaders(accessToken),
+  });
+
+  if (!response.ok) {
+    throw financialError(response, 'Unable to export your data. Please try again.');
+  }
+
+  return response.blob();
+}
+
 export async function createSecureTransaction(
   accessToken: string | null | undefined,
   transaction: TransactionInput,
