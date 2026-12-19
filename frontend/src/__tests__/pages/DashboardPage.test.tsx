@@ -88,7 +88,7 @@ describe('DashboardPage V2', () => {
     await waitFor(() => expect(props.onAddTransaction).toHaveBeenCalledWith(expect.objectContaining({
       type: 'expense',
       category: 'travel',
-      amount: 250,
+      amount: '250.00',
       note: 'Cab',
     })));
   });

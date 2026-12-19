@@ -8,11 +8,24 @@ import {
   updateSecureTransaction,
   updateSecureBudget,
 } from '../services/api';
-import type { AppConfig, BudgetInput, Transaction, TransactionInput, TransactionUpdateInput } from '../types/transaction';
+import type { AppConfig, BudgetInput, FinancialPeriod, Transaction, TransactionInput, TransactionUpdateInput } from '../types/transaction';
 
-const DEFAULT_CONFIG: AppConfig = { currency: '₹', monthlyBudget: 19800, budgets: {} };
+const DEFAULT_CONFIG: AppConfig = { currency: '₹', monthlyBudget: '0.00', budgets: {} };
 
-export function useTransactions(accessToken: string | null | undefined, identityKey: string | null | undefined) {
+function periodKeyOf(period: FinancialPeriod | undefined): string {
+  return period ? `${period.month}|${period.today}` : '';
+}
+
+/**
+ * period (optional): the viewed month and the user's local date. When it
+ * changes, data reloads quietly (no full-screen loading state) under the same
+ * owner/revision guards; without a period the server uses its own date.
+ */
+export function useTransactions(
+  accessToken: string | null | undefined,
+  identityKey: string | null | undefined,
+  period?: FinancialPeriod,
+) {
   const [txns, setTxns] = useState<Transaction[]>([]);
   const [config, setConfig] = useState<AppConfig>(DEFAULT_CONFIG);
   const [loading, setLoading] = useState(true);
@@ -20,13 +33,16 @@ export function useTransactions(accessToken: string | null | undefined, identity
   const owner = useMemo(() => ({ accessToken, identityKey }), [accessToken, identityKey]);
   const activeOwner = useRef<typeof owner | null>(null);
   const requestRevision = useRef(0);
+  const periodKey = periodKeyOf(period);
+  const periodRef = useRef(period);
+  const loadedPeriodKey = useRef(periodKey);
 
   const clearData = useCallback(() => {
     setTxns([]);
     setConfig(DEFAULT_CONFIG);
   }, []);
 
-  const refresh = useCallback(async () => {
+  const load = useCallback(async (quiet: boolean) => {
     // Old mutation callbacks can also reach refresh after an account switch.
     if (activeOwner.current !== owner) return false;
     const revision = ++requestRevision.current;
@@ -37,10 +53,13 @@ export function useTransactions(accessToken: string | null | undefined, identity
       return false;
     }
 
-    setLoading(true);
+    if (!quiet) setLoading(true);
     const isCurrent = () => activeOwner.current === owner && requestRevision.current === revision;
     try {
-      const rawData = await fetchSecureDashboardData(accessToken);
+      const requestPeriod = periodRef.current;
+      const rawData = requestPeriod
+        ? await fetchSecureDashboardData(accessToken, requestPeriod)
+        : await fetchSecureDashboardData(accessToken);
       if (!isCurrent()) return false;
       setTxns(rawData.transactions || []);
       setConfig(rawData.config || DEFAULT_CONFIG);
@@ -56,6 +75,8 @@ export function useTransactions(accessToken: string | null | undefined, identity
       return false;
     }
   }, [accessToken, clearData, identityKey, owner]);
+
+  const refresh = useCallback(() => load(false), [load]);
 
   const addTransaction = useCallback(async (transaction: TransactionInput) => {
     await createSecureTransaction(accessToken, transaction);
@@ -87,10 +108,17 @@ export function useTransactions(accessToken: string | null | undefined, identity
     await refresh();
   }, [accessToken, refresh]);
 
+  // Keep the latest period visible to requests; declared before the owner
+  // effect so a fresh owner's first request already uses it.
+  useLayoutEffect(() => {
+    periodRef.current = period;
+  });
+
   // Invalidate at commit, before paint or asynchronous request continuations.
   // A fresh owner also distinguishes A -> B -> A from A's first lifetime.
   useLayoutEffect(() => {
     activeOwner.current = owner;
+    loadedPeriodKey.current = periodKeyOf(periodRef.current);
     clearData();
     void refresh();
     return () => {
@@ -98,6 +126,14 @@ export function useTransactions(accessToken: string | null | undefined, identity
       requestRevision.current += 1;
     };
   }, [clearData, owner, refresh]);
+
+  // Viewed month or local date changed for the same owner: reload quietly.
+  // The revision guard discards any response for the previous period.
+  useLayoutEffect(() => {
+    if (loadedPeriodKey.current === periodKey) return;
+    loadedPeriodKey.current = periodKey;
+    void load(true);
+  }, [load, periodKey]);
 
   return {
     txns,

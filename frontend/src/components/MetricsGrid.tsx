@@ -1,3 +1,4 @@
+// Legacy, not rendered by the app. Display-only float conversion; the live UI uses utils/money.
 import type { AppConfig, Transaction } from '../types/transaction';
 import { formatINR, toAmount } from '../utils/currency';
 
@@ -21,12 +22,12 @@ export default function MetricsGrid({ txns, config }: MetricsGridProps) {
   const totalExpense = expenses.reduce((sum, txn) => sum + toAmount(txn.amount), 0);
   const totalIncome = incomes.reduce((sum, txn) => sum + toAmount(txn.amount), 0);
   const netCashFlow = totalIncome - totalExpense;
-  const remainingTotal = config.monthlyBudget - totalExpense;
+  const remainingTotal = toAmount(config.monthlyBudget) - totalExpense;
   const isOvershot = remainingTotal < 0;
   const today = new Date();
   const currentDay = today.getDate();
   const daysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
-  const dailyBudget = config.monthlyBudget / daysInMonth;
+  const dailyBudget = toAmount(config.monthlyBudget) / daysInMonth;
   const currentRunRate = currentDay > 0 ? totalExpense / currentDay : 0;
   const burnDiff = dailyBudget > 0 ? ((currentRunRate - dailyBudget) / dailyBudget) * 100 : 0;
   const burnText = burnDiff > 0
@@ -36,7 +37,8 @@ export default function MetricsGrid({ txns, config }: MetricsGridProps) {
   let systemStatus = { text: 'OPTIMAL', color: 'text-emerald-300' };
   let overshotCategory: string | null = null;
 
-  Object.entries(config.budgets || {}).forEach(([category, budgetAmount]) => {
+  Object.entries(config.budgets || {}).forEach(([category, rawBudget]) => {
+    const budgetAmount = toAmount(rawBudget);
     const spent = expenses
       .filter((txn) => txn.category.toLowerCase() === category.toLowerCase())
       .reduce((sum, txn) => sum + toAmount(txn.amount), 0);
@@ -58,7 +60,7 @@ export default function MetricsGrid({ txns, config }: MetricsGridProps) {
   const largestDateStr = largestExpense?.date
     ? new Date(largestExpense.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
     : 'No spend yet';
-  const estimatedMonthEnd = config.monthlyBudget - (currentRunRate * daysInMonth);
+  const estimatedMonthEnd = toAmount(config.monthlyBudget) - (currentRunRate * daysInMonth);
   const categoryEntries = Object.entries(config.budgets || {});
 
   return (
@@ -67,7 +69,7 @@ export default function MetricsGrid({ txns, config }: MetricsGridProps) {
         <StatBox
           label="Remaining Budget"
           value={isOvershot ? 'Budget Overshot' : formatINR(remainingTotal, currency)}
-          sub={isOvershot ? `${formatINR(Math.abs(remainingTotal), currency)} over` : `of ${formatINR(config.monthlyBudget, currency)}`}
+          sub={isOvershot ? `${formatINR(Math.abs(remainingTotal), currency)} over` : `of ${formatINR(toAmount(config.monthlyBudget), currency)}`}
           color={isOvershot ? 'text-red-400' : 'text-white'}
           emphasis
         />
@@ -89,7 +91,8 @@ export default function MetricsGrid({ txns, config }: MetricsGridProps) {
         <h3 className="text-[10px] uppercase tracking-widest text-zinc-400 border-b border-zinc-900 pb-2 mb-2">
           Category Allocation
         </h3>
-        {categoryEntries.length > 0 ? categoryEntries.map(([category, budgetAmount]) => {
+        {categoryEntries.length > 0 ? categoryEntries.map(([category, rawBudget]) => {
+          const budgetAmount = toAmount(rawBudget);
           const spent = expenses
             .filter((txn) => txn.category.toLowerCase() === category.toLowerCase())
             .reduce((sum, txn) => sum + toAmount(txn.amount), 0);

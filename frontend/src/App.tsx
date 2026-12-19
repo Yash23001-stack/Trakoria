@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { AuthProvider } from './auth/AuthProvider';
 import { useAuth } from './auth/useAuth';
 import AuthPanel from './components/auth/AuthPanel';
@@ -8,6 +8,7 @@ import AuthCallbackPage from './pages/AuthCallbackPage';
 import PasswordRecoveryPage from './pages/PasswordRecoveryPage';
 import { useTransactions } from './hooks/useTransactions';
 import { useAuthNavigation } from './auth/useAuthNavigation';
+import { currentMonthKey, todayISO } from './utils/date';
 
 function AuthenticatedShell() {
   const {
@@ -24,6 +25,9 @@ function AuthenticatedShell() {
     user,
   } = useAuth();
   const [toast, setToast] = useState<string | null>(null);
+  const [selectedMonth, setSelectedMonth] = useState(currentMonthKey);
+  const today = todayISO();
+  const period = useMemo(() => ({ month: selectedMonth, today }), [selectedMonth, today]);
   const {
     txns,
     config,
@@ -36,7 +40,7 @@ function AuthenticatedShell() {
     editBudget,
     removeBudget,
     refresh,
-  } = useTransactions(session?.access_token, backendIdentity?.user_id);
+  } = useTransactions(session?.access_token, backendIdentity?.user_id, period);
 
   const showNotification = (message: string) => {
     setToast(message);
@@ -95,6 +99,8 @@ function AuthenticatedShell() {
       )}
       txns={txns}
       config={config}
+      selectedMonth={selectedMonth}
+      onMonthChange={setSelectedMonth}
       accountEmail={user?.email}
       financialError={financialError}
       identityVerified={identityVerified}

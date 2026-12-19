@@ -1,4 +1,4 @@
-import type { Budget, BudgetInput, DashboardData, TransactionInput, TransactionUpdateInput } from '../types/transaction';
+import type { Budget, BudgetInput, DashboardData, FinancialPeriod, TransactionInput, TransactionUpdateInput } from '../types/transaction';
 import { requestIdentity, type BackendIdentity, type IdentityRequestOptions } from './identity';
 export type { BackendIdentity } from './identity';
 
@@ -71,8 +71,17 @@ function financialError(response: Response, fallback: string): Error {
   return new Error(fallback);
 }
 
-export async function fetchSecureDashboardData(accessToken: string | null | undefined): Promise<DashboardData> {
-  const response = await fetch(`${API_BASE}/api/secure/data`, {
+/** Query string for the viewed month and local date; empty when no period is given. */
+function periodQuery(period?: FinancialPeriod): string {
+  if (!period) return '';
+  return `?${new URLSearchParams({ month: period.month, today: period.today }).toString()}`;
+}
+
+export async function fetchSecureDashboardData(
+  accessToken: string | null | undefined,
+  period?: FinancialPeriod,
+): Promise<DashboardData> {
+  const response = await fetch(`${API_BASE}/api/secure/data${periodQuery(period)}`, {
     headers: authHeaders(accessToken),
   });
 
@@ -134,8 +143,11 @@ export async function updateSecureTransaction(
   }
 }
 
-export async function fetchSecureBudgets(accessToken: string | null | undefined): Promise<Budget[]> {
-  const response = await fetch(`${API_BASE}/api/secure/budgets`, {
+export async function fetchSecureBudgets(
+  accessToken: string | null | undefined,
+  period?: FinancialPeriod,
+): Promise<Budget[]> {
+  const response = await fetch(`${API_BASE}/api/secure/budgets${periodQuery(period)}`, {
     headers: authHeaders(accessToken),
   });
 
