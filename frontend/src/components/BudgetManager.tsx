@@ -3,6 +3,7 @@ import type { Budget, BudgetInput, BudgetPeriod, Transaction } from '../types/tr
 import { todayISO } from '../utils/date';
 import { formatPaise, parseMoneyInput, ratio, toPaise } from '../utils/money';
 import FilterDropdown, { type SelectOption } from './ui/FilterDropdown';
+import { useEscapeToClose } from './ui/useEscapeToClose';
 
 interface BudgetManagerProps {
   budgets: Budget[];
@@ -68,6 +69,29 @@ export default function BudgetManager({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  // BUG-027: deleting a budget asks first, like deleting a transaction.
+  const [deleting, setDeleting] = useState<Budget | null>(null);
+  const [deleteError, setDeleteError] = useState('');
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const cancelDelete = () => {
+    if (deleteBusy) return;
+    setDeleting(null);
+    setDeleteError('');
+  };
+  useEscapeToClose(Boolean(deleting), cancelDelete);
+  const confirmDelete = async () => {
+    if (!deleting) return;
+    setDeleteBusy(true);
+    setDeleteError('');
+    try {
+      await onDeleteBudget(deleting.id);
+      setDeleting(null);
+    } catch (deleteFailure) {
+      setDeleteError(deleteFailure instanceof Error ? deleteFailure.message : 'Unable to delete budget.');
+    } finally {
+      setDeleteBusy(false);
+    }
+  };
 
   // Fallback only for legacy payloads without server-computed spend.
   const spentByCategory = useMemo(() => txns.reduce<Record<string, number>>((totals, txn) => {
@@ -210,12 +234,30 @@ export default function BudgetManager({
                   <span className={used > 100 ? 'text-red-400' : undefined}>Spent {formatMoney(currency, spent)} · {Math.round(used)}%</span>
                   <div className="flex gap-2">
                     <button type="button" onClick={() => startEditing(budget)} className="text-zinc-300 hover:text-white">Edit</button>
-                    <button type="button" onClick={() => void onDeleteBudget(budget.id)} className="text-red-400 hover:text-red-300">Delete</button>
+                    <button type="button" onClick={() => { setDeleteError(''); setDeleting(budget); }} className="text-red-400 hover:text-red-300">Delete</button>
                   </div>
                 </div>
               </article>
             );
           })}
+        </div>
+      )}
+      {deleting && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="delete-budget-title">
+          <div className="w-full max-w-md border border-zinc-800 bg-[#0a0a0a] p-5">
+            <h2 id="delete-budget-title" className="text-sm uppercase tracking-widest font-bold text-white">Delete this budget?</h2>
+            <p className="mt-2 text-xs text-zinc-400">
+              {deleting.category} · {deleting.period} · {formatMoney(currency, toPaise(deleting.amount))}
+            </p>
+            <p className="mt-3 text-xs text-zinc-500">Your transactions are not affected; only this spending limit is removed.</p>
+            {deleteError && <div role="alert" className="mt-3 text-[10px] uppercase tracking-widest text-red-500">{deleteError}</div>}
+            <div className="mt-5 flex justify-end gap-3">
+              <button type="button" onClick={cancelDelete} disabled={deleteBusy} className="border border-zinc-800 px-4 py-2 text-[10px] uppercase tracking-widest text-zinc-400 hover:text-white">Cancel Esc</button>
+              <button type="button" onClick={() => void confirmDelete()} disabled={deleteBusy} className="bg-red-500 px-4 py-2 text-[10px] uppercase tracking-widest font-bold text-black disabled:opacity-60">
+                {deleteBusy ? 'Deleting...' : 'Delete budget'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </section>
