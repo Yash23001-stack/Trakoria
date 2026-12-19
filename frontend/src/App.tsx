@@ -17,6 +17,7 @@ function AuthenticatedShell() {
     identityLoading,
     identityVerified,
     identityStatus,
+    identityWaking,
     retryBackendIdentity,
     loading: authLoading,
     session,
@@ -74,6 +75,7 @@ function AuthenticatedShell() {
             identityError={identityError}
             identityLoading={identityLoading}
             identityStatus={identityStatus}
+            identityWaking={identityWaking}
             onRetryVerification={retryBackendIdentity}
             onLogout={handleLogout}
             onChangePassword={updatePassword}
@@ -92,6 +94,7 @@ function AuthenticatedShell() {
           identityError={identityError}
           identityLoading={identityLoading}
           identityStatus={identityStatus}
+          identityWaking={identityWaking}
           onRetryVerification={retryBackendIdentity}
           onLogout={handleLogout}
           onChangePassword={updatePassword}

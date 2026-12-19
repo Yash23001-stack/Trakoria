@@ -2,11 +2,22 @@ export type BackendIdentity = { user_id: string; email: string | null };
 export type IdentityRequestOptions = { signal?: AbortSignal; timeoutMs?: number };
 export type IdentityStatus = 'idle' | 'verifying' | 'verified' | 'unavailable' | 'invalid-session';
 
+export type IdentityFailureReason = 'timeout' | 'response' | 'network' | 'cancelled' | 'other';
+
 export class IdentityRequestError extends Error {
-  constructor(public readonly kind: 'unavailable' | 'invalid-session' | 'cancelled', message: string) {
+  constructor(
+    public readonly kind: 'unavailable' | 'invalid-session' | 'cancelled',
+    message: string,
+    public readonly reason: IdentityFailureReason = 'other',
+  ) {
     super(message);
     this.name = 'IdentityRequestError';
   }
+}
+
+/** True when verification gave up waiting: the API host may still be waking up. */
+export function isIdentityTimeout(error: unknown): boolean {
+  return error instanceof IdentityRequestError && error.kind === 'unavailable' && error.reason === 'timeout';
 }
 
 // A local build setting; never changes the hosted service's timeout/configuration.
@@ -27,6 +38,7 @@ export async function requestIdentity(
   const onAbort = () => rejectAbort(new IdentityRequestError(
     timedOut ? 'unavailable' : 'cancelled',
     timedOut ? 'Account verification timed out. Please retry.' : 'Account verification cancelled.',
+    timedOut ? 'timeout' : 'cancelled',
   ));
   const cancel = () => controller.abort();
   controller.signal.addEventListener('abort', onAbort, { once: true });
@@ -43,7 +55,7 @@ export async function requestIdentity(
       if (!response.ok) {
         throw new IdentityRequestError(response.status === 401 ? 'invalid-session' : 'unavailable',
           response.status === 401 ? 'Supabase session is expired or invalid.' :
-            'Account verification is temporarily unavailable. Please retry.');
+            'Account verification is temporarily unavailable. Please retry.', 'response');
       }
       return await response.json() as BackendIdentity;
     };
@@ -51,7 +63,7 @@ export async function requestIdentity(
     return await Promise.race([aborted, request()]);
   } catch (error) {
     if (error instanceof IdentityRequestError) throw error;
-    throw new IdentityRequestError('unavailable', 'Account verification is temporarily unavailable. Please retry.');
+    throw new IdentityRequestError('unavailable', 'Account verification is temporarily unavailable. Please retry.', 'network');
   } finally {
     window.clearTimeout(timer);
     options.signal?.removeEventListener('abort', cancel);

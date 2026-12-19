@@ -9,6 +9,7 @@ interface AccountBoardProps {
   identityError: string | null;
   identityLoading: boolean;
   identityStatus?: IdentityStatus;
+  identityWaking?: boolean;
   onRetryVerification?: () => void;
   onLogout: () => void;
   onChangePassword: (password: string) => Promise<void>;
@@ -20,6 +21,7 @@ export default function AccountBoard({
   identityError,
   identityLoading,
   identityStatus,
+  identityWaking = false,
   onRetryVerification,
   onLogout,
   onChangePassword,
@@ -71,7 +73,15 @@ export default function AccountBoard({
         <div className="min-w-0">
           <div className="text-[10px] uppercase tracking-widest text-zinc-500">Signed In</div>
           <div className="text-xs text-white break-all mt-1">{email || 'Unknown account'}</div>
-          {identityLoading && <div className="text-[10px] uppercase tracking-widest mt-2 text-zinc-400">Checking account access...</div>}
+          {identityLoading && !identityWaking && <div className="text-[10px] uppercase tracking-widest mt-2 text-zinc-400">Checking account access...</div>}
+          {identityLoading && identityWaking && (
+            <div role="status" aria-live="polite" className="mt-2 text-[10px] uppercase leading-5 tracking-widest text-amber-300">
+              Waking up the server...
+              <span className="block normal-case tracking-normal text-zinc-400">
+                The free plan sleeps when nobody has used it for a while. This can take up to a minute; your sign-in is safe and we will keep trying.
+              </span>
+            </div>
+          )}
           {identityError && (
             <div role="alert" className="text-[10px] uppercase tracking-widest text-red-500 mt-2">
               {identityStatus === 'invalid-session'

@@ -12,6 +12,8 @@ export type AuthContextValue = {
   identityVerified: boolean;
   identityError: string | null;
   identityStatus: IdentityStatus;
+  /** Verification is slow or being retried; the API host is probably waking up. */
+  identityWaking?: boolean;
   retryBackendIdentity: () => void;
   isPasswordRecovery: boolean;
   error: string | null;
