@@ -15,6 +15,10 @@ from decimal import (
 )
 
 MAX_AMOUNT = Decimal("999999999.99")
+# Input-size bounds, checked before any regex or Decimal work. The longest valid
+# amount ("₹ 99,99,99,999.99") is far shorter; padding is allowed up to the raw cap.
+MAX_AMOUNT_TEXT = 32
+MAX_AMOUNT_RAW = 64
 CONFIRMATION_THRESHOLD = Decimal("100000.00")
 _CANONICAL = re.compile(r"(?:0|[1-9][0-9]*)\.[0-9]{2}")
 _HUMAN = re.compile(
@@ -71,7 +75,7 @@ def validate_amount(value: Decimal, *, positive: bool = True) -> Decimal:
 
 def parse_canonical(value: str, *, positive: bool = True) -> Decimal:
     """Parse strict API text (no symbol/grouping/sign; exactly two decimals)."""
-    if not isinstance(value, str) or not _CANONICAL.fullmatch(value):
+    if not isinstance(value, str) or len(value) > MAX_AMOUNT_TEXT or not _CANONICAL.fullmatch(value):
         raise MoneyValidationError("Expected a canonical decimal string.")
     return validate_amount(Decimal(value), positive=positive)
 
@@ -84,7 +88,11 @@ def parse_human(value: str, *, positive: bool = True) -> Decimal:
     """
     if not isinstance(value, str):
         raise MoneyValidationError("Expected monetary text.")
+    if len(value) > MAX_AMOUNT_RAW:
+        raise MoneyValidationError("Monetary input is too long.")
     text = value.strip()
+    if len(text) > MAX_AMOUNT_TEXT:
+        raise MoneyValidationError("Monetary input is too long.")
     if text.startswith("₹"):
         text = text[1:].lstrip()
     if not _HUMAN.fullmatch(text):

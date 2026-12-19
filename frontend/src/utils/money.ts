@@ -40,13 +40,19 @@ export function paiseToCanonical(paise: Paise): string {
   return paise < 0 ? `-${text}` : text;
 }
 
+/** Input-size bounds, matching the backend: checked before any pattern work. */
+export const MAX_AMOUNT_RAW = 64;
+export const MAX_AMOUNT_TEXT = 32;
+
 /**
  * Validate what a person typed into an amount field.
  * Accepts digits with at most two decimals and optional Indian/international
  * comma grouping or a leading ₹. Returns canonical API text, or null.
  */
 export function parseMoneyInput(raw: string): string | null {
+  if (raw.length > MAX_AMOUNT_RAW) return null;
   let text = raw.trim();
+  if (text.length > MAX_AMOUNT_TEXT) return null;
   if (text.startsWith('₹')) text = text.slice(1).trim();
   const grouped = /^(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3})(?:\.\d{1,2})?$/;
   if (!grouped.test(text)) return null;

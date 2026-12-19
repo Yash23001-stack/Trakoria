@@ -6,9 +6,9 @@ from typing import Annotated, Literal
 from pydantic import AfterValidator, BaseModel, BeforeValidator, Field
 
 try:
-    from .accounting.money import validate_amount
+    from .accounting.money import MAX_AMOUNT_RAW, MAX_AMOUNT_TEXT, validate_amount
 except ImportError:  # flat layout (see api.py)
-    from accounting.money import validate_amount
+    from accounting.money import MAX_AMOUNT_RAW, MAX_AMOUNT_TEXT, validate_amount
 
 
 _PLAIN_DECIMAL = re.compile(r"-?[0-9]+(?:\.[0-9]+)?")
@@ -24,7 +24,11 @@ def _to_exact_decimal(value):
     """
     if isinstance(value, bool) or not isinstance(value, (int, float, str)):
         raise ValueError("Amount must be a number or decimal string.")
+    if isinstance(value, str) and len(value) > MAX_AMOUNT_RAW:
+        raise ValueError("Amount text is too long.")
     text = repr(value) if isinstance(value, float) else str(value).strip()
+    if len(text) > MAX_AMOUNT_TEXT:
+        raise ValueError("Amount text is too long.")
     # Plain decimal notation only: no exponent, NaN, Infinity, grouping or symbols.
     # Rejecting here (on the raw input) also keeps the 422 error body JSON-safe.
     if not _PLAIN_DECIMAL.fullmatch(text):

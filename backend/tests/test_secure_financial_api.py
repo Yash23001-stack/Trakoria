@@ -531,7 +531,8 @@ def test_secure_create_sends_exact_canonical_amounts(client, monkeypatch, amount
 
 @pytest.mark.parametrize("amount", [
     0, "0.00", -5, "0.001", 0.30000000000000004, "1000000000.00", "abc", "", True, "NaN", "Infinity", "1e3",
-])
+    "9" * 33, "1" * 100_000, " " * 70 + "1.00",
+], ids=lambda value: repr(value)[:24])
 def test_secure_writes_reject_inexact_or_out_of_range_amounts(client, monkeypatch, amount):
     calls = configure(client, monkeypatch, user("user-a", "a@example.com", "token-a"), [])
 

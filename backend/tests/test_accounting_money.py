@@ -118,3 +118,28 @@ def test_exact_context_is_fully_explicit_and_rejects_silent_changes():
     for bad in (-1, True, 1.5, "2"):
         with pytest.raises(ValueError):
             exact_context(bad)
+
+
+# BUG-011: input size is bounded before any regex or Decimal work.
+@pytest.mark.parametrize("text", ["9" * 33, "1" * 30 + ".00", " " * 70 + "1.00", "9" * 5_000_000],
+                         ids=["33-digits", "33-chars-decimal", "70-spaces-padding", "5M-digits"])
+def test_oversized_amount_text_is_rejected_early(text):
+    with pytest.raises(MoneyValidationError):
+        parse_human(text)
+    with pytest.raises(MoneyValidationError):
+        parse_canonical(text)
+
+
+@pytest.mark.parametrize("text", ["₹ 99,99,99,999.99", "  999,999,999.99  ", "999999999.99", " " * 20 + "1.00" + " " * 20],
+                         ids=["indian-grouping-max", "intl-grouping-padded", "canonical-max", "40-spaces-padding"])
+def test_longest_valid_inputs_still_parse(text):
+    assert parse_human(text) > 0
+
+
+def test_huge_input_is_rejected_quickly():
+    import time
+    started = time.perf_counter()
+    for _ in range(100):
+        with pytest.raises(MoneyValidationError):
+            parse_human("9" * 1_000_000)
+    assert time.perf_counter() - started < 0.5

@@ -71,3 +71,16 @@ describe('ratio', () => {
     expect(ratio(100, 0)).toBe(0);
   });
 });
+
+describe('parseMoneyInput size bounds (BUG-011)', () => {
+  it('rejects oversized input before pattern work', () => {
+    expect(parseMoneyInput('9'.repeat(33))).toBeNull();
+    expect(parseMoneyInput(' '.repeat(70) + '1.00')).toBeNull();
+    expect(parseMoneyInput('1'.repeat(1_000_000))).toBeNull();
+  });
+
+  it('still accepts the longest valid inputs', () => {
+    expect(parseMoneyInput('₹ 99,99,99,999.99')).toBe('999999999.99');
+    expect(parseMoneyInput(' '.repeat(20) + '1.00' + ' '.repeat(20))).toBe('1.00');
+  });
+});
