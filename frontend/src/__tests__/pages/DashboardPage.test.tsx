@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import DashboardPage from '../../pages/DashboardPage';
 import type { AppConfig, Transaction } from '../../types/transaction';
 
@@ -53,6 +53,17 @@ function renderDashboard(overrides = {}) {
 }
 
 describe('DashboardPage V2', () => {
+  // The fixtures are dated October 2026 and the page defaults to the current month,
+  // so pin the clock (Date only; real timers keep userEvent/waitFor working).
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 9, 15, 12, 0, 0));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('renders the approved navigation and no active Telegram UI', () => {
     renderDashboard();
 
