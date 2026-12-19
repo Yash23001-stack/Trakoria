@@ -9,6 +9,8 @@ import PasswordRecoveryPage from './pages/PasswordRecoveryPage';
 import { useTransactions } from './hooks/useTransactions';
 import { useAuthNavigation } from './auth/useAuthNavigation';
 import { currentMonthKey, todayISO } from './utils/date';
+import NotFoundPage from './pages/NotFoundPage';
+import { resolveRoute } from './routes';
 
 function AuthenticatedShell() {
   const {
@@ -124,12 +126,17 @@ function AuthenticatedShell() {
 
 function AppRoutes() {
   const { pathname, navigate } = useAuthNavigation();
-  if (pathname === '/auth/callback') {
+  const route = resolveRoute(pathname);
+  if (route === 'auth-callback') {
     return <AuthCallbackPage redirectTo={navigate} />;
   }
 
-  if (pathname === '/auth/recovery') {
+  if (route === 'auth-recovery') {
     return <PasswordRecoveryPage />;
+  }
+
+  if (route === 'not-found') {
+    return <NotFoundPage />;
   }
 
   return <AuthenticatedShell />;
