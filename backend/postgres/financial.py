@@ -20,15 +20,15 @@ try:
     from ..auth import AuthenticatedUser
     from ..config import SupabaseSettings, get_supabase_settings
     from ..schemas import BudgetCreate, BudgetUpdate, TransactionCreate, TransactionUpdate
-    from ..accounting.budget_periods import BudgetRule, Entry, evaluate
-    from ..accounting.dates import DateContext
+    from ..accounting.budget_periods import BudgetRule, Entry, budget_window, evaluate
+    from ..accounting.dates import DateContext, month_window
     from ..accounting.money import format_canonical
 except ImportError:
     from auth import AuthenticatedUser
     from config import SupabaseSettings, get_supabase_settings
     from schemas import BudgetCreate, BudgetUpdate, TransactionCreate, TransactionUpdate
-    from accounting.budget_periods import BudgetRule, Entry, evaluate
-    from accounting.dates import DateContext
+    from accounting.budget_periods import BudgetRule, Entry, budget_window, evaluate
+    from accounting.dates import DateContext, month_window
     from accounting.money import format_canonical
 
 
@@ -322,7 +322,9 @@ def _pagination_failure(table: str) -> HTTPException:
     return _storage_error()
 
 
-def _read_all(client: SupabaseRestClient, table: str, select: str, sort_column: str) -> list[dict[str, Any]]:
+def _read_all(
+    client: SupabaseRestClient, table: str, select: str, sort_column: str, filters: str = "",
+) -> list[dict[str, Any]]:
     """Every row visible to the user, newest first, across PostgREST pages.
 
     Keyset pagination on (sort_column desc, id desc): each page continues
@@ -331,7 +333,7 @@ def _read_all(client: SupabaseRestClient, table: str, select: str, sort_column: 
     an exact count, so a server row cap smaller than PAGE_SIZE still yields
     every row; reading stops at the count or at an empty page.
     """
-    base = f"{table}?select={select}&order={sort_column}.desc,id.desc&limit={PAGE_SIZE}"
+    base = f"{table}?select={select}{filters}&order={sort_column}.desc,id.desc&limit={PAGE_SIZE}"
     rows: list[dict[str, Any]] = []
     seen: set[str] = set()
     total: int | None = None
@@ -376,15 +378,21 @@ def list_budgets(client: SupabaseRestClient) -> list[dict[str, Any]]:
     return _read_all(client, "budgets", "id,amount,period,start_date,end_date,categories(id,name,type)", "start_date")
 
 
-def list_transactions(client: SupabaseRestClient) -> list[dict[str, Any]]:
-    return _read_all(client, "transactions", "id,transaction_date,amount,note,type,categories(id,name,type)", "transaction_date")
+def list_transactions(
+    client: SupabaseRestClient, start: date | None = None, end_exclusive: date | None = None,
+) -> list[dict[str, Any]]:
+    """Transactions, optionally limited to start <= transaction_date < end_exclusive."""
+    filters = ""
+    if start is not None:
+        filters += f"&transaction_date=gte.{start.isoformat()}"
+    if end_exclusive is not None:
+        filters += f"&transaction_date=lt.{end_exclusive.isoformat()}"
+    return _read_all(
+        client, "transactions", "id,transaction_date,amount,note,type,categories(id,name,type)", "transaction_date", filters,
+    )
 
 
-def _evaluate_budgets(
-    context: DateContext,
-    transaction_rows: list[dict[str, Any]],
-    budget_rows: list[dict[str, Any]],
-):
+def _budget_rules(budget_rows: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[BudgetRule]]:
     budget_rows = [row for row in budget_rows if row.get("categories")]
     rules = [
         BudgetRule(
@@ -397,6 +405,15 @@ def _evaluate_budgets(
         )
         for row in budget_rows
     ]
+    return budget_rows, rules
+
+
+def _evaluate_budgets(
+    context: DateContext,
+    transaction_rows: list[dict[str, Any]],
+    budget_rows: list[dict[str, Any]],
+):
+    budget_rows, rules = _budget_rules(budget_rows)
     entries = [
         Entry(_category_id(row), date.fromisoformat(row["transaction_date"]), _decimal(row["amount"]), row["type"])
         for row in transaction_rows
@@ -441,9 +458,32 @@ def _summary_payload(summary) -> dict[str, Any]:
     }
 
 
-def dashboard_data(client: SupabaseRestClient, context: DateContext) -> dict[str, Any]:
-    transaction_rows, budget_rows = _in_parallel(lambda: list_transactions(client), lambda: list_budgets(client))
-    transactions = [
+def _rows_for_context(client: SupabaseRestClient, context: DateContext):
+    """Rows needed for one viewed month (BUG-009).
+
+    Round 1, in parallel: every budget, and the viewed month's transactions.
+    Round 2, only if an active budget's window reaches outside the month
+    (weekly across a month boundary, yearly, custom): the missing date ranges.
+    Returns (month rows, rows needed for budget evaluation, budget rows).
+    """
+    month = month_window(context.selected_month)
+    month_rows, budget_rows = _in_parallel(
+        lambda: list_transactions(client, month.start, month.end_exclusive), lambda: list_budgets(client),
+    )
+    _, rules = _budget_rules(budget_rows)
+    windows = [window for window in (budget_window(context, rule) for rule in rules) if window is not None]
+    start = min([month.start, *(window.start for window in windows)])
+    end = max([month.end_exclusive, *(window.end_exclusive for window in windows)])
+    extra_ranges = [(a, b) for a, b in ((start, month.start), (month.end_exclusive, end)) if a < b]
+    extra_rows: list[dict[str, Any]] = []
+    if extra_ranges:
+        for rows in _in_parallel(*(lambda a=a, b=b: list_transactions(client, a, b) for a, b in extra_ranges)):
+            extra_rows.extend(rows)
+    return month_rows, month_rows + extra_rows, budget_rows
+
+
+def _transaction_payload(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [
         {
             "id": row["id"],
             "date": row["transaction_date"],
@@ -452,10 +492,17 @@ def dashboard_data(client: SupabaseRestClient, context: DateContext) -> dict[str
             "note": row.get("note") or "",
             "type": row["type"],
         }
-        for row in transaction_rows
+        for row in rows
     ]
-    items, summary = _evaluate_budgets(context, transaction_rows, budget_rows)
 
+
+def _dashboard_payload(
+    context: DateContext,
+    shown_rows: list[dict[str, Any]],
+    evaluated_rows: list[dict[str, Any]],
+    budget_rows: list[dict[str, Any]],
+) -> dict[str, Any]:
+    items, summary = _evaluate_budgets(context, evaluated_rows, budget_rows)
     return {
         "config": {
             "currency": "₹",
@@ -470,13 +517,19 @@ def dashboard_data(client: SupabaseRestClient, context: DateContext) -> dict[str
             "budgetItems": items,
             "summary": _summary_payload(summary),
         },
-        "transactions": transactions,
+        "transactions": _transaction_payload(shown_rows),
     }
 
 
+def dashboard_data(client: SupabaseRestClient, context: DateContext) -> dict[str, Any]:
+    """The viewed month: its transactions, and budget figures for that month."""
+    month_rows, evaluated_rows, budget_rows = _rows_for_context(client, context)
+    return _dashboard_payload(context, month_rows, evaluated_rows, budget_rows)
+
+
 def budget_payload(client: SupabaseRestClient, context: DateContext) -> dict[str, Any]:
-    transaction_rows, budget_rows = _in_parallel(lambda: list_transactions(client), lambda: list_budgets(client))
-    items, _ = _evaluate_budgets(context, transaction_rows, budget_rows)
+    _, evaluated_rows, budget_rows = _rows_for_context(client, context)
+    items, _ = _evaluate_budgets(context, evaluated_rows, budget_rows)
     return {"budgets": items}
 
 
@@ -614,10 +667,13 @@ def export_csv(client: SupabaseRestClient, context: DateContext) -> str:
     output = io.StringIO()
     writer = csv.writer(output)
     writer.writerow(["ID", "Date", "Category", "Amount", "Note", "Type"])
-    for txn in dashboard_data(client, context)["transactions"]:
+    # Every transaction, not only the viewed month.
+    for txn in _transaction_payload(list_transactions(client)):
         writer.writerow([txn["id"], txn["date"], txn["category"], txn["amount"], txn["note"], txn["type"]])
     return output.getvalue()
 
 
 def backup_json(client: SupabaseRestClient, context: DateContext) -> dict[str, Any]:
-    return dashboard_data(client, context)
+    """Every transaction and budget, with budget figures for the given month."""
+    transaction_rows, budget_rows = _in_parallel(lambda: list_transactions(client), lambda: list_budgets(client))
+    return _dashboard_payload(context, transaction_rows, transaction_rows, budget_rows)

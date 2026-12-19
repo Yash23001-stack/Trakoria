@@ -123,7 +123,7 @@ def test_dashboard_reads_run_concurrently(monkeypatch):
     barrier = threading.Barrier(2, timeout=5)
 
     def fake_list(name):
-        def read(client):
+        def read(client, *args, **kwargs):
             barrier.wait()
             return []
         return read
