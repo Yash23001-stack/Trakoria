@@ -2,6 +2,7 @@ import { FormEvent, useMemo, useState, type ReactNode } from 'react';
 import BudgetManager from '../components/BudgetManager';
 import { downloadBlob } from '../components/activity/download';
 import FilterDropdown, { type SelectOption } from '../components/ui/FilterDropdown';
+import { useEscapeToClose } from '../components/ui/useEscapeToClose';
 import type {
   AppConfig,
   Budget,
@@ -258,6 +259,7 @@ function AddTransactionDialog({
   const categoryBudgets = budgets.filter((budget) => budget.category === category && budget.active !== false);
   const matchingBudget = categoryBudgets.find((budget) => budget.period === 'monthly') ?? categoryBudgets[0];
   const matchingRemaining = matchingBudget ? toPaise(matchingBudget.remaining) : 0;
+  useEscapeToClose(open, onClose);
 
   if (!open) return null;
 
@@ -718,6 +720,7 @@ function EditTransactionDialog({ transaction, onClose, onSave }: { transaction: 
   const [note, setNote] = useState(transaction.note || '');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  useEscapeToClose(true, onClose);
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const parsed = parseMoneyInput(amount);
@@ -756,6 +759,7 @@ function EditTransactionDialog({ transaction, onClose, onSave }: { transaction: 
 }
 
 function ConfirmDialog({ title, body, error, onCancel, onConfirm }: { title: string; body: string; error: string; onCancel: () => void; onConfirm: () => void }) {
+  useEscapeToClose(true, onCancel);
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
       <div className="w-full max-w-md rounded-lg border border-[#353A42] bg-[#111317] p-5">
