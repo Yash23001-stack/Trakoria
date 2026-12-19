@@ -3004,3 +3004,11 @@ Backend cwd: `C:/Yash Personal/Trakoria-worktrees/auth-p1`. Runner is a review a
 - Overlapping monthly budgets in one category are flagged (`overlapping_budget_ids`, UI warning) but not deduplicated, so their totals can double-count.
 - Very old clients that send float JSON numbers are still accepted (validated exactly via their shortest representation).
 - No real browser, hosted API, PostgreSQL or deployed revision exercised. Not release-approved; nothing pushed, merged into `main` or deployed.
+
+## 2026-12-19 - Step 6, Track A: local latency measurement
+
+- Approved scope: isolated local Supabase (project `trakoria-latency-a2`, ports 57000-57006; db/auth/rest/gateway only; migrations 001/002), synthetic users and data, loopback-only launcher using the 2026-10-21 diagnostic instrumentation against this branch at `576a870`. No hosted contact; network guard reported 0 blocked attempts. Evidence: `Trakoria-diagnostics/secure-data-latency-20261219-a2` (README, results JSON, launcher).
+- `GET /api/secure/data` warm p50/p95 (client-observed, local): 50 rows 44.8/64.8 ms; 1,000 rows 66.5/103.4 ms; 10,000 rows 109.2/132.6 ms. Auth with cached keys under 1.1 ms; transform including step-5 budget evaluation under 10 ms p95; response encoding under 18 ms p95. The two sequential PostgREST reads dominate.
+- DATA-001 (new, CURRENTLY VERIFIED locally): PostgREST `max_rows = 1000` silently truncates the transaction read. With 10,000 transactions the dashboard returned 1,000. Dashboard figures, budget spend, CSV export and JSON backup all use this read, so data beyond the newest 1,000 transactions is silently omitted. Hosted max-rows setting not checked. Not fixed.
+- PROPOSED leads for hosted latency (not measured): each PostgREST call opens a new connection (no shared session), so production pays a fresh TLS handshake per call; the two calls run sequentially; Render instance sleep/wake.
+- Not covered: hosted latency, Render, TLS, the production 502 (Track B, owner-run). Stack stopped; volume kept; synthetic users deleted; local keys not retained.
