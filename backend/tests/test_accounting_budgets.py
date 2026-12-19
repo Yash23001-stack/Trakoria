@@ -1,6 +1,6 @@
 from dataclasses import replace
 from datetime import date, timedelta
-from decimal import Decimal, localcontext
+from decimal import ROUND_DOWN, Context, Decimal, localcontext
 
 import pytest
 
@@ -188,3 +188,16 @@ def test_adjacent_resolved_schedules_preserve_selected_month_terms():
 def test_aggregate_can_exceed_individual_amount_maximum():
     result = calculate([txn("a", "cat-a", "999999999.99"), txn("b", "cat-a", "999999999.99")])
     assert result.total_monthly_spent == Decimal("1999999999.98")
+
+
+@pytest.mark.parametrize("caller", [
+    Context(prec=28, Emax=5, Emin=-5),  # restricted exponent range: 999999999.99 would overflow
+    Context(prec=28, Emax=5, Emin=-5, traps=[]),  # silent overflow would yield Infinity
+    Context(prec=3, rounding=ROUND_DOWN, traps=[]),  # silent rounding would truncate
+])
+def test_calculation_ignores_caller_exponent_limits_traps_and_rounding(caller):
+    with localcontext(caller):
+        result = calculate([txn("a", "cat-a", "999999999.99"), txn("b", "cat-a", "0.01")], [budget(amount="999999999.99")])
+    assert result.total_monthly_spent == Decimal("1000000000.00")
+    assert result.left_in_budgets == Decimal("-0.01")
+    assert result.total_monthly_spent.is_finite()

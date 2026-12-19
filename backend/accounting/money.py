@@ -1,7 +1,18 @@
 """Exact money parsing. Invalid inputs raise MoneyValidationError (ValueError)."""
 
 import re
-from decimal import Decimal
+from decimal import (
+    MAX_EMAX,
+    MIN_EMIN,
+    ROUND_HALF_EVEN,
+    Context,
+    Decimal,
+    DivisionByZero,
+    Inexact,
+    InvalidOperation,
+    Overflow,
+    Rounded,
+)
 
 MAX_AMOUNT = Decimal("999999999.99")
 CONFIRMATION_THRESHOLD = Decimal("100000.00")
@@ -14,6 +25,28 @@ _HUMAN = re.compile(
 
 class MoneyValidationError(ValueError):
     """The value is not exact, supported money."""
+
+
+def exact_context(item_count: int) -> Context:
+    """Return a fully explicit Decimal context for summing validated amounts.
+
+    Nothing is inherited from the caller's context. Precision covers the
+    largest aggregate of item_count individually bounded amounts, the exponent
+    range is the widest available, and any rounding, inexact result, overflow
+    or invalid operation raises instead of silently changing a total.
+    """
+    if not isinstance(item_count, int) or isinstance(item_count, bool) or item_count < 0:
+        raise ValueError("item_count must be a nonnegative integer.")
+    return Context(
+        prec=max(28, 12 + len(str(item_count + 1))),
+        rounding=ROUND_HALF_EVEN,
+        Emax=MAX_EMAX,
+        Emin=MIN_EMIN,
+        capitals=1,
+        clamp=0,
+        flags=[],
+        traps=[InvalidOperation, DivisionByZero, Overflow, Inexact, Rounded],
+    )
 
 
 def _exact_decimal(value: Decimal) -> Decimal:

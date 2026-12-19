@@ -13,7 +13,7 @@ from decimal import Decimal, localcontext
 from typing import Literal
 
 from .dates import DateContext, DateWindow, month_window, require_date
-from .money import validate_amount, validate_budget_limit
+from .money import exact_context, validate_amount, validate_budget_limit
 
 
 def _identifier(value: str) -> None:
@@ -204,10 +204,9 @@ def calculate_monthly(
                 active[row.category_id] = row
     if issues:
         return MonthlyAccounting("review_required", window, issues=tuple(issues))
-    # Size precision for exact bounded inputs plus any count-sized aggregate,
-    # independently of the caller's Decimal context.
-    with localcontext() as decimal_context:
-        decimal_context.prec = max(28, 12 + len(str(len(transactions) + len(budgets) + 1)))
+    # Fully explicit context: precision, exponent range, rounding and traps are
+    # never inherited from the caller (see money.exact_context).
+    with localcontext(exact_context(len(transactions) + len(budgets))):
         spent: dict[str, Decimal] = {}
         for txn in transactions:
             if txn.type == "expense" and window.contains(txn.transaction_date):

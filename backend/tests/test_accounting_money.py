@@ -101,3 +101,20 @@ def test_exact_arithmetic_and_aggregate_formatting():
     for value in [Decimal("1.000"), Decimal("NaN"), 0.1]:
         with pytest.raises(MoneyValidationError):
             format_canonical(value)
+
+
+def test_exact_context_is_fully_explicit_and_rejects_silent_changes():
+    from decimal import MAX_EMAX, Inexact, Rounded, localcontext
+
+    from backend.accounting.money import exact_context
+
+    context = exact_context(3)
+    assert context.Emax == MAX_EMAX and context.prec >= 28
+    assert {Inexact, Rounded} <= {trap for trap, enabled in context.traps.items() if enabled}
+    with localcontext(exact_context(0)) as ctx:
+        ctx.prec = 3  # a deliberately undersized precision must raise, not round
+        with pytest.raises((Inexact, Rounded)):
+            Decimal("1234.56") + Decimal("0.01")
+    for bad in (-1, True, 1.5, "2"):
+        with pytest.raises(ValueError):
+            exact_context(bad)
