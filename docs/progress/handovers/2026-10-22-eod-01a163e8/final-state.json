@@ -1,0 +1,1733 @@
+{
+  "captured_at_IST": "2026-10-22T19:50:43.493622+05:30",
+  "repositories": [
+    {
+      "root": "C:\\Yash Personal\\Trakoria",
+      "head": {
+        "exit": 0,
+        "stdout": "df0365d4d91a79978d89a62c2a01ac433e51678c\n",
+        "stderr": ""
+      },
+      "branch": {
+        "exit": 0,
+        "stdout": "main\n",
+        "stderr": ""
+      },
+      "status": {
+        "exit": 0,
+        "stdout": " M backend/auth.py\n M backend/tests/test_supabase_rls_integration.py\n M docs/SUPABASE_MIGRATION_CHECKLIST.md\n M docs/progress/DEVELOPMENT_LOG.md\n M frontend/src/App.tsx\n M frontend/src/__tests__/auth/AuthProvider.test.tsx\n M frontend/src/__tests__/components/AuthPanel.test.tsx\n M frontend/src/__tests__/pages/AuthCallbackPage.test.tsx\n M frontend/src/__tests__/pages/PasswordRecoveryPage.test.tsx\n M frontend/src/__tests__/services/api.test.ts\n M frontend/src/auth/AuthProvider.tsx\n M frontend/src/auth/auth-context.ts\n M frontend/src/components/auth/AccountBoard.tsx\n M frontend/src/hooks/useTransactions.ts\n M frontend/src/pages/AuthCallbackPage.tsx\n M frontend/src/pages/PasswordRecoveryPage.tsx\n M frontend/src/services/api.ts\n M frontend/src/test/setup.ts\n M frontend/vite.config.js\n M supabase/config.toml\n?? backend/tests/test_auth_jwks_cache.py\n?? backend/tests/test_local_supabase_safety.py\n?? docs/SUPABASE_DATA_API_GRANTS_AUDIT.md\n?? docs/progress/handovers/2026-10-22-eod-01a163e8/HANDOVER.md\n?? docs/progress/handovers/2026-10-22-eod-01a163e8/auth-command-evidence.json\n?? docs/progress/handovers/2026-10-22-eod-01a163e8/full-audit-check.json\n?? docs/progress/handovers/2026-10-22-eod-01a163e8/offline-checks.json\n?? docs/progress/handovers/2026-10-22-eod-01a163e8/repository-snapshot.json\n?? docs/progress/handovers/2026-10-22-eod-01a163e8/runtime-final-rerun.json\n?? docs/progress/handovers/2026-10-22-eod-01a163e8/runtime-rerun.json\n?? frontend/src/__tests__/auth/AuthActionRaces.test.tsx\n?? frontend/src/__tests__/auth/AuthLifecycle.test.tsx\n?? frontend/src/__tests__/auth/AuthRouteIntegration.test.tsx\n?? frontend/src/__tests__/auth/AuthStorage.test.tsx\n?? frontend/src/__tests__/auth/useAuthNavigation.test.tsx\n?? frontend/src/__tests__/hooks/useTransactionsRaces.test.tsx\n?? frontend/src/__tests__/pages/AuthCallbackRegression.test.tsx\n?? frontend/src/__tests__/services/SupabaseRefresh.test.ts\n?? frontend/src/__tests__/services/identity.test.ts\n?? frontend/src/auth/useAuthNavigation.ts\n?? frontend/src/auth/useBackendIdentity.ts\n?? frontend/src/services/identity.ts\n?? frontend/src/test/auth-fixtures.ts\n?? supabase/review/data_api_grants_audit.sql\n?? supabase/tests/data_api_grants.test.sql\n?? supabase/tests/test_data_api_grants.py\n",
+        "stderr": ""
+      },
+      "staged": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "diff_check": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": "warning: in the working copy of 'docs/SUPABASE_MIGRATION_CHECKLIST.md', LF will be replaced by CRLF the next time Git touches it\nwarning: in the working copy of 'docs/progress/DEVELOPMENT_LOG.md', LF will be replaced by CRLF the next time Git touches it\n"
+      },
+      "files": [
+        {
+          "status": " M",
+          "path": "backend/auth.py",
+          "sha256": "19b73907ae0deb58d91917e98bf8ef1b178c00b622b95274d4626d39b57e136e"
+        },
+        {
+          "status": " M",
+          "path": "backend/tests/test_supabase_rls_integration.py",
+          "sha256": "1929a20f99394b6bd775ac69a35227a122d336dadc794907e9d62881ef7fe33c"
+        },
+        {
+          "status": " M",
+          "path": "docs/SUPABASE_MIGRATION_CHECKLIST.md",
+          "sha256": "923f26304055a144b05ba22e151cb6062f73d21fee02bf7d86877b07d41aecd0"
+        },
+        {
+          "status": " M",
+          "path": "docs/progress/DEVELOPMENT_LOG.md",
+          "sha256": "7fc6ab99073100c10a7ea6b7b6d6edf92d8dd0dba3f1d6e79e019144b4c99a07"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/App.tsx",
+          "sha256": "88f27f07a80d52582487c54ef865bbbf58c28452938b701749382af10be76dfb"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/__tests__/auth/AuthProvider.test.tsx",
+          "sha256": "ca9ec9fc916ca798a4fb085e7c781ac33862ec297134fca128ac1b3691a7f4fb"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/__tests__/components/AuthPanel.test.tsx",
+          "sha256": "55767bc1dc80e1b50454acdd529480a1479907f4c7f598a0d6f04b802b6fa345"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/__tests__/pages/AuthCallbackPage.test.tsx",
+          "sha256": "e6c691ef782f08f02d86a48ffa34c07e287ba5423e18028dd73f9d6b983667ce"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/__tests__/pages/PasswordRecoveryPage.test.tsx",
+          "sha256": "6bf6ced8ad9c86ab8b041cd9c284bef46705b2c58f29f99df15beb393b0201c2"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/__tests__/services/api.test.ts",
+          "sha256": "d31b50bbd360be632e52b53e84decf60be198fa0948ff076b3e28a47bad41f77"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/auth/AuthProvider.tsx",
+          "sha256": "22efaff23177038774e6392d57d89504f9f18d5826fc342452b11856833ec7d8"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/auth/auth-context.ts",
+          "sha256": "613ae0f69e7358cc23e6db527d44ae8ec4c9b9171298d7fe2b458ad8b9a00388"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/components/auth/AccountBoard.tsx",
+          "sha256": "931d5cc15751d7bf8599e9f9b1ebdde94ffc00a82e887ca0fd4be21c51b1d336"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/hooks/useTransactions.ts",
+          "sha256": "c40cb61847b9df6b2a0530fd14a31f3119c39ee3f1a4f8876a08eceeaf23f9d0"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/pages/AuthCallbackPage.tsx",
+          "sha256": "31b9ee978bb34fc22a6705187a783d8085a1b853660d84d6a00365690d92248f"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/pages/PasswordRecoveryPage.tsx",
+          "sha256": "8ab384a43b2abcec37024d9cc9d1f50eccc799b9bad95b3642bbd036977b306e"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/services/api.ts",
+          "sha256": "7b783165896ffe32ba1937d5373508e1787831e3e57adfb430d29fc73eaefbd6"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/test/setup.ts",
+          "sha256": "879b811ed412091e1421741b326ba39f33b4ff89ca337dbd5222a1a91647290d"
+        },
+        {
+          "status": " M",
+          "path": "frontend/vite.config.js",
+          "sha256": "01dabb9088c827845c0b6b97ad5c59ca406e78d97211f8a90f2eb5ce13a1da58"
+        },
+        {
+          "status": " M",
+          "path": "supabase/config.toml",
+          "sha256": "c6b0ab83f405ad588fae06b1cb88b008768d874677d1ad9fbeb0b4701f2a25ca"
+        },
+        {
+          "status": "??",
+          "path": "backend/tests/test_auth_jwks_cache.py",
+          "sha256": "32491f9f84a33f23405446f056573c9b44f3579cc31c168ea2f97a5ff99c05be"
+        },
+        {
+          "status": "??",
+          "path": "backend/tests/test_local_supabase_safety.py",
+          "sha256": "d41174a4e19f24274bce87690ce0e5cb6bf4fd5a1bfb006f12bb0a7dc8996438"
+        },
+        {
+          "status": "??",
+          "path": "docs/SUPABASE_DATA_API_GRANTS_AUDIT.md",
+          "sha256": "4b5ca31c70d1591bf8eddb404fca2ada808d3dd443c552616a5be1b7c4cbe68f"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/__tests__/auth/AuthActionRaces.test.tsx",
+          "sha256": "048786277002f69d2a1db25c019fc19b9d4cf9a20c3685c3afb74c4905e01ac3"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/__tests__/auth/AuthLifecycle.test.tsx",
+          "sha256": "f7551732a8da77235b06e2a4560e678e335c3c0213f23eb1baa7f9540218e4d4"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/__tests__/auth/AuthRouteIntegration.test.tsx",
+          "sha256": "fde04e2173d062cfdac51b8100526bed7450637f92bd4f542fd2eccdbee893c7"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/__tests__/auth/AuthStorage.test.tsx",
+          "sha256": "6b2ce797fe222b4a30692d5eb4d63136ff56796c947b0459d5caf22d4d917acd"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/__tests__/auth/useAuthNavigation.test.tsx",
+          "sha256": "ad0e031af14f25f5dd571fe261467a48f921e3a248e51813602ef673329bcc53"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/__tests__/hooks/useTransactionsRaces.test.tsx",
+          "sha256": "d34f205e8dea2e41251988f9cf1b279631a933dc67d8f8e4d25ccb1fcaa2caa9"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/__tests__/pages/AuthCallbackRegression.test.tsx",
+          "sha256": "7f7e382437c3e997309bae40a8d47bd398efb21ca711901f7b1d61b76c090816"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/__tests__/services/SupabaseRefresh.test.ts",
+          "sha256": "be62ee02e4ab476d93c7b6b092bfacbc463759430f9a55438af0ec07456d69d8"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/__tests__/services/identity.test.ts",
+          "sha256": "12624cfc15974a9ffbce591955e1da9fb1b1ef5b3a7bb7cc267c1b3aca511113"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/auth/useAuthNavigation.ts",
+          "sha256": "44b8ae737d7b2164fc41bbef93d355c34145384785f5ba95892732a8f2aa186e"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/auth/useBackendIdentity.ts",
+          "sha256": "122f0dca8a45552f9d419b2467ddb5d1e926e3f969b2917b6d8249aec4533bf4"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/services/identity.ts",
+          "sha256": "e17fe13295cf006eddb19fd2a292aed0efbfe2689649458768a2090276f17899"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/test/auth-fixtures.ts",
+          "sha256": "380119e4fec1e5d35460dbb63d9696c8c25ff532fc2f53b6ad80ced7b8356961"
+        },
+        {
+          "status": "??",
+          "path": "supabase/review/data_api_grants_audit.sql",
+          "sha256": "9280b21378bdcaf405a355ebe31b5d02ec93cc2c61ca31dd3173474e6220c3e2"
+        },
+        {
+          "status": "??",
+          "path": "supabase/tests/data_api_grants.test.sql",
+          "sha256": "ffd43c755067d5f9ee847365802eb4f54ead8d0a623820e19d83ac774d99f79d"
+        },
+        {
+          "status": "??",
+          "path": "supabase/tests/test_data_api_grants.py",
+          "sha256": "28d3dcbd70c589f0e223f4014f6da1d89f413ed9fd986905a0d160041202b690"
+        }
+      ],
+      "changed_existing_files_since_reporting_baseline": [],
+      "new_files_since_baseline": []
+    },
+    {
+      "root": "C:\\Yash Personal\\Trakoria-integration\\t012-auth-review-20261021",
+      "head": {
+        "exit": 0,
+        "stdout": "df0365d4d91a79978d89a62c2a01ac433e51678c\n",
+        "stderr": ""
+      },
+      "branch": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": ""
+      },
+      "status": {
+        "exit": 0,
+        "stdout": " M backend/auth.py\n M backend/tests/test_supabase_rls_integration.py\n M docs/progress/DEVELOPMENT_LOG.md\n M frontend/src/App.tsx\n M frontend/src/__tests__/auth/AuthProvider.test.tsx\n M frontend/src/__tests__/components/AuthPanel.test.tsx\n M frontend/src/__tests__/pages/AuthCallbackPage.test.tsx\n M frontend/src/__tests__/pages/PasswordRecoveryPage.test.tsx\n M frontend/src/__tests__/services/api.test.ts\n M frontend/src/auth/AuthProvider.tsx\n M frontend/src/auth/auth-context.ts\n M frontend/src/components/auth/AccountBoard.tsx\n M frontend/src/hooks/useTransactions.ts\n M frontend/src/pages/AuthCallbackPage.tsx\n M frontend/src/pages/PasswordRecoveryPage.tsx\n M frontend/src/services/api.ts\n M frontend/src/test/setup.ts\n M frontend/vite.config.js\n?? backend/tests/test_auth_jwks_cache.py\n?? backend/tests/test_local_supabase_safety.py\n?? frontend/src/__tests__/auth/AuthActionRaces.implementation.test.tsx\n?? frontend/src/__tests__/auth/AuthActionRaces.test.tsx\n?? frontend/src/__tests__/auth/AuthLifecycle.test.tsx\n?? frontend/src/__tests__/auth/AuthRouteIntegration.test.tsx\n?? frontend/src/__tests__/auth/AuthStorage.test.tsx\n?? frontend/src/__tests__/auth/RecoveryCompletionRaces.test.tsx\n?? frontend/src/__tests__/auth/useAuthNavigation.test.tsx\n?? frontend/src/__tests__/hooks/useTransactionsRaces.implementation.test.tsx\n?? frontend/src/__tests__/hooks/useTransactionsRaces.test.tsx\n?? frontend/src/__tests__/pages/AuthCallbackRegression.test.tsx\n?? frontend/src/__tests__/services/SupabaseRefresh.test.ts\n?? frontend/src/__tests__/services/identity.test.ts\n?? frontend/src/auth/useAuthNavigation.ts\n?? frontend/src/auth/useBackendIdentity.ts\n?? frontend/src/services/identity.ts\n?? frontend/src/test/auth-fixtures.ts\n",
+        "stderr": ""
+      },
+      "staged": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "diff_check": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": "warning: in the working copy of 'docs/progress/DEVELOPMENT_LOG.md', LF will be replaced by CRLF the next time Git touches it\n"
+      },
+      "files": [
+        {
+          "status": " M",
+          "path": "backend/auth.py",
+          "sha256": "19b73907ae0deb58d91917e98bf8ef1b178c00b622b95274d4626d39b57e136e"
+        },
+        {
+          "status": " M",
+          "path": "backend/tests/test_supabase_rls_integration.py",
+          "sha256": "1929a20f99394b6bd775ac69a35227a122d336dadc794907e9d62881ef7fe33c"
+        },
+        {
+          "status": " M",
+          "path": "docs/progress/DEVELOPMENT_LOG.md",
+          "sha256": "6ff8f9aafdcf824337d7b3df181dda746a6924db2ccafa37d3b324016c1e1598"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/App.tsx",
+          "sha256": "88f27f07a80d52582487c54ef865bbbf58c28452938b701749382af10be76dfb"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/__tests__/auth/AuthProvider.test.tsx",
+          "sha256": "ca9ec9fc916ca798a4fb085e7c781ac33862ec297134fca128ac1b3691a7f4fb"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/__tests__/components/AuthPanel.test.tsx",
+          "sha256": "55767bc1dc80e1b50454acdd529480a1479907f4c7f598a0d6f04b802b6fa345"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/__tests__/pages/AuthCallbackPage.test.tsx",
+          "sha256": "e6c691ef782f08f02d86a48ffa34c07e287ba5423e18028dd73f9d6b983667ce"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/__tests__/pages/PasswordRecoveryPage.test.tsx",
+          "sha256": "6bf6ced8ad9c86ab8b041cd9c284bef46705b2c58f29f99df15beb393b0201c2"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/__tests__/services/api.test.ts",
+          "sha256": "d31b50bbd360be632e52b53e84decf60be198fa0948ff076b3e28a47bad41f77"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/auth/AuthProvider.tsx",
+          "sha256": "37f74da5d2de693915d9ad00d9057534c5508f8cbc231c4b57175466b96e33be"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/auth/auth-context.ts",
+          "sha256": "613ae0f69e7358cc23e6db527d44ae8ec4c9b9171298d7fe2b458ad8b9a00388"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/components/auth/AccountBoard.tsx",
+          "sha256": "931d5cc15751d7bf8599e9f9b1ebdde94ffc00a82e887ca0fd4be21c51b1d336"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/hooks/useTransactions.ts",
+          "sha256": "c40cb61847b9df6b2a0530fd14a31f3119c39ee3f1a4f8876a08eceeaf23f9d0"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/pages/AuthCallbackPage.tsx",
+          "sha256": "31b9ee978bb34fc22a6705187a783d8085a1b853660d84d6a00365690d92248f"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/pages/PasswordRecoveryPage.tsx",
+          "sha256": "8ab384a43b2abcec37024d9cc9d1f50eccc799b9bad95b3642bbd036977b306e"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/services/api.ts",
+          "sha256": "7b783165896ffe32ba1937d5373508e1787831e3e57adfb430d29fc73eaefbd6"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/test/setup.ts",
+          "sha256": "879b811ed412091e1421741b326ba39f33b4ff89ca337dbd5222a1a91647290d"
+        },
+        {
+          "status": " M",
+          "path": "frontend/vite.config.js",
+          "sha256": "01dabb9088c827845c0b6b97ad5c59ca406e78d97211f8a90f2eb5ce13a1da58"
+        },
+        {
+          "status": "??",
+          "path": "backend/tests/test_auth_jwks_cache.py",
+          "sha256": "32491f9f84a33f23405446f056573c9b44f3579cc31c168ea2f97a5ff99c05be"
+        },
+        {
+          "status": "??",
+          "path": "backend/tests/test_local_supabase_safety.py",
+          "sha256": "d41174a4e19f24274bce87690ce0e5cb6bf4fd5a1bfb006f12bb0a7dc8996438"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/__tests__/auth/AuthActionRaces.implementation.test.tsx",
+          "sha256": "aa48f823a85bf2ef5be7ce382b9fa3963c7a133c0a176e1311cc09b83835eb00"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/__tests__/auth/AuthActionRaces.test.tsx",
+          "sha256": "a047e7d40f623fcf356b159f134db800d4393c13fa62e6676b49540f28d26a99"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/__tests__/auth/AuthLifecycle.test.tsx",
+          "sha256": "f7551732a8da77235b06e2a4560e678e335c3c0213f23eb1baa7f9540218e4d4"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/__tests__/auth/AuthRouteIntegration.test.tsx",
+          "sha256": "fde04e2173d062cfdac51b8100526bed7450637f92bd4f542fd2eccdbee893c7"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/__tests__/auth/AuthStorage.test.tsx",
+          "sha256": "6b2ce797fe222b4a30692d5eb4d63136ff56796c947b0459d5caf22d4d917acd"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/__tests__/auth/RecoveryCompletionRaces.test.tsx",
+          "sha256": "fb01003734ddf6560a1381b8db25316283c864db28dba8cc655e7aa80381a87e"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/__tests__/auth/useAuthNavigation.test.tsx",
+          "sha256": "ad0e031af14f25f5dd571fe261467a48f921e3a248e51813602ef673329bcc53"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/__tests__/hooks/useTransactionsRaces.implementation.test.tsx",
+          "sha256": "56f88a4ade6b23b903c603c71f1417ee808b6575f6659ba90336d88a66daf940"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/__tests__/hooks/useTransactionsRaces.test.tsx",
+          "sha256": "65258e805feba83283a8ac4a218adf63759dac8a2408a154a31e9b6a1cbe829e"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/__tests__/pages/AuthCallbackRegression.test.tsx",
+          "sha256": "7f7e382437c3e997309bae40a8d47bd398efb21ca711901f7b1d61b76c090816"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/__tests__/services/SupabaseRefresh.test.ts",
+          "sha256": "be62ee02e4ab476d93c7b6b092bfacbc463759430f9a55438af0ec07456d69d8"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/__tests__/services/identity.test.ts",
+          "sha256": "12624cfc15974a9ffbce591955e1da9fb1b1ef5b3a7bb7cc267c1b3aca511113"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/auth/useAuthNavigation.ts",
+          "sha256": "44b8ae737d7b2164fc41bbef93d355c34145384785f5ba95892732a8f2aa186e"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/auth/useBackendIdentity.ts",
+          "sha256": "122f0dca8a45552f9d419b2467ddb5d1e926e3f969b2917b6d8249aec4533bf4"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/services/identity.ts",
+          "sha256": "e17fe13295cf006eddb19fd2a292aed0efbfe2689649458768a2090276f17899"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/test/auth-fixtures.ts",
+          "sha256": "380119e4fec1e5d35460dbb63d9696c8c25ff532fc2f53b6ad80ced7b8356961"
+        }
+      ],
+      "changed_existing_files_since_reporting_baseline": [],
+      "new_files_since_baseline": []
+    },
+    {
+      "root": "C:\\Yash Personal\\Trakoria-worktrees\\grants-audit",
+      "head": {
+        "exit": 0,
+        "stdout": "df0365d4d91a79978d89a62c2a01ac433e51678c\n",
+        "stderr": ""
+      },
+      "branch": {
+        "exit": 0,
+        "stdout": "codex/supabase-grants-audit\n",
+        "stderr": ""
+      },
+      "status": {
+        "exit": 0,
+        "stdout": " M backend/tests/test_secure_financial_local_integration.py\n M backend/tests/test_supabase_rls_integration.py\n M docs/SUPABASE_MIGRATION_CHECKLIST.md\n M docs/progress/DEVELOPMENT_LOG.md\n M supabase/config.toml\n?? backend/tests/local_supabase_safety.py\n?? backend/tests/test_local_supabase_safety.py\n?? docs/SUPABASE_DATA_API_GRANTS_AUDIT.md\n?? docs/SUPABASE_GRANTS_RLS_INTEGRATION_REVIEW.md\n?? docs/SUPABASE_GRANTS_RLS_SECURITY_REVIEW.md\n?? docs/SUPABASE_TRANSPORT_REMEDIATION_SNAPSHOT.json\n?? supabase/review/data_api_grants_audit.sql\n?? supabase/tests/data_api_grants.test.sql\n?? supabase/tests/test_data_api_grants.py\n?? supabase/tests/test_foundation_security_contracts.py\n?? supabase/tests/test_grants_policy_contracts.py\n?? supabase/tests/test_local_supabase_safety.py\n",
+        "stderr": ""
+      },
+      "staged": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "diff_check": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": "warning: in the working copy of 'docs/SUPABASE_MIGRATION_CHECKLIST.md', LF will be replaced by CRLF the next time Git touches it\n"
+      },
+      "files": [
+        {
+          "status": " M",
+          "path": "backend/tests/test_secure_financial_local_integration.py",
+          "sha256": "feff2a37f1b9647c2026a4b82a89b7a25a84713d8ecebb8b7b2258226a794c71"
+        },
+        {
+          "status": " M",
+          "path": "backend/tests/test_supabase_rls_integration.py",
+          "sha256": "3c4a1e843c5b33729b538ba9a183eee2dee2c3a99fee62ff901f30e601a3651f"
+        },
+        {
+          "status": " M",
+          "path": "docs/SUPABASE_MIGRATION_CHECKLIST.md",
+          "sha256": "923f26304055a144b05ba22e151cb6062f73d21fee02bf7d86877b07d41aecd0"
+        },
+        {
+          "status": " M",
+          "path": "docs/progress/DEVELOPMENT_LOG.md",
+          "sha256": "9925721e00e152c1fac2e85978ba8dfa54c53155100ba9a2262c47111acdee4b"
+        },
+        {
+          "status": " M",
+          "path": "supabase/config.toml",
+          "sha256": "c6b0ab83f405ad588fae06b1cb88b008768d874677d1ad9fbeb0b4701f2a25ca"
+        },
+        {
+          "status": "??",
+          "path": "backend/tests/local_supabase_safety.py",
+          "sha256": "4d7e00d5286ecd8753d192091eabe8f1cfeb70d255fe8449a3a03137e318239c"
+        },
+        {
+          "status": "??",
+          "path": "backend/tests/test_local_supabase_safety.py",
+          "sha256": "b7dfd581b924055c2405514effffec41549c17a4a1a9c996e2e31daa5fb838b0"
+        },
+        {
+          "status": "??",
+          "path": "docs/SUPABASE_DATA_API_GRANTS_AUDIT.md",
+          "sha256": "58581a5be39b5b37ce48d55265daf3e39347f04aa0d85bba275fd6eb6bf64f4c"
+        },
+        {
+          "status": "??",
+          "path": "docs/SUPABASE_GRANTS_RLS_INTEGRATION_REVIEW.md",
+          "sha256": "51e206958f8ba83d6f3e24c80d31994077514b06278ffa3c64956c3e99d86d30"
+        },
+        {
+          "status": "??",
+          "path": "docs/SUPABASE_GRANTS_RLS_SECURITY_REVIEW.md",
+          "sha256": "3c6cf238c59f815b1c3589c5a544945d24adbfec6d77f45e5c27a745e1aaf07b"
+        },
+        {
+          "status": "??",
+          "path": "docs/SUPABASE_TRANSPORT_REMEDIATION_SNAPSHOT.json",
+          "sha256": "3a61c3230abc67cc394ce71967839730374fa642764bcfb70bb5c8aabe4b1245"
+        },
+        {
+          "status": "??",
+          "path": "supabase/review/data_api_grants_audit.sql",
+          "sha256": "9280b21378bdcaf405a355ebe31b5d02ec93cc2c61ca31dd3173474e6220c3e2"
+        },
+        {
+          "status": "??",
+          "path": "supabase/tests/data_api_grants.test.sql",
+          "sha256": "ffd43c755067d5f9ee847365802eb4f54ead8d0a623820e19d83ac774d99f79d"
+        },
+        {
+          "status": "??",
+          "path": "supabase/tests/test_data_api_grants.py",
+          "sha256": "845ecd410f510cbeacad0997a700fc0b97ee74e32aa28e5ccf67ab2c3eb9dd92"
+        },
+        {
+          "status": "??",
+          "path": "supabase/tests/test_foundation_security_contracts.py",
+          "sha256": "fdecfce5c147c3f69d2e102c8dc30b868c92c59b75e768c3effbe869493ff364"
+        },
+        {
+          "status": "??",
+          "path": "supabase/tests/test_grants_policy_contracts.py",
+          "sha256": "e23487f9bd000dd0bd4485eac344638f48526cf69a7c6008ad861f491b1e7334"
+        },
+        {
+          "status": "??",
+          "path": "supabase/tests/test_local_supabase_safety.py",
+          "sha256": "6999435bd1088c5d38ee756e9325f39ff270cc37f940c6e707fad217f4fb9b4b"
+        }
+      ],
+      "changed_existing_files_since_reporting_baseline": [
+        "backend/tests/test_supabase_rls_integration.py",
+        "backend/tests/local_supabase_safety.py",
+        "supabase/tests/test_local_supabase_safety.py"
+      ],
+      "new_files_since_baseline": [
+        "backend/tests/test_local_supabase_safety.py",
+        "docs/SUPABASE_GRANTS_RLS_INTEGRATION_REVIEW.md",
+        "docs/SUPABASE_TRANSPORT_REMEDIATION_SNAPSHOT.json"
+      ]
+    },
+    {
+      "root": "C:\\Yash Personal\\Trakoria-worktrees\\secure-data-latency",
+      "head": {
+        "exit": 0,
+        "stdout": "df0365d4d91a79978d89a62c2a01ac433e51678c\n",
+        "stderr": ""
+      },
+      "branch": {
+        "exit": 0,
+        "stdout": "investigation/secure-data-latency\n",
+        "stderr": ""
+      },
+      "status": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "staged": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "diff_check": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "files": [],
+      "changed_existing_files_since_reporting_baseline": [],
+      "new_files_since_baseline": []
+    }
+  ],
+  "reporting_changes_only_in": "C:\\Yash Personal\\Trakoria\\docs\\progress\\handovers\\2026-10-22-eod-01a163e8",
+  "concurrent_audit_remediation": "Active; latest guard/fixture edits are not certified by earlier 67-test results.",
+  "diagnostic": {
+    "root": "C:\\Yash Personal\\Trakoria-diagnostics\\secure-data-latency-20261021-a1",
+    "git_repository": false,
+    "manifest_mismatches": [],
+    "files": [
+      {
+        "path": "adapters.py",
+        "sha256": "cd9ae173e7654e7de0f459e6314bb98b4871b24f3a04e689f5173013762b0cbd"
+      },
+      {
+        "path": "compatibility-results.json",
+        "sha256": "22384dbde1996eb63c211879825b9407b5d3fcb9071a360f0a90877f1f08ecaa"
+      },
+      {
+        "path": "history/runtime-compat-20261022-a1/adapters.py",
+        "sha256": "5e878edc074146e22435fe41729150f39e5490c7dd9eb421d0d83be31c47e1ce"
+      },
+      {
+        "path": "history/runtime-compat-20261022-a1/compatibility-results.json",
+        "sha256": "cb99983f4644c2853f979a847a61a6b70ad8672e73ed1349106cb4146650dfd6"
+      },
+      {
+        "path": "history/runtime-compat-20261022-a1/instrumentation.py",
+        "sha256": "f3cc1a14ed30eb3b97016d2cf15e86cf9db1850dda8a502eb1efc6670b76c182"
+      },
+      {
+        "path": "history/runtime-compat-20261022-a1/manifest.json",
+        "sha256": "845c77faaac625a1422c7ee8a397ab98f9404dac40b8b6a69423d1bf988569a0"
+      },
+      {
+        "path": "history/runtime-compat-20261022-a1/README.md",
+        "sha256": "0ebe1ae62b57d4b1686322279e0c3aa7007b6cb527a64164a8b43817a6831bd6"
+      },
+      {
+        "path": "history/runtime-compat-20261022-a1/REPORT.md",
+        "sha256": "b059fb3b9fb3f241b4f8ba6a2c621058d50f74581001d49f3c1c4e401f1d2778"
+      },
+      {
+        "path": "history/runtime-compat-20261022-a1/run_tests.py",
+        "sha256": "08a1c535e3df69cb54fb4f3d929f3170bba00f6a41e7462f22361c027991c984"
+      },
+      {
+        "path": "history/runtime-compat-20261022-a1/runner.py",
+        "sha256": "1f8458721d785ba2cda4bb26e61895877bdb541b529449ef57a2794c75335625"
+      },
+      {
+        "path": "history/runtime-compat-20261022-a1/support.py",
+        "sha256": "2d85bfb43d921a5e4f8e23fe8e909d7af7bca687046622ece31a4d3d7f77fa39"
+      },
+      {
+        "path": "history/runtime-compat-20261022-a1/test-results-01.json",
+        "sha256": "b5e8494d251fcc7679270114fd49e5f5f70795eb3e6f505eebc1f525f926b8f4"
+      },
+      {
+        "path": "history/runtime-compat-20261022-a1/test-results-02.json",
+        "sha256": "c8a701c3c7bc233ecc7ad7c42f38d7da8c744b47e15e91a5f58288c3eb0f099e"
+      },
+      {
+        "path": "history/runtime-compat-20261022-a1/test-results-03.json",
+        "sha256": "2bf187024ee637cdd0ed8170efb0f635c4c22ce47b6e5dff082414d101611bb5"
+      },
+      {
+        "path": "history/runtime-compat-20261022-a1/test-results-summary.json",
+        "sha256": "176aae5056aa4493161e8d33c5c99cf6d672e1dcd35cd336ecf8c817973397bf"
+      },
+      {
+        "path": "history/runtime-compat-20261022-a1/tests/test_baseline.py",
+        "sha256": "abac7a707adf9e281675ebde32b745c5acd0b396e76eec7d83da7e05097abc7e"
+      },
+      {
+        "path": "history/runtime-compat-20261022-a1/tests/test_core.py",
+        "sha256": "869ae58f9a1047a187af461e55fe4b84b57e8d3f12abf858e6c86e9136d41481"
+      },
+      {
+        "path": "instrumentation.py",
+        "sha256": "0537d78251c02227a916a1ca7994555a66385b3e588f90f87f508e3b5d4b625c"
+      },
+      {
+        "path": "manifest.json",
+        "sha256": "9f6de2380d790228c63ef72b8d07e12fdc97a3f8cfe2e0ec43f7bdb767fb0a22"
+      },
+      {
+        "path": "README.md",
+        "sha256": "680625b67b694324e4edefd25ba467ee81fdcc77ed8b8c9c8a74e0d24d303204"
+      },
+      {
+        "path": "REPORT.md",
+        "sha256": "bc3c130bd9332ad374e47b74cdff0374bd3eefbb6cc126e3a20be7a43ef3d0f3"
+      },
+      {
+        "path": "run_tests.py",
+        "sha256": "0d6fc56952428ecd751a518226d2bddfcc9af801701e27850985d434dcc7df8d"
+      },
+      {
+        "path": "runner.py",
+        "sha256": "bc2d3e9f0bc9bca0f1a2da730f363f44b43318cfc14162477922e8f4a9d7211d"
+      },
+      {
+        "path": "runtime_bootstrap.py",
+        "sha256": "66f936c3ece71656b8f6ed6bc15d6ecf94b854747f8489af2dfc54e1ca1f7476"
+      },
+      {
+        "path": "support.py",
+        "sha256": "2d85bfb43d921a5e4f8e23fe8e909d7af7bca687046622ece31a4d3d7f77fa39"
+      },
+      {
+        "path": "test-results-01.json",
+        "sha256": "b5e8494d251fcc7679270114fd49e5f5f70795eb3e6f505eebc1f525f926b8f4"
+      },
+      {
+        "path": "test-results-02.json",
+        "sha256": "c8a701c3c7bc233ecc7ad7c42f38d7da8c744b47e15e91a5f58288c3eb0f099e"
+      },
+      {
+        "path": "test-results-03.json",
+        "sha256": "2bf187024ee637cdd0ed8170efb0f635c4c22ce47b6e5dff082414d101611bb5"
+      },
+      {
+        "path": "test-results-pure-20261022-01.json",
+        "sha256": "d46f4d5aad22370535e4ef074b93a32c9b66047c7dc52e9f7328b0c99645dff3"
+      },
+      {
+        "path": "test-results-pure-20261022-02.json",
+        "sha256": "acaac0797cfa3df817153fdd3bc062d754787e71bff9be659f40e5e38501a51a"
+      },
+      {
+        "path": "test-results-pure-20261022-03.json",
+        "sha256": "7c36ae5c6c1715c98452fefce07463f2bdd79ff63d204f5826c6ff23aaebd57a"
+      },
+      {
+        "path": "test-results-runtime-20261022-01.json",
+        "sha256": "bf84d6631952584e81fcaffa90e2f587aa3c809d5530d1ca9c64df31550d97b9"
+      },
+      {
+        "path": "test-results-runtime-20261022-02.json",
+        "sha256": "9b8c1627edc99f48db8fd8cae48abb217c0b03a594bfa4dfbb16c4d23b2b9ffb"
+      },
+      {
+        "path": "test-results-runtime-20261022-03.json",
+        "sha256": "818d84a1cf32332664d062d849f68e099f556b29e29361ef2f80a154d52afbdf"
+      },
+      {
+        "path": "test-results-summary.json",
+        "sha256": "8b54a9e7de1b8c23db50a19b5c70b88b0130c6e0842925fc79c65763f97a599d"
+      },
+      {
+        "path": "tests/test_baseline.py",
+        "sha256": "abac7a707adf9e281675ebde32b745c5acd0b396e76eec7d83da7e05097abc7e"
+      },
+      {
+        "path": "tests/test_core.py",
+        "sha256": "6c6a677193cfba0b9bb39a9f95f4dd65bca186bf3f8a88bfccb11810fd1f494d"
+      },
+      {
+        "path": "tests/test_runtime.py",
+        "sha256": "743a80b4d509816247ee0d2add103ed8f6f7dec0019d24f4610f0f40e1575b1d"
+      }
+    ],
+    "compatibility": {
+      "diagnostic_version": "0.2.0-runtime-mocks",
+      "interpreter": "C:\\Yash Personal\\Trakoria\\backend\\.venv\\Scripts\\python.exe",
+      "python": "3.11.9",
+      "runtime_versions": [
+        {
+          "package": "fastapi",
+          "available": true,
+          "version": "0.143.2"
+        },
+        {
+          "package": "starlette",
+          "available": true,
+          "version": "1.8.0"
+        },
+        {
+          "package": "jwt",
+          "available": true,
+          "version": "2.15.1"
+        },
+        {
+          "package": "requests",
+          "available": true,
+          "version": "2.34.2"
+        },
+        {
+          "package": "anyio",
+          "available": true,
+          "version": "4.15.1"
+        },
+        {
+          "package": "uvicorn",
+          "available": true,
+          "version": "0.54.0"
+        },
+        {
+          "package": "pydantic",
+          "available": true,
+          "version": "2.14.1"
+        },
+        {
+          "package": "cryptography",
+          "available": true,
+          "version": "50.0.2"
+        }
+      ],
+      "check": {
+        "command": [
+          "C:\\Yash Personal\\Trakoria\\backend\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "C:\\Yash Personal\\Trakoria-diagnostics\\secure-data-latency-20261021-a1\\runtime_bootstrap.py",
+          "--check"
+        ],
+        "exit_code": 0,
+        "result": {
+          "runtime_profile_matches": true,
+          "versions": [
+            {
+              "package": "fastapi",
+              "available": true,
+              "version": "0.143.2"
+            },
+            {
+              "package": "starlette",
+              "available": true,
+              "version": "1.8.0"
+            },
+            {
+              "package": "jwt",
+              "available": true,
+              "version": "2.15.1"
+            },
+            {
+              "package": "requests",
+              "available": true,
+              "version": "2.34.2"
+            },
+            {
+              "package": "anyio",
+              "available": true,
+              "version": "4.15.1"
+            },
+            {
+              "package": "uvicorn",
+              "available": true,
+              "version": "0.54.0"
+            },
+            {
+              "package": "pydantic",
+              "available": true,
+              "version": "2.14.1"
+            },
+            {
+              "package": "cryptography",
+              "available": true,
+              "version": "50.0.2"
+            }
+          ],
+          "ready_for_authenticated_measurement": false,
+          "missing": [
+            "authorized_loopback_launcher",
+            "synthetic_account",
+            "measurement_approval"
+          ]
+        }
+      },
+      "final_pure_result": "test-results-pure-20261022-03.json",
+      "final_runtime_result": "test-results-runtime-20261022-03.json",
+      "passed": 38,
+      "failed": 0,
+      "blocked": 0,
+      "hooks": {
+        "fastapi_dependency_registration_and_signatures": "executed_synthetic_app",
+        "anyio_worker_context_propagation": "executed_actual_worker_threads",
+        "jwks_lookup_fetch_transport": "executed_actual_pyjwt_urllib_httpresponse_with_memory_handler",
+        "jwt_signature_validation": "executed_synthetic_ES256_material",
+        "requests_status_timeout_classes": "executed_actual_dispatch_with_adapter_send_mock",
+        "encoding_rendering_response_equivalence": "executed_actual_fastapi_starlette",
+        "baseline_json_transformation": "executed_unchanged_definitions_via_AST",
+        "asgi_completion_cancellation_faults": "executed",
+        "live_wire_tls_pool_redirect_retry_behavior": "not_exercised",
+        "full_backend_api_import": "prohibited_not_exercised",
+        "uvicorn_server": "not_started"
+      },
+      "network_guards": {
+        "socket_calls": 1,
+        "process_calls": 0,
+        "database_calls": 0,
+        "audit_denials": 2
+      },
+      "preservation": {
+        "head": true,
+        "branch": true,
+        "status": true,
+        "index": true,
+        "source_files": true
+      },
+      "ready_for_authenticated_measurement": false,
+      "remaining": [
+        "authorized_loopback_launcher_and_egress_policy",
+        "full_application_import_isolation",
+        "separately_approved_local_services_and_synthetic_account",
+        "measurement_approval",
+        "full_transitive_environment_lock"
+      ]
+    },
+    "today_results": [
+      {
+        "command": [
+          "C:\\Users\\Vishal\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "C:\\Yash Personal\\Trakoria-diagnostics\\secure-data-latency-20261021-a1\\run_tests.py",
+          "--results",
+          "C:\\Yash Personal\\Trakoria-diagnostics\\secure-data-latency-20261021-a1\\test-results-pure-20261022-01.json",
+          "--suite",
+          "pure"
+        ],
+        "exit_code": 0,
+        "tests_run": 23,
+        "passed": 23,
+        "failures": 0,
+        "errors": 0,
+        "blocked": 0,
+        "passed_tests": [
+          "test_core.CoreTests.test_asgi_cancellation_and_sink_failure_preserve_exception",
+          "test_core.CoreTests.test_asgi_equivalence_and_milestones",
+          "test_core.CoreTests.test_async_signature_and_cancellation_identity",
+          "test_core.CoreTests.test_child_outside_parent_rejected_not_clamped",
+          "test_core.CoreTests.test_collector_begin_and_end_failure_do_not_change_behavior",
+          "test_core.CoreTests.test_concurrent_and_repeated_requests_isolate_collectors",
+          "test_core.CoreTests.test_error_policy_allows_only_fixed_categories",
+          "test_core.CoreTests.test_event_schema_sensitive_string_rejection",
+          "test_core.CoreTests.test_invalid_negative_interval_rejected",
+          "test_core.CoreTests.test_known_delays_and_exclusive_tree",
+          "test_core.CoreTests.test_no_network_guard_is_active",
+          "test_core.CoreTests.test_original_exception_identity",
+          "test_core.CoreTests.test_overlapping_children_use_union",
+          "test_core.CoreTests.test_response_render_and_encode_separate",
+          "test_core.CoreTests.test_serialization_failure_and_clock_failure_preserve_response",
+          "test_core.CoreTests.test_signature_return_identity_and_exactly_once",
+          "test_core.CoreTests.test_status_captured_before_error_translation",
+          "test_baseline.BaselineTests.test_actual_baseline_response_equivalence_and_sensitive_payload",
+          "test_baseline.BaselineTests.test_actual_baseline_sequential_reads_and_all_stages",
+          "test_baseline.BaselineTests.test_baseline_json_shape_error_preserves_502",
+          "test_baseline.BaselineTests.test_baseline_malformed_json_and_second_read_failure",
+          "test_baseline.BaselineTests.test_baseline_timeout_translation_and_upstream_status",
+          "test_baseline.BaselineTests.test_unsupported_jwks_transport_is_rejected"
+        ],
+        "failed_tests": [],
+        "blocked_tests": [],
+        "network_guards": {
+          "socket_calls": 1,
+          "process_calls": 0,
+          "database_calls": 0,
+          "audit_denials": 1
+        },
+        "actual_http_requests": 0,
+        "services_started": 0,
+        "clock_delays_are_injected_not_benchmarks": true,
+        "scope": "pure",
+        "isolated_launch": {
+          "ignore_environment": true,
+          "no_site": true,
+          "no_bytecode": true
+        }
+      },
+      {
+        "command": [
+          "C:\\Users\\Vishal\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "C:\\Yash Personal\\Trakoria-diagnostics\\secure-data-latency-20261021-a1\\run_tests.py",
+          "--results",
+          "C:\\Yash Personal\\Trakoria-diagnostics\\secure-data-latency-20261021-a1\\test-results-pure-20261022-02.json",
+          "--suite",
+          "pure"
+        ],
+        "exit_code": 0,
+        "tests_run": 23,
+        "passed": 23,
+        "failures": 0,
+        "errors": 0,
+        "blocked": 0,
+        "passed_tests": [
+          "test_core.CoreTests.test_asgi_cancellation_and_sink_failure_preserve_exception",
+          "test_core.CoreTests.test_asgi_equivalence_and_milestones",
+          "test_core.CoreTests.test_async_signature_and_cancellation_identity",
+          "test_core.CoreTests.test_child_outside_parent_rejected_not_clamped",
+          "test_core.CoreTests.test_collector_begin_and_end_failure_do_not_change_behavior",
+          "test_core.CoreTests.test_concurrent_and_repeated_requests_isolate_collectors",
+          "test_core.CoreTests.test_error_policy_allows_only_fixed_categories",
+          "test_core.CoreTests.test_event_schema_sensitive_string_rejection",
+          "test_core.CoreTests.test_invalid_negative_interval_rejected",
+          "test_core.CoreTests.test_known_delays_and_exclusive_tree",
+          "test_core.CoreTests.test_no_network_guard_is_active",
+          "test_core.CoreTests.test_original_exception_identity",
+          "test_core.CoreTests.test_overlapping_children_use_union",
+          "test_core.CoreTests.test_response_render_and_encode_separate",
+          "test_core.CoreTests.test_serialization_failure_and_clock_failure_preserve_response",
+          "test_core.CoreTests.test_signature_return_identity_and_exactly_once",
+          "test_core.CoreTests.test_status_captured_before_error_translation",
+          "test_baseline.BaselineTests.test_actual_baseline_response_equivalence_and_sensitive_payload",
+          "test_baseline.BaselineTests.test_actual_baseline_sequential_reads_and_all_stages",
+          "test_baseline.BaselineTests.test_baseline_json_shape_error_preserves_502",
+          "test_baseline.BaselineTests.test_baseline_malformed_json_and_second_read_failure",
+          "test_baseline.BaselineTests.test_baseline_timeout_translation_and_upstream_status",
+          "test_baseline.BaselineTests.test_unsupported_jwks_transport_is_rejected"
+        ],
+        "failed_tests": [],
+        "blocked_tests": [],
+        "network_guards": {
+          "socket_calls": 1,
+          "process_calls": 0,
+          "database_calls": 0,
+          "audit_denials": 1
+        },
+        "actual_http_requests": 0,
+        "services_started": 0,
+        "clock_delays_are_injected_not_benchmarks": true,
+        "scope": "pure",
+        "runtime_versions": [
+          {
+            "package": "fastapi",
+            "available": false,
+            "version": null
+          },
+          {
+            "package": "starlette",
+            "available": false,
+            "version": null
+          },
+          {
+            "package": "jwt",
+            "available": false,
+            "version": null
+          },
+          {
+            "package": "requests",
+            "available": false,
+            "version": null
+          },
+          {
+            "package": "anyio",
+            "available": false,
+            "version": null
+          },
+          {
+            "package": "uvicorn",
+            "available": false,
+            "version": null
+          },
+          {
+            "package": "pydantic",
+            "available": false,
+            "version": null
+          },
+          {
+            "package": "cryptography",
+            "available": false,
+            "version": null
+          }
+        ],
+        "overhead_microbenchmark_not_endpoint": [],
+        "isolated_launch": {
+          "ignore_environment": true,
+          "no_site": true,
+          "no_bytecode": true
+        }
+      },
+      {
+        "command": [
+          "C:\\Users\\Vishal\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "C:\\Yash Personal\\Trakoria-diagnostics\\secure-data-latency-20261021-a1\\run_tests.py",
+          "--results",
+          "C:\\Yash Personal\\Trakoria-diagnostics\\secure-data-latency-20261021-a1\\test-results-pure-20261022-03.json",
+          "--suite",
+          "pure"
+        ],
+        "exit_code": 0,
+        "tests_run": 23,
+        "passed": 23,
+        "failures": 0,
+        "errors": 0,
+        "blocked": 0,
+        "passed_tests": [
+          "test_core.CoreTests.test_asgi_cancellation_and_sink_failure_preserve_exception",
+          "test_core.CoreTests.test_asgi_equivalence_and_milestones",
+          "test_core.CoreTests.test_async_signature_and_cancellation_identity",
+          "test_core.CoreTests.test_child_outside_parent_rejected_not_clamped",
+          "test_core.CoreTests.test_collector_begin_and_end_failure_do_not_change_behavior",
+          "test_core.CoreTests.test_concurrent_and_repeated_requests_isolate_collectors",
+          "test_core.CoreTests.test_error_policy_allows_only_fixed_categories",
+          "test_core.CoreTests.test_event_schema_sensitive_string_rejection",
+          "test_core.CoreTests.test_invalid_negative_interval_rejected",
+          "test_core.CoreTests.test_known_delays_and_exclusive_tree",
+          "test_core.CoreTests.test_no_network_guard_is_active",
+          "test_core.CoreTests.test_original_exception_identity",
+          "test_core.CoreTests.test_overlapping_children_use_union",
+          "test_core.CoreTests.test_response_render_and_encode_separate",
+          "test_core.CoreTests.test_serialization_failure_and_clock_failure_preserve_response",
+          "test_core.CoreTests.test_signature_return_identity_and_exactly_once",
+          "test_core.CoreTests.test_status_captured_before_error_translation",
+          "test_baseline.BaselineTests.test_actual_baseline_response_equivalence_and_sensitive_payload",
+          "test_baseline.BaselineTests.test_actual_baseline_sequential_reads_and_all_stages",
+          "test_baseline.BaselineTests.test_baseline_json_shape_error_preserves_502",
+          "test_baseline.BaselineTests.test_baseline_malformed_json_and_second_read_failure",
+          "test_baseline.BaselineTests.test_baseline_timeout_translation_and_upstream_status",
+          "test_baseline.BaselineTests.test_unsupported_jwks_transport_is_rejected"
+        ],
+        "failed_tests": [],
+        "blocked_tests": [],
+        "network_guards": {
+          "socket_calls": 1,
+          "process_calls": 0,
+          "database_calls": 0,
+          "audit_denials": 1
+        },
+        "actual_http_requests": 0,
+        "services_started": 0,
+        "application_modules_imported": false,
+        "dotenv_imported": false,
+        "clock_delays_are_injected_not_benchmarks": true,
+        "scope": "pure",
+        "runtime_versions": [
+          {
+            "package": "fastapi",
+            "available": false,
+            "version": null
+          },
+          {
+            "package": "starlette",
+            "available": false,
+            "version": null
+          },
+          {
+            "package": "jwt",
+            "available": false,
+            "version": null
+          },
+          {
+            "package": "requests",
+            "available": false,
+            "version": null
+          },
+          {
+            "package": "anyio",
+            "available": false,
+            "version": null
+          },
+          {
+            "package": "uvicorn",
+            "available": false,
+            "version": null
+          },
+          {
+            "package": "pydantic",
+            "available": false,
+            "version": null
+          },
+          {
+            "package": "cryptography",
+            "available": false,
+            "version": null
+          }
+        ],
+        "overhead_microbenchmark_not_endpoint": [],
+        "isolated_launch": {
+          "ignore_environment": true,
+          "no_site": true,
+          "no_bytecode": true
+        }
+      },
+      {
+        "command": [
+          "C:\\Yash Personal\\Trakoria\\backend\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "C:\\Yash Personal\\Trakoria-diagnostics\\secure-data-latency-20261021-a1\\runtime_bootstrap.py",
+          "--results",
+          "C:\\Yash Personal\\Trakoria-diagnostics\\secure-data-latency-20261021-a1\\test-results-runtime-20261022-01.json",
+          "--suite",
+          "all"
+        ],
+        "exit_code": 0,
+        "tests_run": 35,
+        "passed": 35,
+        "failures": 0,
+        "errors": 0,
+        "blocked": 0,
+        "passed_tests": [
+          "test_core.CoreTests.test_asgi_cancellation_and_sink_failure_preserve_exception",
+          "test_core.CoreTests.test_asgi_equivalence_and_milestones",
+          "test_core.CoreTests.test_async_signature_and_cancellation_identity",
+          "test_core.CoreTests.test_child_outside_parent_rejected_not_clamped",
+          "test_core.CoreTests.test_collector_begin_and_end_failure_do_not_change_behavior",
+          "test_core.CoreTests.test_concurrent_and_repeated_requests_isolate_collectors",
+          "test_core.CoreTests.test_error_policy_allows_only_fixed_categories",
+          "test_core.CoreTests.test_event_schema_sensitive_string_rejection",
+          "test_core.CoreTests.test_invalid_negative_interval_rejected",
+          "test_core.CoreTests.test_known_delays_and_exclusive_tree",
+          "test_core.CoreTests.test_no_network_guard_is_active",
+          "test_core.CoreTests.test_original_exception_identity",
+          "test_core.CoreTests.test_overlapping_children_use_union",
+          "test_core.CoreTests.test_response_render_and_encode_separate",
+          "test_core.CoreTests.test_serialization_failure_and_clock_failure_preserve_response",
+          "test_core.CoreTests.test_signature_return_identity_and_exactly_once",
+          "test_core.CoreTests.test_status_captured_before_error_translation",
+          "test_baseline.BaselineTests.test_actual_baseline_response_equivalence_and_sensitive_payload",
+          "test_baseline.BaselineTests.test_actual_baseline_sequential_reads_and_all_stages",
+          "test_baseline.BaselineTests.test_baseline_json_shape_error_preserves_502",
+          "test_baseline.BaselineTests.test_baseline_malformed_json_and_second_read_failure",
+          "test_baseline.BaselineTests.test_baseline_timeout_translation_and_upstream_status",
+          "test_baseline.BaselineTests.test_unsupported_jwks_transport_is_rejected",
+          "test_runtime.RuntimeCompatibilityTests.test_actual_anyio_concurrent_context_propagation",
+          "test_runtime.RuntimeCompatibilityTests.test_cancellation_and_termination_are_not_successful_completion",
+          "test_runtime.RuntimeCompatibilityTests.test_collector_sink_failure_and_post_body_error_preserved",
+          "test_runtime.RuntimeCompatibilityTests.test_invalid_accounting_and_no_double_counting",
+          "test_runtime.RuntimeCompatibilityTests.test_partial_install_rolls_back_and_restores",
+          "test_runtime.RuntimeCompatibilityTests.test_real_error_response_equivalence",
+          "test_runtime.RuntimeCompatibilityTests.test_real_framework_dependency_and_worker_hooks",
+          "test_runtime.RuntimeCompatibilityTests.test_real_pyjwt_http_transport_boundary",
+          "test_runtime.RuntimeCompatibilityTests.test_real_pyjwt_transport_exception_and_partial_read_rejection",
+          "test_runtime.RuntimeCompatibilityTests.test_real_requests_status_retry_timeout_hooks",
+          "test_runtime.RuntimeCompatibilityTests.test_real_response_serialization_equivalence",
+          "test_runtime.RuntimeCompatibilityTests.test_trace_completeness_and_faults_rejected"
+        ],
+        "failed_tests": [],
+        "blocked_tests": [],
+        "network_guards": {
+          "socket_calls": 1,
+          "process_calls": 0,
+          "database_calls": 0,
+          "audit_denials": 2
+        },
+        "actual_http_requests": 0,
+        "services_started": 0,
+        "clock_delays_are_injected_not_benchmarks": true,
+        "scope": "all",
+        "isolated_launch": {
+          "ignore_environment": true,
+          "no_site": true,
+          "no_bytecode": true
+        }
+      },
+      {
+        "command": [
+          "C:\\Yash Personal\\Trakoria\\backend\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "C:\\Yash Personal\\Trakoria-diagnostics\\secure-data-latency-20261021-a1\\runtime_bootstrap.py",
+          "--results",
+          "C:\\Yash Personal\\Trakoria-diagnostics\\secure-data-latency-20261021-a1\\test-results-runtime-20261022-02.json",
+          "--suite",
+          "all"
+        ],
+        "exit_code": 1,
+        "tests_run": 38,
+        "passed": 37,
+        "failures": 0,
+        "errors": 1,
+        "blocked": 0,
+        "passed_tests": [
+          "test_core.CoreTests.test_asgi_cancellation_and_sink_failure_preserve_exception",
+          "test_core.CoreTests.test_asgi_equivalence_and_milestones",
+          "test_core.CoreTests.test_async_signature_and_cancellation_identity",
+          "test_core.CoreTests.test_child_outside_parent_rejected_not_clamped",
+          "test_core.CoreTests.test_collector_begin_and_end_failure_do_not_change_behavior",
+          "test_core.CoreTests.test_concurrent_and_repeated_requests_isolate_collectors",
+          "test_core.CoreTests.test_error_policy_allows_only_fixed_categories",
+          "test_core.CoreTests.test_event_schema_sensitive_string_rejection",
+          "test_core.CoreTests.test_invalid_negative_interval_rejected",
+          "test_core.CoreTests.test_known_delays_and_exclusive_tree",
+          "test_core.CoreTests.test_no_network_guard_is_active",
+          "test_core.CoreTests.test_original_exception_identity",
+          "test_core.CoreTests.test_overlapping_children_use_union",
+          "test_core.CoreTests.test_response_render_and_encode_separate",
+          "test_core.CoreTests.test_serialization_failure_and_clock_failure_preserve_response",
+          "test_core.CoreTests.test_signature_return_identity_and_exactly_once",
+          "test_core.CoreTests.test_status_captured_before_error_translation",
+          "test_baseline.BaselineTests.test_actual_baseline_response_equivalence_and_sensitive_payload",
+          "test_baseline.BaselineTests.test_actual_baseline_sequential_reads_and_all_stages",
+          "test_baseline.BaselineTests.test_baseline_json_shape_error_preserves_502",
+          "test_baseline.BaselineTests.test_baseline_malformed_json_and_second_read_failure",
+          "test_baseline.BaselineTests.test_baseline_timeout_translation_and_upstream_status",
+          "test_baseline.BaselineTests.test_unsupported_jwks_transport_is_rejected",
+          "test_runtime.RuntimeCompatibilityTests.test_actual_anyio_concurrent_context_propagation",
+          "test_runtime.RuntimeCompatibilityTests.test_cancellation_and_termination_are_not_successful_completion",
+          "test_runtime.RuntimeCompatibilityTests.test_collector_sink_failure_and_post_body_error_preserved",
+          "test_runtime.RuntimeCompatibilityTests.test_invalid_accounting_and_no_double_counting",
+          "test_runtime.RuntimeCompatibilityTests.test_overhead_sample_is_not_an_endpoint_benchmark",
+          "test_runtime.RuntimeCompatibilityTests.test_partial_install_rolls_back_and_restores",
+          "test_runtime.RuntimeCompatibilityTests.test_real_error_response_equivalence",
+          "test_runtime.RuntimeCompatibilityTests.test_real_framework_dependency_and_worker_hooks",
+          "test_runtime.RuntimeCompatibilityTests.test_real_jwks_malformed_json_preserves_decode_error",
+          "test_runtime.RuntimeCompatibilityTests.test_real_pyjwt_http_transport_boundary",
+          "test_runtime.RuntimeCompatibilityTests.test_real_pyjwt_transport_exception_and_partial_read_rejection",
+          "test_runtime.RuntimeCompatibilityTests.test_real_requests_status_retry_timeout_hooks",
+          "test_runtime.RuntimeCompatibilityTests.test_real_response_serialization_equivalence",
+          "test_runtime.RuntimeCompatibilityTests.test_trace_completeness_and_faults_rejected"
+        ],
+        "failed_tests": [
+          {
+            "test": "test_runtime.RuntimeCompatibilityTests.test_real_jwks_partial_body_does_not_emit_transport_success",
+            "kind": "error"
+          }
+        ],
+        "blocked_tests": [],
+        "network_guards": {
+          "socket_calls": 1,
+          "process_calls": 0,
+          "database_calls": 0,
+          "audit_denials": 2
+        },
+        "actual_http_requests": 0,
+        "services_started": 0,
+        "clock_delays_are_injected_not_benchmarks": true,
+        "scope": "all",
+        "runtime_versions": [
+          {
+            "package": "fastapi",
+            "available": true,
+            "version": "0.143.2"
+          },
+          {
+            "package": "starlette",
+            "available": true,
+            "version": "1.8.0"
+          },
+          {
+            "package": "jwt",
+            "available": true,
+            "version": "2.15.1"
+          },
+          {
+            "package": "requests",
+            "available": true,
+            "version": "2.34.2"
+          },
+          {
+            "package": "anyio",
+            "available": true,
+            "version": "4.15.1"
+          },
+          {
+            "package": "uvicorn",
+            "available": true,
+            "version": "0.54.0"
+          },
+          {
+            "package": "pydantic",
+            "available": true,
+            "version": "2.14.1"
+          },
+          {
+            "package": "cryptography",
+            "available": true,
+            "version": "50.0.2"
+          }
+        ],
+        "overhead_microbenchmark_not_endpoint": [
+          {
+            "iterations": 1000,
+            "unwrapped_ns_per_call": 40.9,
+            "wrapped_ns_per_call": 2349.5,
+            "difference_ns_per_call": 2308.6,
+            "serialization_ns_per_event": 3097.7
+          },
+          {
+            "iterations": 1000,
+            "unwrapped_ns_per_call": 31.4,
+            "wrapped_ns_per_call": 1742.8,
+            "difference_ns_per_call": 1711.4,
+            "serialization_ns_per_event": 2995.6
+          },
+          {
+            "iterations": 1000,
+            "unwrapped_ns_per_call": 33.1,
+            "wrapped_ns_per_call": 1796.6,
+            "difference_ns_per_call": 1763.5,
+            "serialization_ns_per_event": 3895.0
+          }
+        ],
+        "isolated_launch": {
+          "ignore_environment": true,
+          "no_site": true,
+          "no_bytecode": true
+        }
+      },
+      {
+        "command": [
+          "C:\\Yash Personal\\Trakoria\\backend\\.venv\\Scripts\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "C:\\Yash Personal\\Trakoria-diagnostics\\secure-data-latency-20261021-a1\\runtime_bootstrap.py",
+          "--results",
+          "C:\\Yash Personal\\Trakoria-diagnostics\\secure-data-latency-20261021-a1\\test-results-runtime-20261022-03.json",
+          "--suite",
+          "all"
+        ],
+        "exit_code": 0,
+        "tests_run": 38,
+        "passed": 38,
+        "failures": 0,
+        "errors": 0,
+        "blocked": 0,
+        "passed_tests": [
+          "test_core.CoreTests.test_asgi_cancellation_and_sink_failure_preserve_exception",
+          "test_core.CoreTests.test_asgi_equivalence_and_milestones",
+          "test_core.CoreTests.test_async_signature_and_cancellation_identity",
+          "test_core.CoreTests.test_child_outside_parent_rejected_not_clamped",
+          "test_core.CoreTests.test_collector_begin_and_end_failure_do_not_change_behavior",
+          "test_core.CoreTests.test_concurrent_and_repeated_requests_isolate_collectors",
+          "test_core.CoreTests.test_error_policy_allows_only_fixed_categories",
+          "test_core.CoreTests.test_event_schema_sensitive_string_rejection",
+          "test_core.CoreTests.test_invalid_negative_interval_rejected",
+          "test_core.CoreTests.test_known_delays_and_exclusive_tree",
+          "test_core.CoreTests.test_no_network_guard_is_active",
+          "test_core.CoreTests.test_original_exception_identity",
+          "test_core.CoreTests.test_overlapping_children_use_union",
+          "test_core.CoreTests.test_response_render_and_encode_separate",
+          "test_core.CoreTests.test_serialization_failure_and_clock_failure_preserve_response",
+          "test_core.CoreTests.test_signature_return_identity_and_exactly_once",
+          "test_core.CoreTests.test_status_captured_before_error_translation",
+          "test_baseline.BaselineTests.test_actual_baseline_response_equivalence_and_sensitive_payload",
+          "test_baseline.BaselineTests.test_actual_baseline_sequential_reads_and_all_stages",
+          "test_baseline.BaselineTests.test_baseline_json_shape_error_preserves_502",
+          "test_baseline.BaselineTests.test_baseline_malformed_json_and_second_read_failure",
+          "test_baseline.BaselineTests.test_baseline_timeout_translation_and_upstream_status",
+          "test_baseline.BaselineTests.test_unsupported_jwks_transport_is_rejected",
+          "test_runtime.RuntimeCompatibilityTests.test_actual_anyio_concurrent_context_propagation",
+          "test_runtime.RuntimeCompatibilityTests.test_cancellation_and_termination_are_not_successful_completion",
+          "test_runtime.RuntimeCompatibilityTests.test_collector_sink_failure_and_post_body_error_preserved",
+          "test_runtime.RuntimeCompatibilityTests.test_invalid_accounting_and_no_double_counting",
+          "test_runtime.RuntimeCompatibilityTests.test_overhead_sample_is_not_an_endpoint_benchmark",
+          "test_runtime.RuntimeCompatibilityTests.test_partial_install_rolls_back_and_restores",
+          "test_runtime.RuntimeCompatibilityTests.test_real_error_response_equivalence",
+          "test_runtime.RuntimeCompatibilityTests.test_real_framework_dependency_and_worker_hooks",
+          "test_runtime.RuntimeCompatibilityTests.test_real_jwks_malformed_json_preserves_decode_error",
+          "test_runtime.RuntimeCompatibilityTests.test_real_jwks_partial_body_does_not_emit_transport_success",
+          "test_runtime.RuntimeCompatibilityTests.test_real_pyjwt_http_transport_boundary",
+          "test_runtime.RuntimeCompatibilityTests.test_real_pyjwt_transport_exception_and_partial_read_rejection",
+          "test_runtime.RuntimeCompatibilityTests.test_real_requests_status_retry_timeout_hooks",
+          "test_runtime.RuntimeCompatibilityTests.test_real_response_serialization_equivalence",
+          "test_runtime.RuntimeCompatibilityTests.test_trace_completeness_and_faults_rejected"
+        ],
+        "failed_tests": [],
+        "blocked_tests": [],
+        "network_guards": {
+          "socket_calls": 1,
+          "process_calls": 0,
+          "database_calls": 0,
+          "audit_denials": 2
+        },
+        "actual_http_requests": 0,
+        "services_started": 0,
+        "application_modules_imported": false,
+        "dotenv_imported": false,
+        "clock_delays_are_injected_not_benchmarks": true,
+        "scope": "all",
+        "runtime_versions": [
+          {
+            "package": "fastapi",
+            "available": true,
+            "version": "0.143.2"
+          },
+          {
+            "package": "starlette",
+            "available": true,
+            "version": "1.8.0"
+          },
+          {
+            "package": "jwt",
+            "available": true,
+            "version": "2.15.1"
+          },
+          {
+            "package": "requests",
+            "available": true,
+            "version": "2.34.2"
+          },
+          {
+            "package": "anyio",
+            "available": true,
+            "version": "4.15.1"
+          },
+          {
+            "package": "uvicorn",
+            "available": true,
+            "version": "0.54.0"
+          },
+          {
+            "package": "pydantic",
+            "available": true,
+            "version": "2.14.1"
+          },
+          {
+            "package": "cryptography",
+            "available": true,
+            "version": "50.0.2"
+          }
+        ],
+        "overhead_microbenchmark_not_endpoint": [
+          {
+            "iterations": 1000,
+            "unwrapped_ns_per_call": 28.2,
+            "wrapped_ns_per_call": 1741.9,
+            "difference_ns_per_call": 1713.7,
+            "serialization_ns_per_event": 3282.4
+          },
+          {
+            "iterations": 1000,
+            "unwrapped_ns_per_call": 28.2,
+            "wrapped_ns_per_call": 1670.0,
+            "difference_ns_per_call": 1641.8,
+            "serialization_ns_per_event": 2636.6
+          },
+          {
+            "iterations": 1000,
+            "unwrapped_ns_per_call": 28.4,
+            "wrapped_ns_per_call": 2070.7,
+            "difference_ns_per_call": 2042.3,
+            "serialization_ns_per_event": 2949.2
+          }
+        ],
+        "isolated_launch": {
+          "ignore_environment": true,
+          "no_site": true,
+          "no_bytecode": true
+        }
+      }
+    ]
+  },
+  "auth_check_results": [
+    {
+      "label": "exact-original",
+      "cwd": "C:\\Yash Personal\\Trakoria-integration\\t012-auth-review-20261021\\frontend",
+      "command": "npm.cmd test -- src/__tests__/auth/AuthActionRaces.test.tsx -t 'a successful recovery update stays terminal when its SDK event is followed by token refresh' --reporter=dot --maxWorkers=1 --no-file-parallelism --pool=forks",
+      "log": "C:\\Yash Personal\\Trakoria-integration\\t012-auth-review-20261021\\.trakoria\\integration-review\\verification-20261022-5d968e\\exact-original.log",
+      "exit_code": 0,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 24,
+      "duration": 69.62
+    },
+    {
+      "label": "recovery-completion",
+      "cwd": "C:\\Yash Personal\\Trakoria-integration\\t012-auth-review-20261021\\frontend",
+      "command": "npm.cmd test -- src/__tests__/auth/RecoveryCompletionRaces.test.tsx --reporter=dot --maxWorkers=1 --no-file-parallelism --pool=forks",
+      "log": "C:\\Yash Personal\\Trakoria-integration\\t012-auth-review-20261021\\.trakoria\\integration-review\\verification-20261022-5d968e\\recovery-completion.log",
+      "exit_code": 0,
+      "passed": 12,
+      "failed": 0,
+      "skipped": 0,
+      "duration": 2.19
+    },
+    {
+      "label": "auth-actions",
+      "cwd": "C:\\Yash Personal\\Trakoria-integration\\t012-auth-review-20261021\\frontend",
+      "command": "npm.cmd test -- src/__tests__/auth/AuthActionRaces.test.tsx src/__tests__/auth/AuthActionRaces.implementation.test.tsx --reporter=dot --maxWorkers=1 --no-file-parallelism --pool=forks",
+      "log": "C:\\Yash Personal\\Trakoria-integration\\t012-auth-review-20261021\\.trakoria\\integration-review\\verification-20261022-5d968e\\auth-actions.log",
+      "exit_code": 0,
+      "passed": 40,
+      "failed": 0,
+      "skipped": 0,
+      "duration": 4.2
+    },
+    {
+      "label": "financial-races",
+      "cwd": "C:\\Yash Personal\\Trakoria-integration\\t012-auth-review-20261021\\frontend",
+      "command": "npm.cmd test -- src/__tests__/hooks/useTransactionsRaces.test.tsx src/__tests__/hooks/useTransactionsRaces.implementation.test.tsx --reporter=dot --maxWorkers=1 --no-file-parallelism --pool=forks",
+      "log": "C:\\Yash Personal\\Trakoria-integration\\t012-auth-review-20261021\\.trakoria\\integration-review\\verification-20261022-5d968e\\financial-races.log",
+      "exit_code": 0,
+      "passed": 19,
+      "failed": 0,
+      "skipped": 0,
+      "duration": 3.18
+    },
+    {
+      "label": "auth-lifecycle-callback-api",
+      "cwd": "C:\\Yash Personal\\Trakoria-integration\\t012-auth-review-20261021\\frontend",
+      "command": "npm.cmd test -- src/__tests__/auth/AuthProvider.test.tsx src/__tests__/auth/AuthLifecycle.test.tsx src/__tests__/auth/AuthRouteIntegration.test.tsx src/__tests__/auth/AuthStorage.test.tsx src/__tests__/auth/useAuthNavigation.test.tsx src/__tests__/components/AuthPanel.test.tsx src/__tests__/pages/AuthCallbackPage.test.tsx src/__tests__/pages/AuthCallbackRegression.test.tsx src/__tests__/pages/PasswordRecoveryPage.test.tsx src/__tests__/services/api.test.ts src/__tests__/services/identity.test.ts src/__tests__/services/SupabaseRefresh.test.ts --reporter=dot --maxWorkers=1 --no-file-parallelism --pool=forks",
+      "log": "C:\\Yash Personal\\Trakoria-integration\\t012-auth-review-20261021\\.trakoria\\integration-review\\verification-20261022-5d968e\\auth-lifecycle-callback-api.log",
+      "exit_code": 0,
+      "passed": 79,
+      "failed": 0,
+      "skipped": 0,
+      "duration": 31.29
+    },
+    {
+      "label": "frontend-full",
+      "cwd": "C:\\Yash Personal\\Trakoria-integration\\t012-auth-review-20261021\\frontend",
+      "command": "npm.cmd test -- --reporter=dot --maxWorkers=1 --no-file-parallelism --pool=forks",
+      "log": "C:\\Yash Personal\\Trakoria-integration\\t012-auth-review-20261021\\.trakoria\\integration-review\\verification-20261022-5d968e\\frontend-full.log",
+      "exit_code": 0,
+      "passed": 180,
+      "failed": 0,
+      "skipped": 0,
+      "duration": 55.45
+    },
+    {
+      "label": "backend-auth",
+      "cwd": "C:\\Yash Personal\\Trakoria-integration\\t012-auth-review-20261021",
+      "command": "$verificationRunner = @'\nimport pathlib, runpy, pytest\noriginal_main = pytest.main\ntemporary = pathlib.Path('.trakoria/integration-review/pytest-temp/verification-20261022-5d968e-backend-auth').resolve()\ndef isolated_main(args):\n    return original_main([('--basetemp=' + str(temporary)) if arg.startswith('--basetemp=') else arg for arg in args])\npytest.main = isolated_main\nrunpy.run_path('.trakoria/integration-review/backend-runner.py', run_name='__main__')\n'@\n& 'C:\\Yash Personal\\Trakoria\\backend\\.venv\\Scripts\\python.exe' -B -c $verificationRunner backend/tests/test_auth_jwt.py backend/tests/test_auth_jwks_cache.py backend/tests/test_local_supabase_safety.py",
+      "log": "C:\\Yash Personal\\Trakoria-integration\\t012-auth-review-20261021\\.trakoria\\integration-review\\verification-20261022-5d968e\\backend-auth.log",
+      "exit_code": 0,
+      "passed": 26,
+      "failed": 0,
+      "skipped": 0,
+      "duration": 2.21
+    },
+    {
+      "label": "backend-full",
+      "cwd": "C:\\Yash Personal\\Trakoria-integration\\t012-auth-review-20261021",
+      "command": "$verificationRunner = @'\nimport pathlib, runpy, pytest\noriginal_main = pytest.main\ntemporary = pathlib.Path('.trakoria/integration-review/pytest-temp/verification-20261022-5d968e-backend-full').resolve()\ndef isolated_main(args):\n    return original_main([('--basetemp=' + str(temporary)) if arg.startswith('--basetemp=') else arg for arg in args])\npytest.main = isolated_main\nrunpy.run_path('.trakoria/integration-review/backend-runner.py', run_name='__main__')\n'@\n& 'C:\\Yash Personal\\Trakoria\\backend\\.venv\\Scripts\\python.exe' -B -c $verificationRunner backend/tests",
+      "log": "C:\\Yash Personal\\Trakoria-integration\\t012-auth-review-20261021\\.trakoria\\integration-review\\verification-20261022-5d968e\\backend-full.log",
+      "exit_code": 0,
+      "passed": 83,
+      "failed": 0,
+      "skipped": 4,
+      "duration": 3.55
+    },
+    {
+      "label": "lint",
+      "cwd": "C:\\Yash Personal\\Trakoria-integration\\t012-auth-review-20261021\\frontend",
+      "command": "npm.cmd run lint",
+      "log": "C:\\Yash Personal\\Trakoria-integration\\t012-auth-review-20261021\\.trakoria\\integration-review\\verification-20261022-5d968e\\lint.log",
+      "exit_code": 0
+    },
+    {
+      "label": "typescript",
+      "cwd": "C:\\Yash Personal\\Trakoria-integration\\t012-auth-review-20261021\\frontend",
+      "command": ".\\node_modules\\.bin\\tsc.cmd --noEmit --incremental false",
+      "log": "C:\\Yash Personal\\Trakoria-integration\\t012-auth-review-20261021\\.trakoria\\integration-review\\verification-20261022-5d968e\\typescript.log",
+      "exit_code": 0
+    },
+    {
+      "label": "build",
+      "cwd": "C:\\Yash Personal\\Trakoria-integration\\t012-auth-review-20261021\\frontend",
+      "command": "npm.cmd run build -- --outDir '../.trakoria/integration-review/verification-20261022-5d968e/vite-build'",
+      "log": "C:\\Yash Personal\\Trakoria-integration\\t012-auth-review-20261021\\.trakoria\\integration-review\\verification-20261022-5d968e\\build.log",
+      "exit_code": 0
+    },
+    {
+      "label": "diff-check",
+      "cwd": "C:\\Yash Personal\\Trakoria-integration\\t012-auth-review-20261021",
+      "command": "git diff --check",
+      "log": "C:\\Yash Personal\\Trakoria-integration\\t012-auth-review-20261021\\.trakoria\\integration-review\\verification-20261022-5d968e\\diff-check.log",
+      "exit_code": 0
+    }
+  ],
+  "auth_final_preservation": {
+    "head": "df0365d4d91a79978d89a62c2a01ac433e51678c",
+    "detached": true,
+    "statusUnchanged": true,
+    "headUnchanged": true,
+    "branchUnchanged": true,
+    "stagedCount": 0,
+    "hashedFiles": 36,
+    "changedFiles": [],
+    "status": [
+      " M backend/auth.py",
+      " M backend/tests/test_supabase_rls_integration.py",
+      " M docs/progress/DEVELOPMENT_LOG.md",
+      " M frontend/src/App.tsx",
+      " M frontend/src/__tests__/auth/AuthProvider.test.tsx",
+      " M frontend/src/__tests__/components/AuthPanel.test.tsx",
+      " M frontend/src/__tests__/pages/AuthCallbackPage.test.tsx",
+      " M frontend/src/__tests__/pages/PasswordRecoveryPage.test.tsx",
+      " M frontend/src/__tests__/services/api.test.ts",
+      " M frontend/src/auth/AuthProvider.tsx",
+      " M frontend/src/auth/auth-context.ts",
+      " M frontend/src/components/auth/AccountBoard.tsx",
+      " M frontend/src/hooks/useTransactions.ts",
+      " M frontend/src/pages/AuthCallbackPage.tsx",
+      " M frontend/src/pages/PasswordRecoveryPage.tsx",
+      " M frontend/src/services/api.ts",
+      " M frontend/src/test/setup.ts",
+      " M frontend/vite.config.js",
+      "?? backend/tests/test_auth_jwks_cache.py",
+      "?? backend/tests/test_local_supabase_safety.py",
+      "?? frontend/src/__tests__/auth/AuthActionRaces.implementation.test.tsx",
+      "?? frontend/src/__tests__/auth/AuthActionRaces.test.tsx",
+      "?? frontend/src/__tests__/auth/AuthLifecycle.test.tsx",
+      "?? frontend/src/__tests__/auth/AuthRouteIntegration.test.tsx",
+      "?? frontend/src/__tests__/auth/AuthStorage.test.tsx",
+      "?? frontend/src/__tests__/auth/RecoveryCompletionRaces.test.tsx",
+      "?? frontend/src/__tests__/auth/useAuthNavigation.test.tsx",
+      "?? frontend/src/__tests__/hooks/useTransactionsRaces.implementation.test.tsx",
+      "?? frontend/src/__tests__/hooks/useTransactionsRaces.test.tsx",
+      "?? frontend/src/__tests__/pages/AuthCallbackRegression.test.tsx",
+      "?? frontend/src/__tests__/services/SupabaseRefresh.test.ts",
+      "?? frontend/src/__tests__/services/identity.test.ts",
+      "?? frontend/src/auth/useAuthNavigation.ts",
+      "?? frontend/src/auth/useBackendIdentity.ts",
+      "?? frontend/src/services/identity.ts",
+      "?? frontend/src/test/auth-fixtures.ts"
+    ]
+  },
+  "source_reports": [
+    {
+      "path": "C:\\Yash Personal\\Trakoria-integration\\t012-auth-review-20261021\\.trakoria\\integration-review\\verification-20261022-5d968e\\VERIFICATION_REPORT.md",
+      "sha256": "f6ba71ade09905e99d10722b6848a0e8d03a9317cb413a6513e340479f361a8e"
+    },
+    {
+      "path": "C:\\Yash Personal\\Trakoria-worktrees\\grants-audit\\docs\\SUPABASE_GRANTS_RLS_INTEGRATION_REVIEW.md",
+      "sha256": "51e206958f8ba83d6f3e24c80d31994077514b06278ffa3c64956c3e99d86d30"
+    },
+    {
+      "path": "C:\\Yash Personal\\Trakoria-diagnostics\\secure-data-latency-20261021-a1\\REPORT.md",
+      "sha256": "bc3c130bd9332ad374e47b74cdff0374bd3eefbb6cc126e3a20be7a43ef3d0f3"
+    }
+  ],
+  "reporting_artifacts": [
+    "HANDOVER.md",
+    "auth-command-evidence.json",
+    "final-state.json",
+    "full-audit-check.json",
+    "offline-checks.json",
+    "repository-snapshot.json",
+    "runtime-final-rerun.json",
+    "runtime-rerun.json"
+  ]
+}

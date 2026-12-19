@@ -1,0 +1,95 @@
+{
+  "provenance": "Commands and completion codes read from today's auth verification tool records; not rerun by reporting chat.",
+  "commands": [
+    {
+      "command": "\"C:\\\\Users\\\\Vishal\\\\.cache\\\\codex-runtimes\\\\codex-primary-runtime\\\\dependencies\\\\native\\\\powershell\\\\pwsh.exe\" -Command 'Get-Location; git rev-parse HEAD; git symbolic-ref --short -q HEAD; git status --short --untracked-files=all; git diff --cached --name-status; git diff --name-status; git ls-files --others --exclude-standard; Get-Content .trakoria/integration-review/RECOVERY_FIX_REPORT.md; git diff --no-index -- .trakoria/integration-review/recovery-fix-before/AuthProvider.tsx frontend/src/auth/AuthProvider.tsx; Get-Content frontend/src/__tests__/auth/RecoveryCompletionRaces.test.tsx; Get-Content frontend/package.json; Get-Content backend/requirements-test.txt; Get-Content pytest.ini; rg --files -g AGENTS.md'",
+      "exit": 1,
+      "status": "failed"
+    },
+    {
+      "command": "\"C:\\\\Users\\\\Vishal\\\\.cache\\\\codex-runtimes\\\\codex-primary-runtime\\\\dependencies\\\\native\\\\powershell\\\\pwsh.exe\" -Command 'Get-Content .trakoria/integration-review/backend-runner.py; Get-Content frontend/src/test/setup.ts; Get-Content frontend/vite.config.js; Get-Content frontend/src/auth/AuthProvider.tsx | Select-Object -Skip 128 -First 145; Get-Content frontend/src/__tests__/auth/AuthActionRaces.test.tsx | Select-Object -Skip 210; $paths=@('\"'C:\\\\AGENTS.md','C:\\\\Yash Personal\\\\AGENTS.md','C:\\\\Yash Personal\\\\Trakoria-integration\\\\AGENTS.md','AGENTS.md'); foreach(\"'$p in $paths){if(Test-Path -LiteralPath $p){Get-Content -LiteralPath $p}}; Get-Command npm.cmd | Select-Object Name,Source'",
+      "exit": 0,
+      "status": "completed"
+    },
+    {
+      "command": "\"C:\\\\Users\\\\Vishal\\\\.cache\\\\codex-runtimes\\\\codex-primary-runtime\\\\dependencies\\\\native\\\\powershell\\\\pwsh.exe\" -Command '$ErrorActionPreference='\"'Stop'; \"'$dest=Join-Path (Get-Location) '\"'.trakoria/integration-review/verification-20261022-5d968e'; if(Test-Path -LiteralPath \"'$dest){throw '\"'Verification artifact directory already exists'}; New-Item -ItemType Directory -Path \"'$dest | Out-Null; $paths=@(@(git diff --name-only HEAD 2>$null)+@(git ls-files --others --exclude-standard)|Sort-Object -Unique); $files=foreach($p in $paths){[pscustomobject]@{path=$p;sha256=(Get-FileHash -LiteralPath (Join-Path (Get-Location) $p) -Algorithm SHA256).Hash}}; $snapshot=[pscustomobject]@{root=(Get-Location).Path;head=(git rev-parse HEAD);branch=(git branch --show-current);status=@(git status --porcelain=v1 --untracked-files=all);staged=@(git diff --cached --name-status);files=@($files)}; $snapshot|ConvertTo-Json -Depth 5|Set-Content -Encoding utf8 (Join-Path $dest '\"'preflight.json'); Write-Output \\\"Recorded detached HEAD, empty staging area and \"'$($files.Count) file hashes.\"'",
+      "exit": 0,
+      "status": "completed"
+    },
+    {
+      "command": "\"C:\\\\Users\\\\Vishal\\\\.cache\\\\codex-runtimes\\\\codex-primary-runtime\\\\dependencies\\\\native\\\\powershell\\\\pwsh.exe\" -Command '$before=Get-Content -Raw .trakoria/integration-review/recovery-fix-before/file-hashes.json|ConvertFrom-Json; $qa=@($before|Where-Object {$_.path -match '\"'\"'^frontend/src/__tests__/'\"'}); \"'$changed=@($qa|Where-Object {(Get-FileHash -LiteralPath (Join-Path (Get-Location) $_.path) -Algorithm SHA256).Hash -ne $_.sha256}); Write-Output \"Existing regression files checked=$($qa.Count); changed=$($changed.Count)\"; if($changed.Count){exit 2}; git diff --no-index --numstat -- .trakoria/integration-review/recovery-fix-before/AuthProvider.tsx frontend/src/auth/AuthProvider.tsx; $paths=@(git ls-files --others --exclude-standard); Write-Output \"Untracked file count=$($paths.Count)\"'",
+      "exit": 0,
+      "status": "completed"
+    },
+    {
+      "command": "\"C:\\\\Users\\\\Vishal\\\\.cache\\\\codex-runtimes\\\\codex-primary-runtime\\\\dependencies\\\\native\\\\powershell\\\\pwsh.exe\" -Command \"npm.cmd test -- src/__tests__/auth/AuthActionRaces.test.tsx -t 'a successful recovery update stays terminal when its SDK event is followed by token refresh' --reporter=dot --maxWorkers=1 --no-file-parallelism --pool=forks 2>&1 | Tee-Object -FilePath 'C:\\\\Yash Personal\\\\Trakoria-integration\\\\t012-auth-review-20261021\\\\.trakoria\\\\integration-review\\\\verification-20261022-5d968e\\\\exact-original.log'; \"'$checkExit=$LASTEXITCODE; Write-Output \"CHECK_EXIT=$checkExit\"; exit $checkExit'",
+      "exit": 0,
+      "status": "completed"
+    },
+    {
+      "command": "\"C:\\\\Users\\\\Vishal\\\\.cache\\\\codex-runtimes\\\\codex-primary-runtime\\\\dependencies\\\\native\\\\powershell\\\\pwsh.exe\" -Command \"Get-Item -LiteralPath '.trakoria/integration-review/RECOVERY_FIX_REPORT.md' | Select-Object Length,LastWriteTime; Get-Content frontend/src/auth/AuthProvider.tsx | Select-Object -Skip 61 -First 28; Get-Content backend/tests/test_supabase_rls_integration.py | Select-Object -Skip 39 -First 30; Test-Path -LiteralPath frontend/node_modules/.bin/tsc.cmd; Test-Path -LiteralPath 'C:\\\\Yash Personal\\\\Trakoria\\\\backend\\\\.venv\\\\Scripts\\\\python.exe'\"",
+      "exit": 0,
+      "status": "completed"
+    },
+    {
+      "command": "\"C:\\\\Users\\\\Vishal\\\\.cache\\\\codex-runtimes\\\\codex-primary-runtime\\\\dependencies\\\\native\\\\powershell\\\\pwsh.exe\" -Command \"npm.cmd test -- src/__tests__/auth/RecoveryCompletionRaces.test.tsx --reporter=dot --maxWorkers=1 --no-file-parallelism --pool=forks 2>&1 | Tee-Object -FilePath 'C:\\\\Yash Personal\\\\Trakoria-integration\\\\t012-auth-review-20261021\\\\.trakoria\\\\integration-review\\\\verification-20261022-5d968e\\\\recovery-completion.log'; \"'$checkExit=$LASTEXITCODE; Write-Output \"CHECK_EXIT=$checkExit\"; exit $checkExit'",
+      "exit": 0,
+      "status": "completed"
+    },
+    {
+      "command": "\"C:\\\\Users\\\\Vishal\\\\.cache\\\\codex-runtimes\\\\codex-primary-runtime\\\\dependencies\\\\native\\\\powershell\\\\pwsh.exe\" -Command \"npm.cmd test -- src/__tests__/auth/AuthActionRaces.test.tsx src/__tests__/auth/AuthActionRaces.implementation.test.tsx --reporter=dot --maxWorkers=1 --no-file-parallelism --pool=forks 2>&1 | Tee-Object -FilePath 'C:\\\\Yash Personal\\\\Trakoria-integration\\\\t012-auth-review-20261021\\\\.trakoria\\\\integration-review\\\\verification-20261022-5d968e\\\\auth-actions.log'; \"'$checkExit=$LASTEXITCODE; Write-Output \"CHECK_EXIT=$checkExit\"; exit $checkExit'",
+      "exit": 0,
+      "status": "completed"
+    },
+    {
+      "command": "\"C:\\\\Users\\\\Vishal\\\\.cache\\\\codex-runtimes\\\\codex-primary-runtime\\\\dependencies\\\\native\\\\powershell\\\\pwsh.exe\" -Command \"npm.cmd test -- src/__tests__/hooks/useTransactionsRaces.test.tsx src/__tests__/hooks/useTransactionsRaces.implementation.test.tsx --reporter=dot --maxWorkers=1 --no-file-parallelism --pool=forks 2>&1 | Tee-Object -FilePath 'C:\\\\Yash Personal\\\\Trakoria-integration\\\\t012-auth-review-20261021\\\\.trakoria\\\\integration-review\\\\verification-20261022-5d968e\\\\financial-races.log'; \"'$checkExit=$LASTEXITCODE; Write-Output \"CHECK_EXIT=$checkExit\"; exit $checkExit'",
+      "exit": 0,
+      "status": "completed"
+    },
+    {
+      "command": "\"C:\\\\Users\\\\Vishal\\\\.cache\\\\codex-runtimes\\\\codex-primary-runtime\\\\dependencies\\\\native\\\\powershell\\\\pwsh.exe\" -Command \"npm.cmd test -- src/__tests__/auth/AuthProvider.test.tsx src/__tests__/auth/AuthLifecycle.test.tsx src/__tests__/auth/AuthRouteIntegration.test.tsx src/__tests__/auth/AuthStorage.test.tsx src/__tests__/auth/useAuthNavigation.test.tsx src/__tests__/components/AuthPanel.test.tsx src/__tests__/pages/AuthCallbackPage.test.tsx src/__tests__/pages/AuthCallbackRegression.test.tsx src/__tests__/pages/PasswordRecoveryPage.test.tsx src/__tests__/services/api.test.ts src/__tests__/services/identity.test.ts src/__tests__/services/SupabaseRefresh.test.ts --reporter=dot --maxWorkers=1 --no-file-parallelism --pool=forks 2>&1 | Tee-Object -FilePath 'C:\\\\Yash Personal\\\\Trakoria-integration\\\\t012-auth-review-20261021\\\\.trakoria\\\\integration-review\\\\verification-20261022-5d968e\\\\auth-lifecycle-callback-api.log'; \"'$checkExit=$LASTEXITCODE; Write-Output \"CHECK_EXIT=$checkExit\"; exit $checkExit'",
+      "exit": 0,
+      "status": "completed"
+    },
+    {
+      "command": "\"C:\\\\Users\\\\Vishal\\\\.cache\\\\codex-runtimes\\\\codex-primary-runtime\\\\dependencies\\\\native\\\\powershell\\\\pwsh.exe\" -Command 'Test-Path -LiteralPath .trakoria/integration-review/pytest-temp; git diff --numstat -- frontend/src/auth/AuthProvider.tsx; $pre=Get-Content -Raw '\"'.trakoria/integration-review/recovery-fix-before/file-hashes.json'|ConvertFrom-Json; \"'$p=$pre|Where-Object {$_.path -eq '\"'frontend/src/__tests__/auth/AuthActionRaces.test.tsx'}; Write-Output ('Original failing regression unchanged=' + ((Get-FileHash -Algorithm SHA256 -LiteralPath \"'$p.path).Hash -eq $p.sha256))'",
+      "exit": 0,
+      "status": "completed"
+    },
+    {
+      "command": "\"C:\\\\Users\\\\Vishal\\\\.cache\\\\codex-runtimes\\\\codex-primary-runtime\\\\dependencies\\\\native\\\\powershell\\\\pwsh.exe\" -Command \"npm.cmd test -- --reporter=dot --maxWorkers=1 --no-file-parallelism --pool=forks 2>&1 | Tee-Object -FilePath 'C:\\\\Yash Personal\\\\Trakoria-integration\\\\t012-auth-review-20261021\\\\.trakoria\\\\integration-review\\\\verification-20261022-5d968e\\\\frontend-full.log'; \"'$checkExit=$LASTEXITCODE; Write-Output \"CHECK_EXIT=$checkExit\"; exit $checkExit'",
+      "exit": 0,
+      "status": "completed"
+    },
+    {
+      "command": "\"C:\\\\Users\\\\Vishal\\\\.cache\\\\codex-runtimes\\\\codex-primary-runtime\\\\dependencies\\\\native\\\\powershell\\\\pwsh.exe\" -Command '$verificationRunner = @'\"'\nimport pathlib, runpy, pytest\noriginal_main = pytest.main\ntemporary = pathlib.Path('.trakoria/integration-review/pytest-temp/verification-20261022-5d968e-backend-auth').resolve()\ndef isolated_main(args):\n    return original_main([('--basetemp=' + str(temporary)) if arg.startswith('--basetemp=') else arg for arg in args])\npytest.main = isolated_main\nrunpy.run_path('.trakoria/integration-review/backend-runner.py', run_name='__main__')\n'@\n& 'C:\\\\Yash Personal\\\\Trakoria\\\\backend\\\\.venv\\\\Scripts\\\\python.exe' -B -c \"'$verificationRunner backend/tests/test_auth_jwt.py backend/tests/test_auth_jwks_cache.py backend/tests/test_local_supabase_safety.py 2>&1 | Tee-Object -FilePath '\"'C:\\\\Yash Personal\\\\Trakoria-integration\\\\t012-auth-review-20261021\\\\.trakoria\\\\integration-review\\\\verification-20261022-5d968e\\\\backend-auth.log'; \"'$checkExit=$LASTEXITCODE; Write-Output \"CHECK_EXIT=$checkExit\"; exit $checkExit'",
+      "exit": 0,
+      "status": "completed"
+    },
+    {
+      "command": "\"C:\\\\Users\\\\Vishal\\\\.cache\\\\codex-runtimes\\\\codex-primary-runtime\\\\dependencies\\\\native\\\\powershell\\\\pwsh.exe\" -Command '$verificationRunner = @'\"'\nimport pathlib, runpy, pytest\noriginal_main = pytest.main\ntemporary = pathlib.Path('.trakoria/integration-review/pytest-temp/verification-20261022-5d968e-backend-full').resolve()\ndef isolated_main(args):\n    return original_main([('--basetemp=' + str(temporary)) if arg.startswith('--basetemp=') else arg for arg in args])\npytest.main = isolated_main\nrunpy.run_path('.trakoria/integration-review/backend-runner.py', run_name='__main__')\n'@\n& 'C:\\\\Yash Personal\\\\Trakoria\\\\backend\\\\.venv\\\\Scripts\\\\python.exe' -B -c \"'$verificationRunner backend/tests 2>&1 | Tee-Object -FilePath '\"'C:\\\\Yash Personal\\\\Trakoria-integration\\\\t012-auth-review-20261021\\\\.trakoria\\\\integration-review\\\\verification-20261022-5d968e\\\\backend-full.log'; \"'$checkExit=$LASTEXITCODE; Write-Output \"CHECK_EXIT=$checkExit\"; exit $checkExit'",
+      "exit": 0,
+      "status": "completed"
+    },
+    {
+      "command": "\"C:\\\\Users\\\\Vishal\\\\.cache\\\\codex-runtimes\\\\codex-primary-runtime\\\\dependencies\\\\native\\\\powershell\\\\pwsh.exe\" -Command 'Get-ChildItem Env: | Where-Object { $_.Name -match '\"'\"'^(VITE_|SUPABASE|LOCAL_SUPABASE|DATABASE_URL)'\"' } | ForEach-Object { Remove-Item -LiteralPath ('Env:' + \"'$_.Name) }; npm.cmd run lint 2>&1 | Tee-Object -FilePath '\"'C:\\\\Yash Personal\\\\Trakoria-integration\\\\t012-auth-review-20261021\\\\.trakoria\\\\integration-review\\\\verification-20261022-5d968e\\\\lint.log'; \"'$checkExit=$LASTEXITCODE; Write-Output \"CHECK_EXIT=$checkExit\"; exit $checkExit'",
+      "exit": 0,
+      "status": "completed"
+    },
+    {
+      "command": "\"C:\\\\Users\\\\Vishal\\\\.cache\\\\codex-runtimes\\\\codex-primary-runtime\\\\dependencies\\\\native\\\\powershell\\\\pwsh.exe\" -Command 'Get-ChildItem Env: | Where-Object { $_.Name -match '\"'\"'^(VITE_|SUPABASE|LOCAL_SUPABASE|DATABASE_URL)'\"' } | ForEach-Object { Remove-Item -LiteralPath ('Env:' + \"'$_.Name) }; .'\"\\\\node_modules\\\\.bin\\\\tsc.cmd --noEmit --incremental false 2>&1 | Tee-Object -FilePath 'C:\\\\Yash Personal\\\\Trakoria-integration\\\\t012-auth-review-20261021\\\\.trakoria\\\\integration-review\\\\verification-20261022-5d968e\\\\typescript.log'; \"'$checkExit=$LASTEXITCODE; Write-Output \"CHECK_EXIT=$checkExit\"; exit $checkExit'",
+      "exit": 0,
+      "status": "completed"
+    },
+    {
+      "command": "\"C:\\\\Users\\\\Vishal\\\\.cache\\\\codex-runtimes\\\\codex-primary-runtime\\\\dependencies\\\\native\\\\powershell\\\\pwsh.exe\" -Command 'Get-ChildItem Env: | Where-Object { $_.Name -match '\"'\"'^(VITE_|SUPABASE|LOCAL_SUPABASE|DATABASE_URL)'\"' } | ForEach-Object { Remove-Item -LiteralPath ('Env:' + \"'$_.Name) }; npm.cmd run build -- --outDir '\"'../.trakoria/integration-review/verification-20261022-5d968e/vite-build' 2>&1 | Tee-Object -FilePath 'C:\\\\Yash Personal\\\\Trakoria-integration\\\\t012-auth-review-20261021\\\\.trakoria\\\\integration-review\\\\verification-20261022-5d968e\\\\build.log'; \"'$checkExit=$LASTEXITCODE; Write-Output \"CHECK_EXIT=$checkExit\"; exit $checkExit'",
+      "exit": 0,
+      "status": "completed"
+    },
+    {
+      "command": "\"C:\\\\Users\\\\Vishal\\\\.cache\\\\codex-runtimes\\\\codex-primary-runtime\\\\dependencies\\\\native\\\\powershell\\\\pwsh.exe\" -Command \"git diff --check > 'C:\\\\Yash Personal\\\\Trakoria-integration\\\\t012-auth-review-20261021\\\\.trakoria\\\\integration-review\\\\verification-20261022-5d968e\\\\diff-check.log' 2>&1; \"'$checkExit=$LASTEXITCODE; Write-Output \"DIFF_CHECK_EXIT=$checkExit\"; if($checkExit -ne 0){Get-Content -LiteralPath '\"'C:\\\\Yash Personal\\\\Trakoria-integration\\\\t012-auth-review-20261021\\\\.trakoria\\\\integration-review\\\\verification-20261022-5d968e\\\\diff-check.log'; exit \"'$checkExit}; $ErrorActionPreference='\"'Stop'; \"'$pre=Get-Content -Raw '\"'.trakoria/integration-review/verification-20261022-5d968e/preflight.json'|ConvertFrom-Json; \"'$currentStatus=@(git status --porcelain=v1 --untracked-files=all); $changed=@(foreach($file in $pre.files){if(-not(Test-Path -LiteralPath $file.path) -or (Get-FileHash -Algorithm SHA256 -LiteralPath $file.path).Hash -ne $file.sha256){$file.path}}); $sameStatus=(($currentStatus -join \"`n\") -ceq ($pre.status -join \"`n\")); $sameHead=((git rev-parse HEAD) -eq $pre.head); $sameBranch=((git branch --show-current) -eq $pre.branch); $staged=@(git diff --cached --name-status); $verified=[pscustomobject]@{head=(git rev-parse HEAD);detached=[string]::IsNullOrWhiteSpace((git branch --show-current));statusUnchanged=$sameStatus;headUnchanged=$sameHead;branchUnchanged=$sameBranch;stagedCount=$staged.Count;hashedFiles=$pre.files.Count;changedFiles=$changed;status=$currentStatus}; $verified|ConvertTo-Json -Depth 5|Set-Content -Encoding utf8 '\"'.trakoria/integration-review/verification-20261022-5d968e/final-preservation.json'; \"'$verified|ConvertTo-Json -Depth 5; git diff --stat > '\"'.trakoria/integration-review/verification-20261022-5d968e/git-diff-stat.txt' 2>&1; if(-not \"'$sameStatus -or -not $sameHead -or -not $sameBranch -or $changed.Count -or $staged.Count){exit 2}; exit 0'",
+      "exit": 0,
+      "status": "completed"
+    }
+  ]
+}
