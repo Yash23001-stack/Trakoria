@@ -2650,3 +2650,313 @@ This is an illustrative mocked warning, not evidence of the live upstream failur
 - Proposed first commit message: `fix: render only allowlisted financial storage diagnostics`.
 - Local branch remains main; the user reports Auto-Deploy enabled on both hosting providers. A future push can cause deployment depending on configured branch/path filters, which have not been independently verified. Local commit preparation is not authorization to push.
 - No staging, commit, push, deployment, migration execution, hosted connection, database mutation, configuration change, reset, discard, or history rewrite was performed. Stop for explicit approval of the exact scope before any index or commit operation.
+
+## 2026-10-21 - T-010.3 Supabase Data API grants audit
+
+### Findings and changes
+
+- Reviewed both runnable migrations, every other Supabase SQL artifact, local API configuration, frontend Supabase usage and backend financial PostgREST operations. Full table/object audit and source-vs-hosted distinctions: `docs/SUPABASE_DATA_API_GRANTS_AUDIT.md`.
+- Verified Supabase's official announcement: https://supabase.com/changelog/45329-breaking-change-tables-not-exposed-to-data-and-graphql-api-automatically. October 30 changes newly created public-table grants; existing objects retain grants. SQL ACLs and row-level policies are separate requirements.
+- 001 has no explicit table grants. Existing 002 already grants authenticated SELECT on categories and SELECT/INSERT/UPDATE/DELETE on transactions and budgets, with schema USAGE. It denies anon financial access, removes category-write policies, retains nine authenticated owner policies, and asserts effective table/column rights. No extra grants migration is needed after the complete migration chain.
+- Five internal functions have restricted EXECUTE and trusted search paths after 002; trigger/signup paths remain internal. service_role table/column rights are preserved by 002, and its internal-function EXECUTE is denied. No app RPC/view/sequence dependencies were found. UUID IDs require no sequence grants. Financial requests carry user JWTs; the public API key does not justify anon table privileges.
+- Kept both migration files unchanged. 001 raw SHA-256 remains `6CE738D7213CCC99ED7A6B1E487DCA1817680ECB34ED7D623849829CB1159FBE`. Historical 001 is deliberately covered by 002; new table migrations must bundle explicit minimum grants, RLS and policies in their creation file.
+- Set local-only `supabase/config.toml` API `auto_expose_new_tables = false`, so a future disposable reset exercises the upcoming grant defaults. This does not apply configuration or SQL to any database.
+- Added `supabase/tests/test_data_api_grants.py` for inventory, local grant defaults, future table grant/RLS/policy bundling, absent sequence dependence, prohibited blanket/anon grants and catalog-only audit safety. Added `supabase/tests/data_api_grants.test.sql` with eight catalog-only pgTAP assertions for a disposable local PG17 stack.
+- Added `supabase/review/data_api_grants_audit.sql`: manual read-only effective table/column/schema/function privilege and policy inventory, with no financial-row queries. Updated `docs/SUPABASE_MIGRATION_CHECKLIST.md` to link the audit and future-migration contract.
+
+### Exact validation results
+
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1`, `backend/.venv/Scripts/python.exe -B -m pytest supabase/tests -q -p no:cacheprovider --confcutdir=supabase/tests --tb=short`: exit 0, **26 passed in 0.11s**, zero failures/skips. Socket connections blocked; no application/conftest/dotenv imports.
+- `backend/tests/test_supabase_foundation.py` via in-memory `pytest.main` using the same interpreter, `--noconftest -q -p no:cacheprovider --disable-plugin-autoload --tb=short`: exit 0, **12 passed in 0.04s**, zero failures/skips. Socket create_connection/connect/connect_ex and SQLite connections blocked before test imports.
+- Python `tomllib` schema-configuration parse/assertion: passed, `TOML validation: explicit-grant local mode enabled`.
+- `git diff --check`: exit 0. Only Git's informational LF-to-CRLF warning for the checklist was emitted before this append.
+- `docker version --format '{{.Server.Version}}'`: failed to connect to `dockerDesktopLinuxEngine`; named pipe absent. No running local PostgreSQL stack was available. Reset, PostgreSQL SQL parsing/execution, live schema lint, eight pgTAP checks and JWT/PostgREST isolation checks were **not run**. Offline checks are source contracts, not runtime ACL verification.
+- Existing backend live integration modules were excluded. They accept a generic SUPABASE_URL, and category tests/fixtures still expect authenticated category INSERT from 001, which conflicts with 002's intended read-only category contract. Align them and enforce an isolated target before reuse; never point them at production financial data.
+
+### Recommended production action and boundaries
+
+- No emergency grant or migration solely because of the email. Hosted ACLs/history remain unverified. Have an operator inspect the intended project's metadata with the read-only audit: if 002 is installed and matches, no action is needed on existing financial tables. If only 001 or drift is present, review the existing 002 package/prerequisites or a targeted forward correction before a separately authorized rollout. Do not replay 001, blanket-grant anon or infer hosting state from local history.
+- Remaining release verification: disposable local PG17 reset with explicit-grant mode, pgTAP checks, and synthetic two-user PostgREST tests including signup, denied anon/category writes, owner-reassignment rejection and cross-user isolation. No production financial rows are needed.
+- Files changed for this task: `supabase/config.toml`, `supabase/tests/test_data_api_grants.py`, `supabase/tests/data_api_grants.test.sql`, `supabase/review/data_api_grants_audit.sql`, `docs/SUPABASE_DATA_API_GRANTS_AUDIT.md`, `docs/SUPABASE_MIGRATION_CHECKLIST.md`, and this development log.
+- No hosted connection, production SQL, production-data test, Render environment change, JWT/RLS weakening, staging, commit, push or deployment was performed.
+
+### T-010 grants/RLS remediation — 2026-10-21
+
+- Rechecked grants-audit worktree, branch codex/supabase-grants-audit and HEAD df0365d4d91a79978d89a62c2a01ac433e51678c; no staged changes. Incoming work was preserved.
+- Corrected the seeder premise: neither 001 nor 002 adds an inline caller-ID check. 002 relies on API EXECUTE denial, postgres ownership, trusted search paths and the Auth-trigger chain. New static tests cover those controls and exact category SELECT / transaction-budget CRUD expectations. Both migrations remain unchanged; installation remains unknown.
+- Added explicit local-test opt-in and dedicated settings, numeric-loopback URL checks, disabled proxies/redirects and backend/JWKS transport guards. Hosted/non-loopback configuration fails before mutation; generic keys are not fallbacks. Category setup now reads signup-seeded defaults and checks ownership; category-write tests require denial. Signup IDs are registered before signin for partial-setup cleanup. No permissions or RLS changed.
+- Updated both audit reports with before/after evidence, exact commands and runtime limits. Changed two integration modules; added their shared safety helper and two dependency-free offline test modules. No config, SQL or production-code changes.
+- `python -B -m unittest discover -s supabase/tests -p test_local_supabase_safety.py -v`: exit 0, final 18 passed, 0 failed/skipped, 0.029s. Earlier 16-test iteration passed; do not add it to totals.
+- `python -B -m unittest discover -s supabase/tests -p test_foundation_security_contracts.py -v`: exit 0, 12 passed, 0 failed/skipped, 0.022s.
+- `python -B -m unittest discover -s supabase/tests -p test_grants_policy_contracts.py -v`: exit 0, 11 passed, 0 failed/skipped, 0.011s. Total: 41 distinct offline tests, synthetic/mock/source-only.
+- `$env:PYTEST_DISABLE_PLUGIN_AUTOLOAD = '1'; python -B -m pytest supabase/tests -q -p no:cacheprovider --confcutdir=supabase/tests --tb=short`: exit 1, No module named pytest; no tests collected/executed. No full pytest/integration suite passed.
+- SQL execution, pgTAP, signup/trigger/JWT behavior, actual two-user/anon isolation, hosted installation and ACL drift remain unverified. Loopback cannot identify a deliberately configured local tunnel; future targets must be disposable with local-only keys. Existing application/conftest/dotenv imports were not exercised.
+- No services, database/hosted requests, credential inspection, staging, commits, pushes or deployment. Verdict: STATIC AUDIT COMPLETE for authorized offline remediation, not a runtime-security approval. Only this subsection was appended; unrelated log bytes are preserved.
+
+## 2026-10-21 - T-010.4 Production auth redirect and startup latency diagnostic report
+
+### Scope and conclusion
+
+- Audit only, local HEAD `df0365d`. No application source or existing test was changed. Earlier T-010.3 changes are preserved. Temporary mocked probes/build output were removed after measurement; a review-only text copy of the probe source is saved outside the repository at `C:/Users/Vishal/.codex/visualizations/2026/10/21/01a15c79-bfed-7c21-8528-903ce4f701af/T0104-auth-diagnostic-probes.tsx.txt`.
+- The current production mobile-loop root cause is **not established**. Local source/probes establish callback/error/recovery races and unnecessary authentication work, but no real mobile OAuth session, deployed revision, provider configuration or authenticated hosted timing was inspected. The historical `UNABLE TO EXCHANGE EXTERNAL CODE: 4/0A` error is not treated as the current cause.
+- The apparent incomplete effect in the first broad source read was ruled out by a focused reread and successful TypeScript/build validation. There is no confirmed AuthProvider syntax defect.
+
+### Exact source sequence and navigation
+
+1. `frontend/src/main.tsx:12` renders App in StrictMode. `frontend/src/App.tsx:121` mounts one AuthProvider around all routes. There is no browser-history subscription/router; AppRoutes at line 109 selects exact `/auth/callback`, exact `/auth/recovery`, or AuthenticatedShell from pathname.
+2. `frontend/src/services/supabase.ts:60` validates public config; `createSupabaseBrowserClient` at line 67 caches one client per normalized configuration. Auth options enable autoRefreshToken, detectSessionInUrl and persistSession. Actual SDK initialization is asynchronous; return from createClient does not mean session restoration is finished.
+3. `frontend/src/auth/AuthProvider.tsx:40` starts client creation, one getSession per mount and one onAuthStateChange subscription. Both the promise and events can set session/loading. Cleanup invalidates the restoration callback and unsubscribes. The listener is synchronous and does not await another Supabase auth API.
+4. No session: getSession/event completes auth loading; `useTransactions` clears its loading state without an API request because token/identity are absent; AuthenticatedShell renders AuthPanel. It does not wait for Render or `/api/auth/me` before displaying sign-in.
+5. Stored session: the SDK restores/refreshes as necessary, provider sets session and runs its token-keyed identity effect at line 93. `/api/auth/me` must verify the JWT before backendIdentity is populated. The effect ignores superseded identity results via verificationSequence. The shell shows AccountBoard while verification is pending/failed. Once identity is available, `useTransactions` requests `/api/secure/data`; a storage 502 is a separate stage and does not automatically sign out or initiate OAuth.
+6. Email/password: AuthPanel.handleSubmit calls provider.signIn/signUp, then SDK session/events feed the same identity path. Google: AuthPanel.handleGoogleSignIn -> provider.signInWithGoogle at line 169 -> SDK signInWithOAuth -> Supabase authorize/provider flow -> configured callback. redirectUrl chooses VITE_SUPABASE_REDIRECT_URL verbatim if truthy, otherwise current origin + `/auth/callback`.
+7. Installed `@supabase/supabase-js` and `@supabase/auth-js` are 2.117.3. `supabase-js/src/lib/constants.ts:44` defaults flowType to **implicit**; the app does not override it. SDK `_initialize` owns URL-session detection. Implicit callbacks validate the returned token through the SDK user endpoint, save the session and clear the hash. If a PKCE flow is configured, the SDK owns its exchange. No application exchangeCodeForSession/getUser call or second callback exchange handler exists. Do not infer an app PKCE-verifier failure from the historical Google external-code error; identify the deployed flow first.
+8. `frontend/src/pages/AuthCallbackPage.tsx:29` waits for !loading + session + no URL callback error, then calls defaultRedirectTo -> window.location.replace('/'). This is a full document reload; it discards the in-memory client/provider and restores the persisted session again at root. The callback does not wait for identity verification, although its surrounding provider also starts that verification.
+9. Recovery: provider.resetPassword uses the separate recoveryRedirectUrl (`/auth/recovery` fallback). urlHasRecoveryMarker and PASSWORD_RECOVERY set the recovery flag. PasswordRecoveryPage requires session AND that flag, calls updatePassword and explicitly signs out before returning to sign-in. App routes keep callback and recovery pages separate, but provider resets the recovery flag on every auth event.
+
+### Evidence-backed findings and smallest proposed fixes (not implemented)
+
+| Finding | Evidence and limit | Smallest proposed correction |
+| --- | --- | --- |
+| Callback can display success forever with no session | Existing callback test explicitly expects `Session restored. Redirecting...` with a null session and no navigation. Temporary probe advances 60 synthetic seconds: still no error/retry. This is a confirmed local UI defect, not proof of a redirect cycle. | Render a terminal missing/expired-session error with a safe return/retry action when restoration completes without a session. |
+| Callback completion is not idempotent | Probe emits two new same-token session objects after restoration: redirect callback called 3 times while identity helper called once. Real navigation may unmount the page before later events; repeated real HTTP redirects were not measured. | Guard completion so it runs once per callback mount. |
+| Full callback reload repeats startup/identity work and can lose memory-only sessions | Controlled callback-to-root remount restores twice and verifies twice for the same token. On a real navigation the first identity request may be canceled before transmission. A further installed-SDK probe with denied storage and a mocked implicit callback established a callback session but lost it in a simulated new root document. Storage denial on an actual affected phone remains unverified. | Move callback completion into reactive route state under the existing provider and update history without reloading the document. Do not merely revert to history.replaceState without state: the earlier development log records why that failed. |
+| Initial restore can overwrite a newer event | Deferred getSession returns null after SIGNED_IN; probe observes a valid session replaced by null. The provider has no restore-generation check. This is confirmed for the injected ordering; occurrence with the deployed SDK/browser is unproven. | Ignore a restore result superseded by a newer auth event, or consolidate initialization into one ordered state source. |
+| Recovery mode is cleared by unrelated events | PASSWORD_RECOVERY -> TOKEN_REFRESHED on a clean `/auth/recovery` URL changes isPasswordRecovery true -> false. SDK clears callback hashes, and PasswordRecoveryPage consequently rejects an otherwise present session. Existing mocks do not emit these events. | Retain recovery mode for that recovery session across INITIAL_SESSION/SIGNED_IN/TOKEN_REFRESHED/USER_UPDATED; clear on signout or explicit recovery completion. |
+| Identity request has no application timeout/cancellation | `frontend/src/services/api.ts:37` uses fetch without AbortSignal/time budget; real helper with a pending mock stays unresolved for 60 synthetic seconds. Provider catches settled failures, but a pending request keeps account verification pending. Initial getSession also has no rejection catch or app deadline; the outer try only catches synchronous errors. | Add bounded identity cancellation and retryable error state; cancel superseded/unmounted work and handle asynchronous restore rejection. Preserve session and JWT verification. |
+| Backend JWKS cache is discarded for every protected request | `backend/auth.py:69` constructs a verifier on every get_current_user call; its constructor creates a new PyJWKClient. Two synthetic signed requests caused 2 mocked JWKS fetches; two verifications on one client caused 1. Installed PyJWT defaults to a 300-second per-client cache and 30-second fetch timeout. No real authenticated-hosted JWKS timing was measured. | Reuse a verifier/JWKS client keyed by issuer/JWKS URL/audience, retaining expiry, key rotation and all JWT checks. |
+| Transient identity failures encourage repeated sign-in | `AccountBoard.tsx:77` tells the user to sign out/sign in for every identity error, even a network failure. Probe confirms backend failure preserves the Supabase session; there is no automatic OAuth loop. | Provide a verification retry that updates provider state; distinguish transient connectivity from invalid-session errors. |
+
+### What was not duplicated or proven
+
+- One cached SDK client; one subscription per ordinary mount; cleanup works. Same-token INITIAL_SESSION/SIGNED_IN events generated only one identity request in the controlled mount. A changed token triggers one additional verification, which is appropriate. No automatic Google initiation occurs without the user action.
+- A callback-to-root document reload is a new lifetime and legitimately recreates the client/subscription; singleton caching does not cross document loads. Development StrictMode's effect replay is distinct from a production mobile OAuth loop. No evidence of multiple application code exchanges was found.
+- `verifyBackendIdentity` at AuthProvider line 89 exposes another helper request, but it is called only by tests in this checkout, not startup UI. It must not be counted as an additional normal startup request.
+- No evidence establishes overlapping PKCE flows, a missing verifier, cross-tab/browser completion, stale refresh-token rejection, current Google provider misconfiguration, or incorrect hosted callback/recovery allowlists. SDK visibility restoration and localStorage/memory fallback make mobile context/storage relevant hypotheses, requiring browser evidence.
+- Source supports no-session sign-in without backend calls. A slow Render/JWKS request affects restored-session verification, not the no-session sign-in gate. The current eager shared JS bundle can affect all routes, but phone download/parse cost is unmeasured.
+- `/api/auth/me` verifies JWT and returns safe identity only; it does not query financial tables. useTransactions handles financial failures independently without navigation. The financial 502 was not reproduced or investigated as an auth root cause.
+
+### Exact test and timing results
+
+- Existing focused frontend command from frontend: `vitest run src/__tests__/auth/AuthProvider.test.tsx src/__tests__/pages/AuthCallbackPage.test.tsx src/__tests__/pages/PasswordRecoveryPage.test.tsx src/__tests__/components/AuthPanel.test.tsx src/__tests__/services/supabase.test.ts src/__tests__/services/api.test.ts --reporter=dot`.
+- First sandbox attempt could not start Vite's local subprocess (spawn EPERM); no tests ran. Approved unsandboxed attempt ran 45 tests: **39 passed / 6 failed**, duration 54.21s. All six failures were API test assumptions about localhost versus the process/local Vite value `http://127.0.0.1:8000`, not hosted authentication failures.
+- Rerun used process-only VITE_API_BASE_URL=`https://your-render-service.onrender.com` (the app's recognized placeholder, allowing localhost fallback), callback=`http://localhost:5175/auth/callback` and recovery=`http://localhost:5175/auth/recovery`, plus `--maxWorkers=1 --no-file-parallelism`: **45 passed, 6 files, 14.69s**, exit 0. Four existing act(...) warnings came from the account-switch test. No .env file or persistent variable was edited; auth/API clients were mocked.
+- Temporary frontend probe command: `vitest run .audit/T0104.audit.test.tsx --reporter=verbose --maxWorkers=1 --no-file-parallelism --pool=threads`: **11 passed in 15.26s**, exit 0. Fetch blocked unless explicitly mocked. Initial process-pool probe attempt timed out before its worker started: no tests, one harness error, 60.04s; thread-pool retry resolved the harness issue.
+- Synthetic timeline only: mock client factory entry/return at t=0; no-session sign-in ready at t=20 with zero backend calls. Stored-session restore at t=20 starts identity request; INITIAL_SESSION and SIGNED_IN at t=30 add no request; an intentionally delayed identity mock completes at t=270. These values are injected fake-clock timings, not Supabase, browser, Render or production measurements. They establish ordering and counts; deployed/phone startup latency remains unmeasured.
+- Separate **real installed SDK, local Node/jsdom** timing probe, with synthetic storage and fetch forbidden: no-session client construction returned at 4.47ms, INITIAL_SESSION at 6.50ms and getSession completed at 6.52ms; stored-session construction returned at 1.43ms, SIGNED_IN at 32.98ms, INITIAL_SESSION at 33.27ms and getSession completed at 33.28ms. Zero fetches in both cases. These are individual local samples, not a benchmark or production timings. They confirm createClient returns before async restoration/events finish. An initial attempt completed the first sample but then used nonexistent auth.destroy for cleanup (exit 1); the corrected run used the installed auth.dispose and passed both cases (exit 0).
+- Further installed-SDK probes with synthetic expired sessions and mocked refresh HTTP responses: successful refresh -> exactly one refresh call, TOKEN_REFRESHED then INITIAL_SESSION, session present; rejected refresh -> exactly one refresh call, SIGNED_OUT then INITIAL_SESSION, session absent. Exit 0; no real network calls. These exercise SDK refresh behavior outside React, not backend JWT acceptance.
+- Installed-SDK denied-storage probe: global/window localStorage throws; mocked implicit callback user endpoint returns a synthetic user. Callback has session; after client disposal and simulated new root document, session is absent. Exactly one mocked user fetch and zero real network calls; assertions pass, exit 0. Two simulated documents share one Node module realm, so the SDK emitted a multiple-instance counter warning despite disposal of the first client; that harness warning does not demonstrate concurrent production clients.
+- Existing isolated backend JWT tests via Python -B/in-memory pytest.main, `backend/tests/test_auth_jwt.py --noconftest -k supabase_jwt_verifier -q -p no:cacheprovider --disable-plugin-autoload --tb=short`: **7 passed, 5 deselected in 1.56s**, exit 0. Network and SQLite were blocked before tests; no app/production fixtures. Separate JWKS-cache probe retained signature/issuer/audience/expiration checks and made zero real network calls.
+- `vite build --outDir .audit/T0104-build`: passed; Vite 8.1.4, 76 modules, 1.50s build time. Main JS 475.64 kB / gzip 131.29 kB; CSS 28.26 kB / gzip 6.50 kB. This is a local build, not the verified deployed bundle or startup timing; older 1.2 MB log entries do not describe this build. Temporary output removed.
+- `tsc --noEmit --incremental false`: exit 0, no errors. `git diff --check`: passed before this append; final check is reported separately. No application-source diffs were present.
+
+### Public hosted observations (not authenticated browser timings)
+
+- Read-only unauthenticated HTTP probes at **2026-10-21 19:45 IST** from this environment, measuring request start through full small-body receipt with a 12-second client timeout. No bearer/cookies, Supabase credentials, OAuth requests, financial endpoints or account data were used. Timings include network/TLS and cannot isolate server processing or establish cold starts.
+- `https://trakoria.pages.dev/`: 403 in 374ms; `/auth/callback` without parameters: 403 in 291ms; `/auth/recovery` without parameters: 403 in 217ms. These tool-client denials do not establish general site availability, a mobile failure, or missing SPA rewrites. Local `_redirects` contains the SPA fallback; its hosted delivery remains unverified.
+- `https://trakoria-api.onrender.com/healthz`: first observed 200 in 437ms; immediate repeat 200 in 313ms. The first request was not proven cold.
+- `/api/auth/me` without bearer, Origin `https://trakoria.pages.dev`: 401 in 551ms and matching Access-Control-Allow-Origin. This verifies the unauthenticated rejection path, not JWT validation latency.
+- OPTIONS `/api/auth/me`, same Origin, requested GET/authorization: 200 in 303ms with matching Access-Control-Allow-Origin. No observed CORS mismatch for this probe; full browser OAuth/authorized requests remain untested.
+
+### Coverage reviewed and remaining manual production checks
+
+- Existing tests cover null/stored session restoration, a mocked restoration error, logout, subscription cleanup, stale backend identity responses, credential/OAuth initiation, callback URL error/restored-session rendering, recovery form separation and API bearer/401 handling.
+- Existing success-callback tests do not exchange a real OAuth code. Expired-token coverage is a mocked restoration error, not SDK refresh execution. Temporary probes add same-token events, changed-token refresh events, callback rerenders/remount, restore race, recovery-event loss, logout/login, unavailable backend and pending-helper behavior. Their removal means these remain **missing persistent regression tests**, not permanent coverage added to the suite.
+- Still missing persistent coverage: SDK refresh success/failure (exercised in one-off probes only); expired/reused/missing-verifier code processing; visibility/background/foreground and cross-browser completion; StrictMode lifecycle counts; full App routing/guard integration; denied storage (exercised in a one-off probe only); failed/no-navigation OAuth initiation; automatic retry/cancellation and real mobile tests. Add permanent isolated regressions alongside separately approved fixes.
+- Manual browser checks: match deployed Cloudflare/Render revisions to the audited source; identify actual auth flow by parameter names only (never values); privately verify frontend callback/recovery build URLs, Supabase Site URL/allowlist and Google provider callback configuration. Confirm start/finish browser context, exact origin/path and regular versus embedded/private browser. Do not change provider settings based on the old error alone.
+- On Safari/Chrome mobile and desktop: test no-session load, stored-session reload, Google return, cancel/reuse, background/foreground, logout/login and recovery separately. Record document navigations, auth event names, relative durations and status/counts for auth SDK calls, `/api/auth/me` and later `/api/secure/data`. Check storage availability as booleans without viewing/copying stored credentials. Invalidate no sessions and make no financial writes for timing checks.
+- Measure first SDK construction, initialization completion/first auth event, identity start/end and route completion with temporary local DevTools marks; distinguish full document reload from React rerender. Compare idle and already-active backend observations without labeling an unverified request cold. Check actual Render plan/runtime logs for restarts or wakeups before attributing latency to the host.
+- Share sanitized status/timing/event summaries only. No tokens, authorization headers, passwords, refresh tokens, email addresses, financial bodies, callback-code values, credential-bearing URLs or unsanitized HAR files should enter the report.
+- This audit appends only this log entry in the repository. No fixes, application-source edits, permanent tests, hosted configuration changes, authenticated production requests, database operations, staging, commits, pushes or deployments were performed. Proposed fixes await user approval.
+
+### Relevant file/function inventory
+
+- `frontend/src/main.tsx`: createRoot/StrictMode; `frontend/src/App.tsx`: App, AppRoutes, AuthenticatedShell, handleLogout and the auth/identity/data gates.
+- `frontend/src/services/supabase.ts`: getSupabaseBrowserConfig, normalizeSupabaseBrowserConfig and createSupabaseBrowserClient; module-level client cache and test-only reset.
+- `frontend/src/auth/AuthProvider.tsx`: authErrorMessage, redirectUrl, recoveryRedirectUrl, urlHasRecoveryMarker; initialization/subscription effect, identity effect, requireClient, verifyBackendIdentity, signUp, signIn, signInWithGoogle, signOut, resetPassword and updatePassword.
+- `frontend/src/auth/auth-context.ts`: AuthContextValue/AuthContext, passive shared state contract; `frontend/src/auth/useAuth.ts`: useAuth, context access/guard only, no navigation or extra subscription.
+- `frontend/src/pages/AuthCallbackPage.tsx`: callbackErrorFromLocation, defaultRedirectTo, completion effect/render branches; `frontend/src/pages/PasswordRecoveryPage.tsx`: recovery gate, handleSubmit and returnToSignIn.
+- `frontend/src/components/auth/AuthPanel.tsx`: readableError, validate, handleSubmit, handleGoogleSignIn and submitting lock; `frontend/src/components/auth/AccountBoard.tsx`: identity error/pending messaging, logout and password handleSubmit.
+- `frontend/src/services/api.ts`: resolveApiBaseUrl/API_BASE and fetchAuthenticatedIdentity; fetchSecureDashboardData reviewed only to distinguish the later financial stage. `frontend/src/hooks/useTransactions.ts`: refresh and load effect, missing-token/identity short circuit and independent financial-error state.
+- `backend/auth.py`: SupabaseJWTVerifier.__init__/verify, get_supabase_jwt_verifier and get_current_user; `backend/api.py`: healthz, get_authenticated_user, CORS middleware and separate get_secure_dashboard_data; `backend/config.py`: get_supabase_settings and get_cors_origins.
+- `frontend/public/_redirects`, `.env.example`, `frontend/vite.config.js`, package manifests/installed SDK versions, and earlier auth/callback/recovery/startup entries in this log were reviewed. No private environment contents or provider consoles were inspected.
+- Focused test files: frontend `src/__tests__/auth/AuthProvider.test.tsx`, `pages/AuthCallbackPage.test.tsx`, `pages/PasswordRecoveryPage.test.tsx`, `components/AuthPanel.test.tsx`, `services/supabase.test.ts`, `services/api.test.ts`; backend `tests/test_auth_jwt.py`. Installed-source evidence includes supabase-js `src/lib/constants.ts`, auth-js `GoTrueClient.ts`/storage helpers and PyJWT `jwks_client.py`.
+
+## 2026-10-21 - T-012 Authentication hardening and permanent regression tests
+
+### Authorized scope and before/after behavior
+
+- Implemented the approved T-010.4 findings locally. Production is reported working; this is a review candidate, not a production incident resolution. The initial worktree's T-010.3/T-010.4 documentation, local Supabase configuration and review SQL artifacts were preserved. Only this shared development log was updated for documentation in T-012.
+- **Callback completion:** `AuthCallbackPage` now completes once per mount, rejects absent/blank/expired sessions, surfaces SDK initialization failure and unconsumed callback codes, and retains terminal errors despite later session events. It offers an explicit return action. Recovery callbacks complete to `/auth/recovery`, not the dashboard. `useAuthNavigation` tracks reactive pathname/popstate and accepts only `/` or `/auth/recovery`; AppRoutes supplies this navigation under the existing AuthProvider. Successful callbacks no longer reload the document, recreate the SDK client or repeat identity verification merely to reach root.
+- **Session ordering:** AuthProvider subscribes once per effect lifetime, awaits supported SDK initialization, and checks revision/event ordering before applying the initial snapshot. Newer initial/live events and explicit sign-in/sign-out actions supersede delayed restoration. Late INITIAL_SESSION emissions cannot undo a live event or restore a rejected callback's older stored session. Async restoration errors reach the UI; cleanup unsubscribes and ignores late results. SDK URL handling remains the only exchange/session-processing owner.
+- **Recovery:** ordinary auth events retain the recovery flag. Successful password update, confirmed no-session/sign-out or explicit switch to ordinary credential sign-in/sign-up ends the recovery flow. Failed updates retain it. The recovery success screen remains visible after its terminal update; a separate backend identity outage no longer tells a valid Supabase recovery user to request another link.
+- **Identity verification:** `services/identity.ts` bounds fetch and response-body parsing, classifies unavailable versus invalid-session versus caller cancellation, aborts the underlying fetch and removes listeners/timers. Default is **15,000ms**. Optional public build setting `VITE_AUTH_IDENTITY_TIMEOUT_MS` accepts 1,000–60,000ms; invalid/out-of-range values use 15,000ms. No hosted/environment file was edited. `useBackendIdentity` cancels on token change/unmount, suppresses obsolete results and deduplicates concurrent same-token verification. Its result state uses an opaque lifetime marker rather than copying tokens. Retry updates provider state while retaining the Supabase session; there is no automatic retry/redirect/sign-out loop. AccountBoard distinguishes verifying, unavailable and invalid-session states; unauthenticated users still see sign-in without a backend request, and verified users reach the dashboard.
+- **JWKS reuse:** `backend/auth.py::_cached_jwt_verifier` uses an LRU capped at eight normalized URL/audience configurations per process. Cache keys contain public verification configuration, not API keys/tokens. Issuer/JWKS URL derive from that URL. Each JWT is still independently checked for signature, RS256/ES256 algorithm, issuer, audience, required expiry and nonempty subject. PyJWKClient retains its 300-second JWKS TTL, synchronization and unknown-key refresh behavior; no per-token identity cache or indefinite per-key cache was introduced.
+- **Storage denial:** a real installed-SDK regression with throwing browser storage access completes a synthetic implicit callback using the SDK's own memory fallback, navigates reactively, verifies once and logs out. Restricted access to the legacy ledger_pin cleanup no longer prevents SDK logout. No custom token persistence, token-bearing application navigation, session-persistence/PKCE changes or insecure fallback was added. Synthetic callback fragments appear only in the SDK test fixture. SDK construction options in `services/supabase.ts` are unchanged.
+- **Test isolation:** Vitest has explicit synthetic test-only URLs/keys, and its setup rejects unmocked fetch calls. The legacy Supabase integration fixture now requires explicit `TRAKORIA_RUN_LOCAL_SUPABASE_TESTS=1` and an HTTP(S) loopback URL, rejecting hosted targets even when opted in. Both integration modules use this guarded fixture. No production financial data or credentials were used.
+
+### Permanent regression coverage
+
+Seven new frontend modules contain **41 cases**, with one additional recovery-outage case in the existing recovery module:
+
+- `frontend/src/__tests__/auth/AuthLifecycle.test.tsx`: delayed restoration after SIGNED_IN/SIGNED_OUT/TOKEN_REFRESHED/INITIAL_SESSION; rejected restoration; same-token request deduplication; refreshed-token verification; StrictMode/repeated mount/unmount subscription cleanup; sticky recovery, failed/successful update and logout/login; transient/invalid identity status, retry, cancellation and obsolete responses.
+- `frontend/src/__tests__/auth/AuthRouteIntegration.test.tsx`: callback-to-root navigation without provider remount; no-session startup without backend calls; transient error/retry with session preserved; invalid-session display; recovery-only navigation and success state after update.
+- `frontend/src/__tests__/auth/AuthStorage.test.tsx`: actual Supabase SDK with unavailable browser storage and mocked HTTP; memory-only callback retention, one identity request, no token fragment after completion, and logout despite storage denial.
+- `frontend/src/__tests__/auth/useAuthNavigation.test.tsx`: reactive route/history changes, callback parameter removal, popstate cleanup and rejection of external destinations.
+- `frontend/src/__tests__/pages/AuthCallbackRegression.test.tsx`: exactly one completion across rerenders/auth events; terminal missing/blank/expired/reused/rejected callbacks; old stored-session rejection, unconsumed code/missing verifier and recovery destination.
+- `frontend/src/__tests__/services/identity.test.ts`: configurable bounded deadline; hung fetch/body; abort and already-aborted requests; timer/listener cleanup; retry after timeout; HTTP 401/503 classification and safe network-error messages.
+- `frontend/src/__tests__/services/SupabaseRefresh.test.ts`: actual installed SDK refresh success/rejection with exactly one mocked refresh request, and expected TOKEN_REFRESHED/SIGNED_OUT transitions.
+- Existing AuthProvider/AuthPanel/callback/recovery mocks now implement initialize; identity assertions include cancellation signals. The existing null-session callback test now requires the correct terminal error. Existing API bearer tests and account-switch tests remain, with proper act wrapping.
+- New backend `backend/tests/test_auth_jwks_cache.py` (**11 cases**) exercises real PyJWT paths with synthetic RSA/EC keys and mocked HTTP: reuse across protected requests, normalized/configuration-keyed LRU bound, TTL expiry, rotation, failed lookup, wrong issuer/audience/expiry/subject, invalid signature, ES256 acceptance and HS256 rejection. Claim rejection is tested after a successful verification against the reused cache.
+- New `backend/tests/test_local_supabase_safety.py` (**3 cases**) verifies explicit integration opt-in and hosted/spoofed-localhost rejection. Existing JWT/auth route tests still pass.
+
+### Final validation: exact commands and results
+
+Frontend working directory: `C:/Yash Personal/Trakoria/frontend`. No dependency install/upgrade was performed.
+
+```powershell
+.\node_modules\.bin\vitest.cmd run src/__tests__/auth/AuthLifecycle.test.tsx src/__tests__/auth/AuthRouteIntegration.test.tsx src/__tests__/auth/AuthStorage.test.tsx src/__tests__/auth/useAuthNavigation.test.tsx src/__tests__/pages/AuthCallbackRegression.test.tsx src/__tests__/pages/PasswordRecoveryPage.test.tsx src/__tests__/services/identity.test.ts src/__tests__/services/SupabaseRefresh.test.ts --reporter=dot --maxWorkers=1 --no-file-parallelism --pool=threads
+.\node_modules\.bin\vitest.cmd run --reporter=dot --maxWorkers=1 --no-file-parallelism --pool=threads
+.\node_modules\.bin\eslint.cmd .
+.\node_modules\.bin\tsc.cmd --noEmit --incremental false
+.\node_modules\.bin\vite.cmd build
+```
+
+- Focused frontend: exit 0, **47 passed, 0 failed, 0 skipped**, eight files, **13.92s**.
+- Final full frontend: exit 0, **109 passed, 0 failed, 0 skipped**, 18 files, **39.42s**. No final React act warnings or unhandled rejections. Vitest prints an informational worker-isolation performance suggestion; isolation was retained.
+- ESLint: exit 0, **0 errors / 0 warnings**. TypeScript: exit 0, no diagnostics. A final edit after those checks only split existing test mock properties onto separate lines; no test behavior changed.
+- Final local production build: exit 0, Vite 8.1.4, 79 modules, **408ms**; JS **479.38 kB / gzip 132.38 kB**, CSS **28.30 kB / gzip 6.51 kB**. No chunk-size warning. Build output is local and ignored; it was not deployed. Build duration is not a production startup measurement.
+
+Backend/migration working directory: `C:/Yash Personal/Trakoria`. The reviewable QA harness at the path below disables dotenv loading, removes Supabase/database/integration-opt-in variables only inside its process, blocks socket connections before pytest/app imports (except Python's internal Windows socketpair wakeup), and allows SQLite only in memory or synthetic pytest temporary paths. No persistent environment variables or files were changed by the harness. The normal unguarded production-data test path was never used.
+
+```powershell
+& backend/.venv/Scripts/python.exe -B 'C:/Users/Vishal/.codex/visualizations/2026/10/21/01a15c79-bfed-7c21-8528-903ce4f701af/T012-isolated-backend-runner.py' backend/tests/test_auth_jwt.py backend/tests/test_auth_jwks_cache.py backend/tests/test_local_supabase_safety.py
+& backend/.venv/Scripts/python.exe -B 'C:/Users/Vishal/.codex/visualizations/2026/10/21/01a15c79-bfed-7c21-8528-903ce4f701af/T012-isolated-backend-runner.py' backend/tests
+& backend/.venv/Scripts/python.exe -B 'C:/Users/Vishal/.codex/visualizations/2026/10/21/01a15c79-bfed-7c21-8528-903ce4f701af/T012-isolated-backend-runner.py' supabase/tests --confcutdir=supabase/tests
+& backend/.venv/Scripts/python.exe -B -c "import pathlib; paths=list(pathlib.Path('backend').rglob('*.py')); paths=[p for p in paths if '.venv' not in p.parts and '__pycache__' not in p.parts]; [compile(p.read_bytes(),str(p),'exec') for p in paths]; print('Python compile checks passed:',len(paths),'files; no bytecode written')"
+git diff --check
+```
+
+- Harness appends `-q -p no:cacheprovider --disable-plugin-autoload --tb=short -rs` to its supplied pytest arguments.
+- Focused backend JWT/auth/safety: exit 0, **26 passed, 0 failed, 0 skipped**, **1.51s**. The full backend run also covers the final added cache assertions.
+- Full backend: exit 0, **83 passed, 0 failed, 4 skipped**, **4.05s**. Skips: three local Supabase RLS tests and one local financial-route integration test; no explicit isolated-stack opt-in. Skipped integration tests are not evidence of live PostgreSQL/RLS correctness.
+- Supabase offline source tests: exit 0, **26 passed, 0 failed, 0 skipped**, **0.16s**. No SQL or hosted permission changes were executed.
+- Python compile checks: exit 0, **23 files** compiled in memory; no bytecode written.
+- `git diff --check`: exit 0 before this append; the final post-append result is reported with delivery. Git emits informational LF-to-CRLF notices for the shared log and the pre-existing migration checklist.
+- Reviewed complete tracked implementation/test diffs and all new source/test files. A limited added-line/untracked-text scan found **0** private-key, literal JWT, Supabase secret-key or credential-URL pattern matches. This is a limited scan, not a universal secret-detection guarantee. Verified no diff in Supabase browser-client settings, package manifests/lockfile, backend dependencies or migrations.
+
+### Intermediate failures corrected during QA
+
+- Initial new-frontend run: 34 passed / 1 failed plus two unhandled errors. A storage-method-only mock could reuse the installed SDK's cached storage-capability result and therefore modeled a different state. The corrected test denies the browser storage property itself, a supported SDK fallback path, and passes with no unhandled errors.
+- Initial new-backend run: 24 passed / 2 failed because rotation tests assumed an immediate unknown-kid fetch. Installed PyJWT has a **30-second unknown-key fetch cooldown** after a successful fetch. Tests now advance its recorded fetch age without sleeping, preserving the actual library safety behavior. Cache expiry and refresh failure are separately tested. A just-rotated unknown key can remain rejected during this existing library cooldown; it fails closed.
+- Initial ESLint: three errors and one warning in new code/tests (render-time test capture/time lookup, a DOM type name and lifetime-marker dependency). These were corrected without rule suppression. Intermediate callback-event tests also needed async act to flush identity work; final runs have no such warning.
+- Earlier successful checkpoints: 41 existing auth/UI tests; then 36 focused new cases; then full frontend 104 passed before the last five route/blank-token cases. Final counts above supersede these checkpoints.
+
+### Exact T-012 file inventory
+
+Application code:
+
+- `backend/auth.py`
+- `frontend/src/App.tsx`
+- `frontend/src/auth/AuthProvider.tsx`
+- `frontend/src/auth/auth-context.ts`
+- `frontend/src/auth/useAuthNavigation.ts` (new)
+- `frontend/src/auth/useBackendIdentity.ts` (new)
+- `frontend/src/components/auth/AccountBoard.tsx`
+- `frontend/src/pages/AuthCallbackPage.tsx`
+- `frontend/src/pages/PasswordRecoveryPage.tsx`
+- `frontend/src/services/api.ts`
+- `frontend/src/services/identity.ts` (new)
+
+Permanent tests/test configuration:
+
+- `backend/tests/test_auth_jwks_cache.py` (new)
+- `backend/tests/test_local_supabase_safety.py` (new)
+- `backend/tests/test_supabase_rls_integration.py`
+- `frontend/src/__tests__/auth/AuthLifecycle.test.tsx` (new)
+- `frontend/src/__tests__/auth/AuthProvider.test.tsx`
+- `frontend/src/__tests__/auth/AuthRouteIntegration.test.tsx` (new)
+- `frontend/src/__tests__/auth/AuthStorage.test.tsx` (new)
+- `frontend/src/__tests__/auth/useAuthNavigation.test.tsx` (new)
+- `frontend/src/__tests__/components/AuthPanel.test.tsx`
+- `frontend/src/__tests__/pages/AuthCallbackPage.test.tsx`
+- `frontend/src/__tests__/pages/AuthCallbackRegression.test.tsx` (new)
+- `frontend/src/__tests__/pages/PasswordRecoveryPage.test.tsx`
+- `frontend/src/__tests__/services/api.test.ts`
+- `frontend/src/__tests__/services/identity.test.ts` (new)
+- `frontend/src/__tests__/services/SupabaseRefresh.test.ts` (new)
+- `frontend/src/test/auth-fixtures.ts` (new)
+- `frontend/src/test/setup.ts`
+- `frontend/vite.config.js`
+
+Shared progress log: `docs/progress/DEVELOPMENT_LOG.md`. Total: **30 repository files** for T-012; pre-existing T-010.3 files remain separate. The isolated backend runner is a review artifact outside the repository, not application code or a dependency.
+
+### Remaining release checks and boundaries
+
+- No actual desktop/mobile browser, Google provider, real credential login, browser-device storage policy or deployed revision was tested in T-012. The installed SDK runs in jsdom with synthetic identities/mocked HTTP. Local tests do **not** establish that the intermittent production mobile issue is resolved.
+- SDK memory fallback preserves the callback-to-root session within the same document; it cannot persist across a manual reload or browser-context change when storage is denied. No insecure custom persistence was added. Such environments may require another sign-in; missing/failed callbacks now have a terminal return action. Verify affected Safari/Chrome/private/in-app browser cases manually before release.
+- Manually verify Google success/cancel/reuse, email/password, logout/login, expired-token refresh, recovery, background/foreground, provider retention/navigation counts and transient backend verification retry on the intended deployed revision. Review actual callback/recovery allowlists and current provider configuration only if evidence requires it; settings were not changed here.
+- The separate financial `/api/secure/data` 502 remains unresolved. Financial storage, SQLite containment, PostgreSQL permissions and RLS behavior were not modified; no authenticated financial fallback was introduced.
+- No staging, commit, push, hosted settings/Render environment changes, production permission changes, database operations, production requests or deployment occurred in T-012. Manual production verification and explicit user approval are required before release.
+
+### P1 race-condition review in auth-p1 (2026-10-21)
+
+This subsection records the checks actually performed in `C:/Yash Personal/Trakoria-worktrees/auth-p1`; it supersedes the earlier T-012 file inventory and validation claims for this worktree. The earlier entry references regression files absent here. Those historical commands/results were not treated as current evidence.
+
+#### Inspection and confirmed findings
+
+- Confirmed branch `codex/t012-auth-p1`, HEAD/base `df0365d4d91a79978d89a62c2a01ac433e51678c`. Initial status: nothing staged, 10 modified tracked files and 3 untracked application files. Existing implementation and documentation edits were preserved.
+- Read AuthProvider/context, App lifecycle/routes, callback/recovery/account UI, navigation, backend identity hook/service/API, backend JWT identity verification, useTransactions, existing tests/configuration and this T-012 section before editing. Reported the initial findings and proposed test-first patch before changes.
+- None of the three reported P1 promise-completion races reproduced against the current implementation. No application/backend implementation patch was justified or made during this review.
+- Auth actions already capture a monotonically increasing revision. New actions and SDK session events invalidate older promise results, errors and recovery transitions. Matching event-before-promise completion can finish normal recovery without replacing the event-owned session. This prevents delayed sign-in/sign-up/password-update snapshots and delayed sign-out promises from undoing a newer session.
+- useTransactions already binds refresh results to both an owner lifetime (token plus identity) and request revision, invalidates in layout-effect cleanup, and rejects refreshes from old mutation callbacks. This suppresses stale success/error/loading writes after switch/logout, concurrent refresh reordering and A-to-B-to-A reuse. Backend identity already uses opaque token lifetimes, cancellation and request ownership.
+- Confirmed test defects: existing auth mocks omitted SDK initialize(), identity assertions omitted AbortSignal options, and the no-session callback test expected a success/redirect message. These prevented the suite from validating the current implementation. Corrected the tests, including act wrapping for deterministic identity transitions; no assertion/security check was weakened.
+
+#### Files changed by this review
+
+- New `frontend/src/__tests__/auth/AuthActionRaces.test.tsx`: 15 deterministic cases covering obsolete sign-in/sign-up/password-update/sign-out completions, logout, reverse explicit sign-in ordering, token refresh, matching SDK event ordering, stale errors and obsolete backend identity.
+- New `frontend/src/__tests__/hooks/useTransactionsRaces.test.tsx`: 8 deterministic cases covering account switch/logout, immediate clearing, A-to-B-to-A, stale failure, same-owner refresh ordering, old mutation refresh and unmount. All payloads are synthetic; deferred promises replace timing sleeps.
+- Updated existing `AuthProvider.test.tsx`, `AuthPanel.test.tsx`, `AuthCallbackPage.test.tsx`, `PasswordRecoveryPage.test.tsx` and `services/api.test.ts` for the confirmed mock/assertion defects above.
+- Updated only this T-012 section of the development log. No production source, dependency manifest/lockfile, migrations or other documentation sections changed during this review.
+
+#### Commands actually run and results
+
+Frontend cwd: `C:/Yash Personal/Trakoria-worktrees/auth-p1/frontend`. Installed dependencies were copied read-only from the recovery checkout into this worktree (robocopy exit 1 means successful copying), so caches/builds never target the recovery copy. No dependency install/upgrade occurred.
+
+```powershell
+.\node_modules\.bin\vitest.cmd run src/__tests__/auth/AuthActionRaces.test.tsx src/__tests__/hooks/useTransactionsRaces.test.tsx --reporter=dot --maxWorkers=1 --no-file-parallelism --pool=threads
+.\node_modules\.bin\vitest.cmd run src/__tests__/auth/AuthActionRaces.test.tsx src/__tests__/hooks/useTransactionsRaces.test.tsx --reporter=dot --maxWorkers=1 --no-file-parallelism --pool=forks
+.\node_modules\.bin\vitest.cmd run src/__tests__/auth/AuthActionRaces.test.tsx src/__tests__/hooks/useTransactionsRaces.test.tsx src/__tests__/auth/AuthProvider.test.tsx src/__tests__/components/AuthPanel.test.tsx src/__tests__/pages/AuthCallbackPage.test.tsx src/__tests__/pages/PasswordRecoveryPage.test.tsx src/__tests__/services/api.test.ts --reporter=dot --maxWorkers=1 --no-file-parallelism --pool=forks
+.\node_modules\.bin\vitest.cmd run --reporter=dot --maxWorkers=1 --no-file-parallelism --pool=forks
+.\node_modules\.bin\eslint.cmd src/__tests__/auth/AuthActionRaces.test.tsx src/__tests__/hooks/useTransactionsRaces.test.tsx
+.\node_modules\.bin\eslint.cmd .
+.\node_modules\.bin\tsc.cmd --noEmit --incremental false
+.\node_modules\.bin\vite.cmd build
+```
+
+- First focused threads run: exit 1, **0 tests executed**, two worker-start timeout errors, 120.06s. Retried with forks; no test timeout/sleep was added.
+- Focused race run with forks: exit 0, **23 passed / 0 failed / 0 skipped**, 2 files, 12.30s.
+- Initial full run with forks before compatibility corrections: exit 1, **78 passed / 12 failed / 0 skipped**, one unhandled rejection caused by the missing initialize mock, 47.35s. Root causes are listed above.
+- Focused final auth/API/recovery/race run: exit 0, **60 passed / 0 failed / 0 skipped**, 7 files, 17.32s.
+- Final full frontend run: exit 0, **90 passed / 0 failed / 0 skipped**, 13 files, 32.55s; no unhandled errors or act warnings.
+- Focused lint, full lint (including final test changes), and TypeScript checks (including final test changes): exit 0 each, no diagnostics. Full lint and TypeScript each ran twice, before and after compatibility corrections.
+- Local Vite build: exit 0, 79 modules, 1.66s. Only test/documentation changes followed; application source did not change. No deployment occurred.
+
+Backend cwd: `C:/Yash Personal/Trakoria-worktrees/auth-p1`. Runner is a review artifact outside the repository. It disables dotenv loading, removes database/Supabase configuration in-process, blocks network connections except Python's internal Windows socketpair, and permits SQLite only in memory or the worktree's synthetic pytest temp directory. Python used the existing interpreter/dependencies read-only with -B; pytest cache was disabled. No services were started.
+
+```powershell
+& 'C:/Yash Personal/Trakoria/backend/.venv/Scripts/python.exe' -B 'C:/Users/Vishal/.codex/visualizations/2026/10/21/01a15f75-5880-73b2-b891-c5ce45a81fe0/T012-race-backend-runner.py' backend/tests/test_auth_jwt.py
+& 'C:/Yash Personal/Trakoria/backend/.venv/Scripts/python.exe' -B 'C:/Users/Vishal/.codex/visualizations/2026/10/21/01a15f75-5880-73b2-b891-c5ce45a81fe0/T012-race-backend-runner.py' backend/tests
+```
+
+- Runner appends `-q -p no:cacheprovider --tb=short -rs --basetemp=C:/Yash Personal/Trakoria-worktrees/auth-p1/.trakoria/race-review-pytest` and disables plugin autoload.
+- Initial focused backend attempts: exit 1 each; first **7 passed / 5 setup errors / 0 skipped** (missing temp parent); second **7 passed / 5 failed / 0 skipped** (runner incorrectly blocked Windows internal socketpair, with 4 cleanup warnings). Corrected the harness/temp parent, without changing backend code.
+- Final focused backend auth: exit 0, **12 passed / 0 failed / 0 skipped**, 0.90s.
+- Full backend: exit 0, **69 passed / 0 failed / 4 skipped**, 2.04s. Skips: three Supabase RLS tests and one secure financial local integration test, since no isolated Supabase configuration was supplied. These are not evidence of live PostgreSQL/RLS correctness.
+
+#### QA handoff and boundaries
+
+- Ready for independent `auth-qa` review of the existing guards and this test patch. No changes were copied to auth-qa and no messages were sent there. Working changes remain uncommitted in auth-p1.
+- Remaining limits: mocked SDK action promises/events and synthetic API data establish provider/hook ordering; they do not prove real browser/provider timing, deployed behavior or live database isolation. Existing session restoration, ordinary sign-in/sign-up, recovery, logout and bearer API tests passed. Hosted Google flows and real token-refresh/browser lifecycle integration were not exercised here; the earlier log's absent installed-SDK tests are not claimed as run.
+- A later SDK auth event is accepted as authoritative. These promise-ordering regressions do not claim to identify or suppress a genuinely later external SDK event by attributing it to an earlier action; changing SDK event semantics without evidence would exceed this minimal patch.
+- Original recovery checkout, QA/grants/performance worktrees were not modified. No commits, staging, push, deployment, Docker/Supabase/PostgreSQL startup, hosted requests or real financial data were used. The runner and dependency copy only read installed tooling from the recovery checkout.
+- Final Git verification: `git diff --check` exit 0, no whitespace errors (informational log LF/CRLF notice only). Final status: 15 modified tracked files, 5 untracked files, nothing staged; this review changed 5 existing test files, added 2 test files and appended this T-012 subsection. The other application changes predated the review. Branch and HEAD remain unchanged.
