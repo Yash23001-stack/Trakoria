@@ -85,3 +85,14 @@ def test_rejects_datetime_and_unrepresentable_windows():
         DateWindow(date(2026, 1, 1), date(2026, 1, 1))
     with pytest.raises(ValueError):
         belongs_to_month(datetime(2026, 1, 1), "2026-01")
+
+
+# BUG-013: dates must use ASCII digits too.
+@pytest.mark.parametrize("value", ["\u0968\u0966\u0968\u096c-\u0967\u0968-\u0966\u0967", "\uff12\uff10\uff12\uff16-12-01",
+                                   "2026\u221212\u221201", "2026-12-01\u200b"],
+                         ids=["devanagari", "fullwidth", "unicode-minus", "zero-width"])
+def test_non_ascii_dates_are_rejected(value):
+    with pytest.raises(ValueError):
+        parse_local_date(value)
+    with pytest.raises(ValueError):
+        parse_context("2026-12", value)

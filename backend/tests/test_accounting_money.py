@@ -143,3 +143,35 @@ def test_huge_input_is_rejected_quickly():
         with pytest.raises(MoneyValidationError):
             parse_human("9" * 1_000_000)
     assert time.perf_counter() - started < 0.5
+
+
+# BUG-013: only ASCII digits are money. Python's [0-9] is ASCII-only, but str.isdigit()
+# and Decimal() accept other scripts, so pin the behaviour with explicit cases.
+UNICODE_LOOKALIKES = {
+    "devanagari-digits": "\u0967\u0968.\u0969\u096a",
+    "bengali-digits": "\u09e7\u09e8.\u09e9\u09ea",
+    "arabic-indic-digits": "\u0661\u0662.\u0663\u0664",
+    "fullwidth-digits": "\uff11\uff12.\uff13\uff14",
+    "superscript-digits": "\u00b9\u00b2.00",
+    "mixed-script": "1\u0968.00",
+    "nbsp-thousands": "12\u00a0000.00",
+    "narrow-nbsp-thousands": "12\u202f000.00",
+    "unicode-minus": "\u221212.00",
+    "zero-width-space": "12\u200b.00",
+    "fullwidth-comma": "1\uff0c000.00",
+    "fullwidth-rupee-like": "\uffe612.00",
+}
+
+
+@pytest.mark.parametrize("text", list(UNICODE_LOOKALIKES.values()), ids=list(UNICODE_LOOKALIKES))
+def test_non_ascii_digits_and_separators_are_rejected(text):
+    with pytest.raises(MoneyValidationError):
+        parse_human(text)
+    with pytest.raises(MoneyValidationError):
+        parse_canonical(text)
+
+
+def test_unicode_whitespace_after_rupee_is_treated_as_whitespace():
+    # Documented behaviour: str.strip()/lstrip() treat NBSP as whitespace, so this
+    # harmless form is accepted; the digits themselves must still be ASCII.
+    assert parse_human("\u20b9\u00a012.00") == Decimal("12.00")

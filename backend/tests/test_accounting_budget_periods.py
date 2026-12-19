@@ -164,3 +164,39 @@ def test_padded_blank_or_oversized_identifiers_are_rejected(bad):
 def test_normal_identifiers_are_accepted(good):
     assert bp.BudgetRule("b1", good, Decimal("10.00"), "monthly", date(2026, 1, 1), None).category_id == good
     assert bp.Entry(good, date(2026, 12, 1), Decimal("1.00"), "expense").category_id == good
+
+
+# BUG-014: a month with income but no expenses.
+def test_income_only_month_counts_no_spending():
+    ctx = parse_context("2026-12", "2026-12-19")
+    rules = [BudgetRule("b-food", "food", Decimal("1000.00"), "monthly", date(2026, 1, 1), None),
+             BudgetRule("b-trip", "travel", Decimal("500.00"), "weekly", date(2026, 1, 1), None)]
+    entries = [Entry("salary", date(2026, 12, 1), Decimal("50000.00"), "income"),
+               Entry("food", date(2026, 12, 5), Decimal("200.00"), "income")]  # a refund booked as income
+    items, summary = evaluate(ctx, rules, entries)
+    assert summary.income == Decimal("50200.00")
+    assert summary.expenses == Decimal("0")
+    assert summary.monthly_budget_spent == Decimal("0")
+    assert summary.spent_outside_budgets == Decimal("0")
+    assert summary.left_to_spend == Decimal("1000.00")
+    assert [item.spent for item in items] == [Decimal("0"), Decimal("0")]
+    assert [item.remaining for item in items] == [Decimal("1000.00"), Decimal("500.00")]
+
+
+# BUG-015: inputs and results are immutable and inputs are never modified.
+def test_rules_entries_and_results_are_immutable_and_inputs_untouched():
+    import copy
+    import dataclasses
+    ctx = parse_context("2026-12", "2026-12-19")
+    rules = [BudgetRule("b-food", "food", Decimal("1000.00"), "monthly", date(2026, 1, 1), None)]
+    entries = [Entry("food", date(2026, 12, 3), Decimal("120.50"), "expense")]
+    before = copy.deepcopy((rules, entries))
+    items, summary = evaluate(ctx, rules, entries)
+    evaluate(ctx, rules, entries)
+    assert (rules, entries) == before
+    for frozen, field, value in ((rules[0], "amount", Decimal("1")), (entries[0], "amount", Decimal("1")),
+                                 (items[0], "spent", Decimal("1")), (summary, "expenses", Decimal("1"))):
+        with pytest.raises(dataclasses.FrozenInstanceError):
+            setattr(frozen, field, value)
+    assert isinstance(items, tuple)
+    assert isinstance(summary.overlapping_budget_ids, tuple)

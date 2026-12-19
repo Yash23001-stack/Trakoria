@@ -84,3 +84,14 @@ describe('parseMoneyInput size bounds (BUG-011)', () => {
     expect(parseMoneyInput(' '.repeat(20) + '1.00' + ' '.repeat(20))).toBe('1.00');
   });
 });
+
+describe('parseMoneyInput rejects non-ASCII digits and separators (BUG-013)', () => {
+  it.each([
+    ['devanagari', '\u0967\u0968.\u0969\u096a'], ['fullwidth', '\uff11\uff12.\uff13\uff14'],
+    ['arabic-indic', '\u0661\u0662.\u0663\u0664'], ['nbsp thousands', '12\u00a0000.00'],
+    ['unicode minus', '\u221212.00'], ['zero-width', '12\u200b.00'], ['fullwidth comma', '1\uff0c000.00'],
+  ])('%s', (_label, text) => {
+    expect(parseMoneyInput(text)).toBeNull();
+    expect(toPaise(text)).toBeNaN();
+  });
+});

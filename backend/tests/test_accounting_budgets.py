@@ -201,3 +201,32 @@ def test_calculation_ignores_caller_exponent_limits_traps_and_rounding(caller):
     assert result.total_monthly_spent == Decimal("1000000000.00")
     assert result.left_in_budgets == Decimal("-0.01")
     assert result.total_monthly_spent.is_finite()
+
+
+# BUG-014: income-only month in the original calculator.
+def test_income_only_month_has_zero_spending():
+    result = calculate([txn("pay", "salary", "50000.00", type="income"), txn("refund", "cat-a", "20.00", type="income")],
+                       [budget(amount="100.00")])
+    assert result.status == "resolved"
+    assert result.budgeted_category_spending == Decimal("0")
+    assert result.outside_monthly_budgets == Decimal("0")
+    assert result.left_in_budgets == Decimal("100.00")
+    assert result.balances[0].spent == Decimal("0")
+
+
+# BUG-015: inputs untouched, results frozen.
+def test_calculate_monthly_does_not_modify_inputs_and_returns_frozen_results():
+    import copy
+    import dataclasses
+    rows = [txn("t1", "cat-a", "40.00")]
+    budgets = [budget()]
+    before = copy.deepcopy((rows, budgets))
+    result = calculate(rows, budgets)
+    assert (rows, budgets) == before
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        result.left_in_budgets = Decimal("1")
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        result.balances[0].spent = Decimal("1")
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        rows[0].amount = Decimal("1")
+    assert isinstance(result.balances, tuple) and isinstance(result.issues, tuple)
