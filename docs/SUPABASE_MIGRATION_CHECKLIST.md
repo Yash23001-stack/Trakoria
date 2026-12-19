@@ -187,6 +187,14 @@ their acceptance criteria are supplied; this package does not close those bugs.
 
 ## Offline tests and limits
 
+The October 30 explicit-grants audit is recorded in
+[SUPABASE_DATA_API_GRANTS_AUDIT.md](SUPABASE_DATA_API_GRANTS_AUDIT.md).
+Local config now disables automatic Data API grants. Future table migrations
+must include minimum grants, RLS and owner policies alongside creation; 001 is
+the historical exception covered by 002. Run the entire `supabase/tests`
+directory for offline grant contracts. The catalog-only pgTAP file there is for
+a disposable local reset and is not part of the offline Python checks.
+
 ```powershell
 $env:PYTEST_DISABLE_PLUGIN_AUTOLOAD = '1'
 .\backend\.venv\Scripts\python.exe -B -m pytest supabase/tests/test_migration_package.py -q -p no:cacheprovider --confcutdir=supabase/tests

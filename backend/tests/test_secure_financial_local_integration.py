@@ -12,6 +12,7 @@ from .test_supabase_rls_integration import (
     _http_json,
     _postgrest_headers,
     _rest_url,
+    local_network_guard,
     supabase_settings,
 )
 
@@ -48,13 +49,11 @@ def _budgets(response) -> list[dict]:
 
 
 @pytest.fixture()
-def secure_route_users(supabase_settings: SupabaseLocalSettings):
+def secure_route_users(supabase_settings: SupabaseLocalSettings, local_network_guard):
     users: list[SupabaseUser] = []
     try:
-        users = [
-            _create_user(supabase_settings, "secure-route-a"),
-            _create_user(supabase_settings, "secure-route-b"),
-        ]
+        for label in ("secure-route-a", "secure-route-b"):
+            _create_user(supabase_settings, label, users)
         yield users[0], users[1]
     finally:
         _cleanup(supabase_settings, users)
