@@ -33,6 +33,7 @@ const session = {
 function createClientMock() {
   return {
     auth: {
+      initialize: vi.fn().mockResolvedValue({ error: null }),
       getSession: vi.fn().mockResolvedValue({ data: { session: null }, error: null }),
       onAuthStateChange: vi.fn().mockReturnValue({ data: { subscription: { unsubscribe: vi.fn() } } }),
       signUp: vi.fn().mockResolvedValue({ data: { session }, error: null }),

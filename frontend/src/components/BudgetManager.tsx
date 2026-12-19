@@ -1,6 +1,7 @@
 import { FormEvent, useMemo, useState } from 'react';
 import type { Budget, BudgetInput, BudgetPeriod, Transaction } from '../types/transaction';
 import { todayISO } from '../utils/date';
+import { formatPaise, parseMoneyInput, ratio, toPaise } from '../utils/money';
 import FilterDropdown, { type SelectOption } from './ui/FilterDropdown';
 
 interface BudgetManagerProps {
@@ -21,8 +22,8 @@ const PERIOD_SELECT_OPTIONS: SelectOption<BudgetPeriod>[] = [
   { value: 'custom', label: 'Custom' },
 ];
 
-function formatMoney(currency: string, amount: number): string {
-  return `${currency}${amount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+function formatMoney(currency: string, paise: number): string {
+  return formatPaise(paise, currency, { decimals: 'auto' });
 }
 
 function dateOnly(value: string | null | undefined): string {
@@ -32,12 +33,12 @@ function dateOnly(value: string | null | undefined): string {
 }
 
 function budgetInput(category: string, amount: string, period: BudgetPeriod, startDate: string, endDate: string): BudgetInput | string {
-  const parsedAmount = Number.parseFloat(amount);
+  const parsedAmount = parseMoneyInput(amount);
   const normalizedStart = dateOnly(startDate);
   const normalizedEnd = dateOnly(endDate);
 
   if (!category) return 'Choose a category.';
-  if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) return 'Enter a budget amount greater than zero.';
+  if (!parsedAmount) return 'Enter a budget amount greater than zero, with at most two decimals (up to ₹99,99,99,999.99).';
   if (!normalizedStart) return 'Choose a start date.';
   if (period === 'custom' && !normalizedEnd) return 'Choose an end date for a custom budget.';
   if (normalizedEnd && normalizedEnd < normalizedStart) return 'End date must be after the start date.';
@@ -68,10 +69,11 @@ export default function BudgetManager({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
+  // Fallback only for legacy payloads without server-computed spend.
   const spentByCategory = useMemo(() => txns.reduce<Record<string, number>>((totals, txn) => {
     if (String(txn.type).toLowerCase() !== 'expense') return totals;
     const key = txn.category.toLowerCase();
-    totals[key] = (totals[key] || 0) + Number(txn.amount || 0);
+    totals[key] = (totals[key] || 0) + toPaise(txn.amount);
     return totals;
   }, {}), [txns]);
 
@@ -171,12 +173,14 @@ export default function BudgetManager({
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {budgets.map((budget) => {
-            const spent = budget.spent ?? spentByCategory[budget.category] ?? 0;
-            const remaining = budget.remaining ?? budget.amount - spent;
-            const used = budget.amount > 0 ? Math.min(100, Math.max(0, (spent / budget.amount) * 100)) : 0;
+            const amountPaise = toPaise(budget.amount);
+            const spent = budget.spent !== undefined && budget.spent !== null ? toPaise(budget.spent) : spentByCategory[budget.category] ?? 0;
+            const remaining = budget.remaining !== undefined && budget.remaining !== null ? toPaise(budget.remaining) : amountPaise - spent;
+            const used = Math.max(0, ratio(spent, amountPaise) * 100); // uncapped
+            const inactive = budget.active === false;
 
             return (
-              <article key={budget.id} className="border border-zinc-800 p-3">
+              <article key={budget.id} className={`border border-zinc-800 p-3 ${inactive ? 'opacity-60' : ''}`}>
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <h3 className="text-xs uppercase tracking-widest text-white">{budget.category}</h3>
@@ -184,19 +188,26 @@ export default function BudgetManager({
                       {budget.period} · starts {dateOnly(budget.start_date)}
                       {budget.end_date ? ` · ends ${dateOnly(budget.end_date)}` : ''}
                     </p>
+                    <p className="text-[10px] uppercase tracking-widest text-zinc-500 mt-1">
+                      {inactive
+                        ? 'Not active in this month'
+                        : budget.period_start && budget.period_end
+                          ? `Counting ${dateOnly(budget.period_start)} to ${dateOnly(budget.period_end)}`
+                          : ''}
+                    </p>
                   </div>
                   <div className="text-right">
-                    <div className="text-xs text-white">{formatMoney(currency, budget.amount)}</div>
+                    <div className="text-xs text-white">{formatMoney(currency, amountPaise)}</div>
                     <div className={`text-[10px] uppercase tracking-widest mt-1 ${remaining < 0 ? 'text-red-400' : 'text-emerald-400'}`}>
-                      {formatMoney(currency, remaining)} left
+                      {remaining < 0 ? `${formatMoney(currency, -remaining)} over` : `${formatMoney(currency, remaining)} left`}
                     </div>
                   </div>
                 </div>
                 <div className="h-2 bg-zinc-900 mt-3 overflow-hidden" aria-label={`${budget.category} budget usage`}>
-                  <div className="h-full bg-white" style={{ width: `${used}%` }} />
+                  <div className={`h-full ${used > 100 ? 'bg-red-500' : 'bg-white'}`} style={{ width: `${Math.min(100, used)}%` }} />
                 </div>
                 <div className="flex items-center justify-between gap-2 mt-3 text-[10px] uppercase tracking-widest text-zinc-500">
-                  <span>Spent {formatMoney(currency, spent)}</span>
+                  <span className={used > 100 ? 'text-red-400' : undefined}>Spent {formatMoney(currency, spent)} · {Math.round(used)}%</span>
                   <div className="flex gap-2">
                     <button type="button" onClick={() => startEditing(budget)} className="text-zinc-300 hover:text-white">Edit</button>
                     <button type="button" onClick={() => void onDeleteBudget(budget.id)} className="text-red-400 hover:text-red-300">Delete</button>

@@ -34,6 +34,7 @@ function renderRecovery(initialSession: Session | null, options: { recoveryUrl?:
   window.history.replaceState(null, '', options.recoveryUrl ? '/auth/recovery#type=recovery' : '/auth/recovery');
   const client = {
     auth: {
+      initialize: vi.fn().mockResolvedValue({ error: null }),
       getSession: vi.fn().mockResolvedValue({ data: { session: initialSession }, error: null }),
       onAuthStateChange: vi.fn().mockReturnValue({ data: { subscription: { unsubscribe: vi.fn() } } }),
       signUp: vi.fn(),
@@ -76,6 +77,13 @@ describe('PasswordRecoveryPage', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/missing, expired, or already used/i);
     expect(screen.queryByLabelText(/^new password/i)).not.toBeInTheDocument();
+  });
+
+  it('keeps Supabase recovery available during a separate backend identity outage', async () => {
+    vi.mocked(fetchAuthenticatedIdentity).mockRejectedValue(new Error('Synthetic backend unavailable'));
+    renderRecovery(session, { recoveryUrl: true });
+    expect(await screen.findByLabelText(/^new password/i)).toBeInTheDocument();
+    expect(screen.queryByText(/request a new recovery link/i)).not.toBeInTheDocument();
   });
 
   it('updates the password after a valid recovery session is restored', async () => {

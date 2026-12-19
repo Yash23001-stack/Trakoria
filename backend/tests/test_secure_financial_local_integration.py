@@ -12,6 +12,7 @@ from .test_supabase_rls_integration import (
     _http_json,
     _postgrest_headers,
     _rest_url,
+    local_network_guard,
     supabase_settings,
 )
 
@@ -48,13 +49,11 @@ def _budgets(response) -> list[dict]:
 
 
 @pytest.fixture()
-def secure_route_users(supabase_settings: SupabaseLocalSettings):
+def secure_route_users(supabase_settings: SupabaseLocalSettings, local_network_guard):
     users: list[SupabaseUser] = []
     try:
-        users = [
-            _create_user(supabase_settings, "secure-route-a"),
-            _create_user(supabase_settings, "secure-route-b"),
-        ]
+        for label in ("secure-route-a", "secure-route-b"):
+            _create_user(supabase_settings, label, users)
         yield users[0], users[1]
     finally:
         _cleanup(supabase_settings, users)
@@ -131,8 +130,8 @@ def test_secure_financial_routes_deny_direct_cross_user_access(
 
     user_a_budgets = _budgets(client.get("/api/secure/budgets", headers=_auth(user_a)))
     user_b_budgets = _budgets(client.get("/api/secure/budgets", headers=_auth(user_b)))
-    assert {budget["amount"] for budget in user_a_budgets} == {1000.0}
-    assert {budget["amount"] for budget in user_b_budgets} == {2000.0}
+    assert {budget["amount"] for budget in user_a_budgets} == {"1000.00"}
+    assert {budget["amount"] for budget in user_b_budgets} == {"2000.00"}
 
     user_a_transaction = next(row for row in user_a_rows if row["note"] == "DIRECT_USER_A_ONLY")
 
@@ -167,7 +166,7 @@ def test_secure_financial_routes_deny_direct_cross_user_access(
     assert "DIRECT_USER_A_ONLY" in user_a_after_notes
     assert "DIRECT_STOLEN_BY_B" not in user_a_after_notes
     user_a_budgets_after = _budgets(client.get("/api/secure/budgets", headers=_auth(user_a)))
-    assert {budget["amount"] for budget in user_a_budgets_after} == {1000.0}
+    assert {budget["amount"] for budget in user_a_budgets_after} == {"1000.00"}
 
     assert client.get("/api/secure/data").status_code == 401
     assert client.get(

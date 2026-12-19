@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Session } from '@supabase/supabase-js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -45,6 +45,7 @@ function createClientMock(initialSession: Session | null = null) {
   const unsubscribe = vi.fn();
   const client = {
     auth: {
+      initialize: vi.fn().mockResolvedValue({ error: null }),
       getSession: vi.fn().mockResolvedValue({ data: { session: initialSession }, error: null }),
       onAuthStateChange: vi.fn().mockReturnValue({ data: { subscription: { unsubscribe } } }),
       signUp: vi.fn().mockResolvedValue({ data: { session }, error: null }),
@@ -63,6 +64,7 @@ function createSessionErrorClient() {
   const unsubscribe = vi.fn();
   const client = {
     auth: {
+      initialize: vi.fn().mockResolvedValue({ error: null }),
       getSession: vi.fn().mockResolvedValue({ data: { session: null }, error: new Error('Session expired') }),
       onAuthStateChange: vi.fn().mockReturnValue({ data: { subscription: { unsubscribe } } }),
       signUp: vi.fn(),
@@ -143,7 +145,7 @@ describe('AuthProvider', () => {
     expect(await screen.findByText('test@example.com')).toBeInTheDocument();
     expect(client.auth.getSession).toHaveBeenCalledTimes(1);
     expect(client.auth.onAuthStateChange).toHaveBeenCalledTimes(1);
-    await waitFor(() => expect(fetchAuthenticatedIdentity).toHaveBeenCalledWith('redacted-access-token'));
+    await waitFor(() => expect(fetchAuthenticatedIdentity).toHaveBeenCalledWith('redacted-access-token', expect.objectContaining({ signal: expect.any(AbortSignal) })));
   });
 
   it('treats a null restored session as signed out', async () => {
@@ -230,6 +232,7 @@ describe('AuthProvider', () => {
     const unsubscribe = vi.fn();
     const client = {
       auth: {
+        initialize: vi.fn().mockResolvedValue({ error: null }),
         getSession: vi.fn().mockResolvedValue({ data: { session }, error: null }),
         onAuthStateChange: vi.fn().mockImplementation((callback) => {
           authStateCallback = callback;
@@ -265,19 +268,19 @@ describe('AuthProvider', () => {
       </AuthProvider>,
     );
 
-    await waitFor(() => expect(fetchAuthenticatedIdentity).toHaveBeenCalledWith('redacted-access-token'));
+    await waitFor(() => expect(fetchAuthenticatedIdentity).toHaveBeenCalledWith('redacted-access-token', expect.objectContaining({ signal: expect.any(AbortSignal) })));
     expect(authStateCallback).not.toBeNull();
     const emitAuthStateChange = authStateCallback as unknown as (
       event: string,
       nextSession: Session | null
     ) => void;
-    emitAuthStateChange('SIGNED_IN', secondSession);
-    await waitFor(() => expect(fetchAuthenticatedIdentity).toHaveBeenCalledWith('redacted-second-access-token'));
+    act(() => emitAuthStateChange('SIGNED_IN', secondSession));
+    await waitFor(() => expect(fetchAuthenticatedIdentity).toHaveBeenCalledWith('redacted-second-access-token', expect.objectContaining({ signal: expect.any(AbortSignal) })));
 
-    resolveSecond({ user_id: '096e5c3c-30b1-4e5c-84ec-f2c3fb700d5e', email: 'second@example.com' });
+    await act(async () => resolveSecond({ user_id: '096e5c3c-30b1-4e5c-84ec-f2c3fb700d5e', email: 'second@example.com' }));
     expect(await screen.findByText('second@example.com')).toBeInTheDocument();
 
-    resolveFirst({ user_id: '8d9bbdf8-1b5d-4c77-92a6-e8ab0a0fbdfa', email: 'test@example.com' });
+    await act(async () => resolveFirst({ user_id: '8d9bbdf8-1b5d-4c77-92a6-e8ab0a0fbdfa', email: 'test@example.com' }));
     await waitFor(() => expect(screen.getByText('second@example.com')).toBeInTheDocument());
     expect(screen.queryByText('test@example.com')).not.toBeInTheDocument();
   });
@@ -311,7 +314,7 @@ describe('AuthProvider', () => {
 
     await user.click(await screen.findByRole('button', { name: /verify backend identity/i }));
 
-    expect(fetchAuthenticatedIdentity).toHaveBeenCalledWith('redacted-access-token');
+    expect(fetchAuthenticatedIdentity).toHaveBeenCalledWith('redacted-access-token', expect.objectContaining({ signal: expect.any(AbortSignal) }));
   });
 
   it('uses Supabase recovery and update-password flows without logging plaintext passwords', async () => {

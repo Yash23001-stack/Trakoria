@@ -1,5 +1,6 @@
 import { FormEvent, useState } from 'react';
 import type { BackendIdentity } from '../../services/api';
+import type { IdentityStatus } from '../../services/identity';
 import { passwordFeedback, passwordMismatch } from '../../utils/password';
 
 interface AccountBoardProps {
@@ -7,6 +8,9 @@ interface AccountBoardProps {
   identity: BackendIdentity | null;
   identityError: string | null;
   identityLoading: boolean;
+  identityStatus?: IdentityStatus;
+  identityWaking?: boolean;
+  onRetryVerification?: () => void;
   onLogout: () => void;
   onChangePassword: (password: string) => Promise<void>;
 }
@@ -16,6 +20,9 @@ export default function AccountBoard({
   identity,
   identityError,
   identityLoading,
+  identityStatus,
+  identityWaking = false,
+  onRetryVerification,
   onLogout,
   onChangePassword,
 }: AccountBoardProps) {
@@ -66,10 +73,25 @@ export default function AccountBoard({
         <div className="min-w-0">
           <div className="text-[10px] uppercase tracking-widest text-zinc-500">Signed In</div>
           <div className="text-xs text-white break-all mt-1">{email || 'Unknown account'}</div>
-          {identityLoading && <div className="text-[10px] uppercase tracking-widest mt-2 text-zinc-400">Checking account access...</div>}
+          {identityLoading && !identityWaking && <div className="text-[10px] uppercase tracking-widest mt-2 text-zinc-400">Checking account access...</div>}
+          {identityLoading && identityWaking && (
+            <div role="status" aria-live="polite" className="mt-2 text-[10px] uppercase leading-5 tracking-widest text-amber-300">
+              Waking up the server...
+              <span className="block normal-case tracking-normal text-zinc-400">
+                The free plan sleeps when nobody has used it for a while. This can take up to a minute; your sign-in is safe and we will keep trying.
+              </span>
+            </div>
+          )}
           {identityError && (
             <div role="alert" className="text-[10px] uppercase tracking-widest text-red-500 mt-2">
-              Account access could not be verified. Please sign out and sign in again.
+              {identityStatus === 'invalid-session'
+                ? 'Your session could not be verified. Please sign out and sign in again.'
+                : 'Account access could not be verified. Verification is temporarily unavailable; your sign-in is preserved.'}
+              {identityStatus !== 'invalid-session' && onRetryVerification && (
+                <button type="button" onClick={onRetryVerification} className="block mt-2 underline">
+                  Retry Account Verification
+                </button>
+              )}
             </div>
           )}
           {!identity && !identityLoading && !identityError && (

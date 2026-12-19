@@ -1,0 +1,57 @@
+{
+  "date": "2026-10-22",
+  "timezone": "Asia/Calcutta",
+  "provenance": "Independent checks in reporting chat; tools outputs only, no database access.",
+  "reruns": [
+    {
+      "status": "fulfilled",
+      "value": {
+        "chunk_id": "3f7356",
+        "wall_time_seconds": 0.3248364,
+        "exit_code": 0,
+        "original_token_count": 783,
+        "output": "test_accepts_literal_ipv4_and_ipv6_loopback (test_local_supabase_safety.LocalSafetyContracts.test_accepts_literal_ipv4_and_ipv6_loopback) ... ok\r\ntest_category_contract_requires_write_denial (test_local_supabase_safety.LocalSafetyContracts.test_category_contract_requires_write_denial) ... ok\r\ntest_dedicated_settings_are_required_and_generic_keys_are_not_selected (test_local_supabase_safety.LocalSafetyContracts.test_dedicated_settings_are_required_and_generic_keys_are_not_selected) ... ok\r\ntest_guard_is_dependency_of_both_mutating_user_fixtures (test_local_supabase_safety.LocalSafetyContracts.test_guard_is_dependency_of_both_mutating_user_fixtures) ... ok\r\ntest_hosted_generic_target_cannot_hide_behind_valid_local_settings (test_local_supabase_safety.LocalSafetyContracts.test_hosted_generic_target_cannot_hide_behind_valid_local_settings) ... ok\r\ntest_hosted_target_fails_even_without_opt_in_or_keys (test_local_supabase_safety.LocalSafetyContracts.test_hosted_target_fails_even_without_opt_in_or_keys) ... ok\r\ntest_no_opt_in_disables_tests_without_selecting_credentials (test_local_supabase_safety.LocalSafetyContracts.test_no_opt_in_disables_tests_without_selecting_credentials) ... ok\r\ntest_redirect_handler_never_follows_even_another_local_url (test_local_supabase_safety.LocalSafetyContracts.test_redirect_handler_never_follows_even_another_local_url) ... ok\r\ntest_rejects_base_paths_and_queries (test_local_supabase_safety.LocalSafetyContracts.test_rejects_base_paths_and_queries) ... ok\r\ntest_rejects_hosted_nonloopback_and_ambiguous_urls (test_local_supabase_safety.LocalSafetyContracts.test_rejects_hosted_nonloopback_and_ambiguous_urls) ... ok\r\ntest_rejects_scheme_host_and_port_changes (test_local_supabase_safety.LocalSafetyContracts.test_rejects_scheme_host_and_port_changes) ... ok\r\ntest_requests_disables_environment_proxies_and_redirects (test_local_supabase_safety.LocalSafetyContracts.test_requests_disables_environment_proxies_and_redirects) ... ok\r\ntest_requests_rejects_hosted_url_before_original_transport (test_local_supabase_safety.LocalSafetyContracts.test_requests_rejects_hosted_url_before_original_transport) ... ok\r\ntest_seeded_category_lookup_is_read_only_and_checks_owner (test_local_supabase_safety.LocalSafetyContracts.test_seeded_category_lookup_is_read_only_and_checks_owner) ... ok\r\ntest_settings_constructor_and_errors_do_not_expose_credentials (test_local_supabase_safety.LocalSafetyContracts.test_settings_constructor_and_errors_do_not_expose_credentials) ... ok\r\ntest_signup_account_is_registered_before_signin_failure (test_local_supabase_safety.LocalSafetyContracts.test_signup_account_is_registered_before_signin_failure) ... ok\r\ntest_urllib_rejects_hosted_url_before_constructing_transport (test_local_supabase_safety.LocalSafetyContracts.test_urllib_rejects_hosted_url_before_constructing_transport) ... ok\r\ntest_urllib_transport_disables_proxies_and_redirects (test_local_supabase_safety.LocalSafetyContracts.test_urllib_transport_disables_proxies_and_redirects) ... ok\r\n\r\n----------------------------------------------------------------------\r\nRan 18 tests in 0.026s\r\n\r\nOK\r\n"
+      }
+    },
+    {
+      "status": "fulfilled",
+      "value": {
+        "chunk_id": "9b51ac",
+        "wall_time_seconds": 0.1057591,
+        "exit_code": 0,
+        "original_token_count": 557,
+        "output": "test_effective_table_column_and_service_baseline_assertions_remain (test_foundation_security_contracts.FoundationSecurityContracts.test_effective_table_column_and_service_baseline_assertions_remain) ... ok\r\ntest_exact_final_table_and_policy_source_contract (test_foundation_security_contracts.FoundationSecurityContracts.test_exact_final_table_and_policy_source_contract) ... ok\r\ntest_internal_seeder_is_protected_by_acl_and_trusted_owner_source (test_foundation_security_contracts.FoundationSecurityContracts.test_internal_seeder_is_protected_by_acl_and_trusted_owner_source) ... ok\r\ntest_rejects_api_execute_regrant (test_foundation_security_contracts.FoundationSecurityContracts.test_rejects_api_execute_regrant) ... ok\r\ntest_rejects_category_write_grants_and_anonymous_grants (test_foundation_security_contracts.FoundationSecurityContracts.test_rejects_category_write_grants_and_anonymous_grants) ... ok\r\ntest_rejects_missing_effective_execute_assertion (test_foundation_security_contracts.FoundationSecurityContracts.test_rejects_missing_effective_execute_assertion) ... ok\r\ntest_rejects_narrowing_grants_even_if_matching_policy_is_removed (test_foundation_security_contracts.FoundationSecurityContracts.test_rejects_narrowing_grants_even_if_matching_policy_is_removed) ... ok\r\ntest_rejects_removed_owner_precondition (test_foundation_security_contracts.FoundationSecurityContracts.test_rejects_removed_owner_precondition) ... ok\r\ntest_rejects_removed_seeder_revocation (test_foundation_security_contracts.FoundationSecurityContracts.test_rejects_removed_seeder_revocation) ... ok\r\ntest_rejects_untrusted_seeder_search_path (test_foundation_security_contracts.FoundationSecurityContracts.test_rejects_untrusted_seeder_search_path) ... ok\r\ntest_seeder_has_no_inline_caller_uid_check_in_either_migration (test_foundation_security_contracts.FoundationSecurityContracts.test_seeder_has_no_inline_caller_uid_check_in_either_migration) ... ok\r\ntest_three_guards_remain_invokers_with_trusted_paths (test_foundation_security_contracts.FoundationSecurityContracts.test_three_guards_remain_invokers_with_trusted_paths) ... ok\r\n\r\n----------------------------------------------------------------------\r\nRan 12 tests in 0.027s\r\n\r\nOK\r\n"
+      }
+    },
+    {
+      "status": "fulfilled",
+      "value": {
+        "chunk_id": "341527",
+        "wall_time_seconds": 0.2203437,
+        "exit_code": 0,
+        "original_token_count": 407,
+        "output": "test_accepts_owner_policies_for_each_granted_command (test_grants_policy_contracts.GrantPolicyContracts.test_accepts_owner_policies_for_each_granted_command) ... ok\r\ntest_complete_migration_chain_per_table (test_grants_policy_contracts.GrantPolicyContracts.test_complete_migration_chain_per_table) ... ok\r\ntest_each_creation_file_bundles_its_contract (test_grants_policy_contracts.GrantPolicyContracts.test_each_creation_file_bundles_its_contract) ... ok\r\ntest_rejects_broadened_owner_expression (test_grants_policy_contracts.GrantPolicyContracts.test_rejects_broadened_owner_expression) ... ok\r\ntest_rejects_disabled_rls (test_grants_policy_contracts.GrantPolicyContracts.test_rejects_disabled_rls) ... ok\r\ntest_rejects_disabling_rls_after_enablement (test_grants_policy_contracts.GrantPolicyContracts.test_rejects_disabling_rls_after_enablement) ... ok\r\ntest_rejects_grant_for_another_table (test_grants_policy_contracts.GrantPolicyContracts.test_rejects_grant_for_another_table) ... ok\r\ntest_rejects_missing_update_with_check (test_grants_policy_contracts.GrantPolicyContracts.test_rejects_missing_update_with_check) ... ok\r\ntest_rejects_owner_check_on_another_table (test_grants_policy_contracts.GrantPolicyContracts.test_rejects_owner_check_on_another_table) ... ok\r\ntest_rejects_public_policy_role (test_grants_policy_contracts.GrantPolicyContracts.test_rejects_public_policy_role) ... ok\r\ntest_rejects_wrong_policy_command (test_grants_policy_contracts.GrantPolicyContracts.test_rejects_wrong_policy_command) ... ok\r\n\r\n----------------------------------------------------------------------\r\nRan 11 tests in 0.010s\r\n\r\nOK\r\n"
+      }
+    },
+    {
+      "status": "fulfilled",
+      "value": {
+        "chunk_id": "9975a4",
+        "wall_time_seconds": 0.6722315,
+        "exit_code": 1,
+        "original_token_count": 398,
+        "output": "{\"source\": {\"path\": \"C:\\\\Yash Personal\\\\Trakoria-worktrees\\\\secure-data-latency\", \"revision\": \"df0365d4d91a79978d89a62c2a01ac433e51678c\", \"branch\": \"investigation/secure-data-latency\", \"clean\": true, \"files\": {\"backend/api.py\": \"193ff9cf6469975f85aa7a29adeb3f6f56d07481127fd62d3ab586767198b082\", \"backend/auth.py\": \"9c759279a4547619cc2f833a79ae809b05d43e6e7aa0b7d62e7347e7f27c0ede\", \"backend/config.py\": \"7edf4609b3b5a45799a0137dd3bc5663dd77fea74d91502378f28b46e7c1479a\", \"backend/postgres/financial.py\": \"76a9ac71415a2e6423e8c7db20e2c067bb28cf34e97b754b0ecdc78b9d9b7441\", \"backend/postgres/connection.py\": \"29676b16593c7ca0c0baaf238c2e5e22aa1e1eea8bd96f7fc30db76191b2be74\", \"backend/requirements.txt\": \"ab3d2cb115e7210c6a060354538ab876a1167f2df7f0705e448d9dcc0467d5d8\", \"backend/requirements-test.txt\": \"35503b127198bc2ca23d4f4777e98a21cad6401470d928e88ad659f64940181f\", \"backend/tests/conftest.py\": \"483e8d346b96487789ceb7679882ceba0ac07c6b4399cf9904ca385d9c48bdb2\", \"backend/tests/test_auth_jwt.py\": \"642b4ecd702ffa1915b7fb7203bbef4f81ce3a7ea4022eb9c21db735a7ac098a\", \"backend/tests/test_secure_financial_api.py\": \"5281fa963a23def384d175e0afd2dae38c905c60147767f2b0acb592799b34c4\"}}, \"runtime\": [{\"package\": \"fastapi\", \"available\": false, \"version\": null}, {\"package\": \"starlette\", \"available\": false, \"version\": null}, {\"package\": \"jwt\", \"available\": false, \"version\": null}, {\"package\": \"requests\", \"available\": false, \"version\": null}, {\"package\": \"anyio\", \"available\": false, \"version\": null}], \"ready_for_real_measurement\": false, \"blocked_reason\": \"required_runtime_unavailable\"}\r\n"
+      }
+    },
+    {
+      "status": "fulfilled",
+      "value": {
+        "chunk_id": "85bd03",
+        "wall_time_seconds": 1.1319386,
+        "exit_code": 0,
+        "original_token_count": 176,
+        "output": "{\"tests_run\": 27, \"passed\": 23, \"failures\": 0, \"errors\": 0, \"skips\": 4, \"blocked\": [{\"test\": \"test_core.BlockedRuntimeTests.test_real_framework_dependency_and_worker_hooks\", \"reason\": \"runtime compatibility blocked\"}, {\"test\": \"test_core.BlockedRuntimeTests.test_real_pyjwt_http_transport_boundary\", \"reason\": \"runtime compatibility blocked\"}, {\"test\": \"test_core.BlockedRuntimeTests.test_real_requests_status_retry_timeout_hooks\", \"reason\": \"runtime compatibility blocked\"}, {\"test\": \"test_core.BlockedRuntimeTests.test_real_response_serialization_equivalence\", \"reason\": \"runtime compatibility blocked\"}], \"guards\": {\"socket_calls\": 2, \"process_calls\": 0, \"database_calls\": 0, \"audit_denials\": 0}}\r\n"
+      }
+    }
+  ]
+}

@@ -65,7 +65,7 @@ describe('BudgetManager', () => {
 
     await waitFor(() => expect(onAddBudget).toHaveBeenCalledWith(expect.objectContaining({
       category: 'food',
-      amount: 1500,
+      amount: '1500.00',
       period: 'monthly',
       start_date: expect.any(String),
     })));
@@ -76,7 +76,7 @@ describe('BudgetManager', () => {
     await user.click(screen.getByRole('button', { name: /update budget/i }));
 
     await waitFor(() => expect(onEditBudget).toHaveBeenCalledWith('budget-a', expect.objectContaining({
-      amount: 2000,
+      amount: '2000.00',
     })));
 
     await user.click(screen.getByRole('button', { name: /delete/i }));

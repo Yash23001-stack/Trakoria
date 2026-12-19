@@ -1,16 +1,31 @@
-export function todayISO(): string {
-  return new Date().toISOString().split('T')[0];
+function pad2(value: number): string {
+  return String(value).padStart(2, '0');
 }
 
-export function currentMonthKey(): string {
-  const today = new Date();
-  return `${today.getFullYear()}-${today.getMonth()}`;
+/** Local calendar date as YYYY-MM-DD (not UTC: in IST, UTC is still "yesterday" until 05:30). */
+export function todayISO(now: Date = new Date()): string {
+  return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
 }
 
+/** Local calendar month as YYYY-MM (1-based month), the same format the API uses. */
+export function currentMonthKey(now: Date = new Date()): string {
+  return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}`;
+}
+
+/**
+ * Parse a YYYY-MM key. The returned month is a 0-based index, ready for the
+ * JavaScript Date constructor and getMonth() comparisons.
+ */
 export function monthDateFromKey(monthKey: string): { year: number; month: number } {
-  const [yearStr, monthStr] = monthKey.split('-');
-  return {
-    year: Number.parseInt(yearStr, 10),
-    month: Number.parseInt(monthStr, 10),
-  };
+  const match = /^(\d{4})-(\d{2})$/.exec(monthKey);
+  if (!match || Number(match[2]) < 1 || Number(match[2]) > 12) {
+    throw new RangeError(`Invalid month key: ${monthKey}`);
+  }
+  return { year: Number(match[1]), month: Number(match[2]) - 1 };
+}
+
+/** YYYY-MM keys for the previous, current and next calendar year. */
+export function monthKeysAround(now: Date = new Date()): string[] {
+  const year = now.getFullYear();
+  return [year - 1, year, year + 1].flatMap((y) => Array.from({ length: 12 }, (_, m) => `${y}-${pad2(m + 1)}`));
 }

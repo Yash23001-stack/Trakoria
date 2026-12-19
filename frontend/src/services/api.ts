@@ -1,4 +1,6 @@
-import type { Budget, BudgetInput, DashboardData, TransactionInput, TransactionUpdateInput } from '../types/transaction';
+import type { Budget, BudgetInput, DashboardData, FinancialPeriod, TransactionInput, TransactionUpdateInput } from '../types/transaction';
+import { requestIdentity, type BackendIdentity, type IdentityRequestOptions } from './identity';
+export type { BackendIdentity } from './identity';
 
 const PLACEHOLDER_API_URLS = new Set([
   '',
@@ -29,31 +31,16 @@ export function resolveApiBaseUrl(
 
 export const API_BASE = resolveApiBaseUrl();
 
-export type BackendIdentity = {
-  user_id: string;
-  email: string | null;
-};
-
-export async function fetchAuthenticatedIdentity(accessToken: string | null | undefined): Promise<BackendIdentity> {
+export async function fetchAuthenticatedIdentity(
+  accessToken: string | null | undefined, options?: IdentityRequestOptions,
+): Promise<BackendIdentity> {
   const token = accessToken?.trim();
 
   if (!token) {
     throw new Error('Supabase session is required to contact the backend.');
   }
 
-  const response = await fetch(`${API_BASE}/api/auth/me`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  });
-
-  if (!response.ok) {
-    throw new Error(response.status === 401
-      ? 'Supabase session is expired or invalid.'
-      : 'Unable to verify authenticated identity');
-  }
-
-  return response.json();
+  return requestIdentity(`${API_BASE}/api/auth/me`, token, options);
 }
 
 function requireAccessToken(accessToken: string | null | undefined): string {
@@ -84,8 +71,17 @@ function financialError(response: Response, fallback: string): Error {
   return new Error(fallback);
 }
 
-export async function fetchSecureDashboardData(accessToken: string | null | undefined): Promise<DashboardData> {
-  const response = await fetch(`${API_BASE}/api/secure/data`, {
+/** Query string for the viewed month and local date; empty when no period is given. */
+function periodQuery(period?: FinancialPeriod): string {
+  if (!period) return '';
+  return `?${new URLSearchParams({ month: period.month, today: period.today }).toString()}`;
+}
+
+export async function fetchSecureDashboardData(
+  accessToken: string | null | undefined,
+  period?: FinancialPeriod,
+): Promise<DashboardData> {
+  const response = await fetch(`${API_BASE}/api/secure/data${periodQuery(period)}`, {
     headers: authHeaders(accessToken),
   });
 
@@ -147,8 +143,11 @@ export async function updateSecureTransaction(
   }
 }
 
-export async function fetchSecureBudgets(accessToken: string | null | undefined): Promise<Budget[]> {
-  const response = await fetch(`${API_BASE}/api/secure/budgets`, {
+export async function fetchSecureBudgets(
+  accessToken: string | null | undefined,
+  period?: FinancialPeriod,
+): Promise<Budget[]> {
+  const response = await fetch(`${API_BASE}/api/secure/budgets${periodQuery(period)}`, {
     headers: authHeaders(accessToken),
   });
 

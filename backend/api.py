@@ -12,14 +12,16 @@ try:
     from .config import get_cors_origins
     from .postgres import financial
     from .schemas import BudgetCreate, BudgetUpdate, TransactionCreate, TransactionUpdate
+    from .accounting.dates import DateContext, parse_context
 except ImportError:
     import db
     from auth import AuthenticatedUser, get_current_user
     from config import get_cors_origins
     from postgres import financial
     from schemas import BudgetCreate, BudgetUpdate, TransactionCreate, TransactionUpdate
+    from accounting.dates import DateContext, parse_context
 from fastapi.responses import FileResponse
-from datetime import datetime
+from datetime import date, datetime
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -66,6 +68,23 @@ def block_legacy_sqlite_financial_access():
     )
 
 
+def financial_context(month: str | None = None, today: str | None = None) -> DateContext:
+    """Viewed month (YYYY-MM) and the user's local date (YYYY-MM-DD).
+
+    Clients should send both. When both are omitted (older clients), the
+    server's own date is used; this fallback is not timezone-aware.
+    """
+    if month is None and today is None:
+        server_today = date.today()
+        return DateContext(server_today.strftime("%Y-%m"), server_today)
+    if month is None or today is None:
+        raise HTTPException(status_code=422, detail="Provide both month (YYYY-MM) and today (YYYY-MM-DD).")
+    try:
+        return parse_context(month, today)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail="Invalid month or today value.") from exc
+
+
 @app.get("/api/auth/me")
 def get_authenticated_user(current_user: AuthenticatedUser = Depends(get_current_user)):
     return {
@@ -75,8 +94,11 @@ def get_authenticated_user(current_user: AuthenticatedUser = Depends(get_current
 
 
 @app.get("/api/secure/data")
-def get_secure_dashboard_data(current_user: AuthenticatedUser = Depends(get_current_user)):
-    return financial.dashboard_data(financial.get_financial_client(current_user))
+def get_secure_dashboard_data(
+    current_user: AuthenticatedUser = Depends(get_current_user),
+    context: DateContext = Depends(financial_context),
+):
+    return financial.dashboard_data(financial.get_financial_client(current_user), context)
 
 
 @app.post("/api/secure/transactions")
@@ -102,25 +124,34 @@ def delete_secure_transaction(txn_id: str, current_user: AuthenticatedUser = Dep
 
 
 @app.get("/api/secure/export")
-def export_secure_csv(current_user: AuthenticatedUser = Depends(get_current_user)):
+def export_secure_csv(
+    current_user: AuthenticatedUser = Depends(get_current_user),
+    context: DateContext = Depends(financial_context),
+):
     return StreamingResponse(
-        iter([financial.export_csv(financial.get_financial_client(current_user))]),
+        iter([financial.export_csv(financial.get_financial_client(current_user), context)]),
         media_type="text/csv",
         headers={"Content-Disposition": "attachment; filename=Trakoria_export.csv"},
     )
 
 
 @app.get("/api/secure/backup")
-def create_secure_backup(current_user: AuthenticatedUser = Depends(get_current_user)):
+def create_secure_backup(
+    current_user: AuthenticatedUser = Depends(get_current_user),
+    context: DateContext = Depends(financial_context),
+):
     return JSONResponse(
-        financial.backup_json(financial.get_financial_client(current_user)),
+        financial.backup_json(financial.get_financial_client(current_user), context),
         headers={"Content-Disposition": "attachment; filename=trakoria_backup.json"},
     )
 
 
 @app.get("/api/secure/budgets")
-def list_secure_budgets(current_user: AuthenticatedUser = Depends(get_current_user)):
-    return financial.budget_payload(financial.get_financial_client(current_user))
+def list_secure_budgets(
+    current_user: AuthenticatedUser = Depends(get_current_user),
+    context: DateContext = Depends(financial_context),
+):
+    return financial.budget_payload(financial.get_financial_client(current_user), context)
 
 
 @app.post("/api/secure/budgets")

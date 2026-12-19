@@ -1,0 +1,12 @@
+{
+  "date": "2026-10-22",
+  "independentlyRerun": true,
+  "cmd": "& 'C:\\Yash Personal\\Trakoria\\backend\\.venv\\Scripts\\python.exe' -I -S -B -c \"import sys,unittest,json; sys.path.insert(0,r'C:\\Yash Personal\\Trakoria-diagnostics\\secure-data-latency-20261021-a1'); sys.path.append(r'C:\\Yash Personal\\Trakoria\\backend\\.venv\\Lib\\site-packages'); import run_tests as r; r.install_guards(); suite=unittest.TestSuite(unittest.defaultTestLoader.discover(str(r.ROOT/'tests'),pattern=p) for p in ('test_core.py','test_baseline.py','test_runtime.py')); x=r.SafeResult(); suite.run(x); print(json.dumps(dict(tests_run=x.testsRun,passed=len(x.passed),failures=len(x.failures),errors=len(x.errors),skips=len(x.skipped),failed_tests=x.safe_failures,guards=r.BLOCKED))); raise SystemExit(0 if x.wasSuccessful() else 1)\"",
+  "result": {
+    "chunk_id": "bc01fa",
+    "wall_time_seconds": 1.740154,
+    "exit_code": 0,
+    "original_token_count": 47,
+    "output": "{\"tests_run\": 38, \"passed\": 38, \"failures\": 0, \"errors\": 0, \"skips\": 0, \"failed_tests\": [], \"guards\": {\"socket_calls\": 1, \"process_calls\": 0, \"database_calls\": 0, \"audit_denials\": 2}}\r\n"
+  }
+}

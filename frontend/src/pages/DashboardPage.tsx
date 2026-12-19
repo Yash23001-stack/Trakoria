@@ -2,6 +2,7 @@ import { FormEvent, useMemo, useState, type ReactNode } from 'react';
 import BudgetManager from '../components/BudgetManager';
 import { downloadBlob } from '../components/activity/download';
 import FilterDropdown, { type SelectOption } from '../components/ui/FilterDropdown';
+import { useEscapeToClose } from '../components/ui/useEscapeToClose';
 import type {
   AppConfig,
   Budget,
@@ -11,19 +12,23 @@ import type {
   TransactionType,
   TransactionUpdateInput,
 } from '../types/transaction';
-import { formatINR, toAmount } from '../utils/currency';
-import { currentMonthKey, monthDateFromKey, todayISO } from '../utils/date';
+import { currentMonthKey, monthDateFromKey, monthKeysAround, todayISO } from '../utils/date';
+import { formatPaise, parseMoneyInput, ratio, sumPaise, toPaise, type Paise } from '../utils/money';
 import { passwordFeedback, passwordMismatch } from '../utils/password';
 
 type Screen = 'overview' | 'transactions' | 'budgets' | 'insights' | 'data' | 'settings';
 type DateFilter = 'month' | 'week' | 'today' | 'custom';
 type Grouping = 'indian' | 'international';
+const INVALID_AMOUNT = 'Enter an amount greater than 0 with at most two decimals (up to ₹99,99,99,999.99).';
 
 interface DashboardPageProps {
   accountBoard: ReactNode;
   accountEmail?: string;
   txns: Transaction[];
   config: AppConfig;
+  /** Controlled viewed month (YYYY-MM); falls back to internal state when omitted. */
+  selectedMonth?: string;
+  onMonthChange?: (month: string) => void;
   financialError: string | null;
   identityVerified: boolean;
   toast: string | null;
@@ -62,19 +67,12 @@ function isSameMonth(date: string, monthKey: string) {
 }
 
 function displayAmount(transaction: Transaction, currency: string, grouping: Grouping = 'indian', decimals = true) {
-  const locale = grouping === 'indian' ? 'en-IN' : 'en-US';
-  const value = toAmount(transaction.amount).toLocaleString(locale, {
-    minimumFractionDigits: decimals ? 2 : 0,
-    maximumFractionDigits: decimals ? 2 : 0,
-  });
-  return `${transaction.type.toLowerCase() === 'income' ? '+' : '-'}${currency}${value}`;
+  const value = formatPaise(Math.abs(toPaise(transaction.amount)), currency, { grouping, decimals });
+  return `${transaction.type.toLowerCase() === 'income' ? '+' : '-'}${value}`;
 }
 
-function money(currency: string, amount: number, grouping: Grouping = 'indian', decimals = false) {
-  return `${currency}${amount.toLocaleString(grouping === 'indian' ? 'en-IN' : 'en-US', {
-    minimumFractionDigits: decimals ? 2 : 0,
-    maximumFractionDigits: decimals ? 2 : 0,
-  })}`;
+function money(currency: string, amount: Paise, grouping: Grouping = 'indian', decimals = false) {
+  return formatPaise(amount, currency, { grouping, decimals });
 }
 
 function monthProgress(monthKey: string) {
@@ -86,8 +84,7 @@ function monthProgress(monthKey: string) {
 }
 
 function budgetRisk(budget: Budget) {
-  if (budget.amount <= 0) return 0;
-  return (budget.spent || 0) / budget.amount;
+  return ratio(toPaise(budget.spent), toPaise(budget.amount));
 }
 
 function byDateDesc(a: Transaction, b: Transaction) {
@@ -110,11 +107,11 @@ function parseSearch(query: string, txn: Transaction) {
   const normalized = query.trim().toLowerCase();
   if (!normalized) return true;
 
-  const above = normalized.match(/^above\s+(\d+(?:\.\d+)?)$/);
-  if (above) return toAmount(txn.amount) > Number.parseFloat(above[1]);
+  const above = normalized.match(/^above\s+(\d+(?:\.\d{1,2})?)$/);
+  if (above) return toPaise(txn.amount) > toPaise(above[1]);
 
-  const below = normalized.match(/^below\s+(\d+(?:\.\d+)?)$/);
-  if (below) return toAmount(txn.amount) < Number.parseFloat(below[1]);
+  const below = normalized.match(/^below\s+(\d+(?:\.\d{1,2})?)$/);
+  if (below) return toPaise(txn.amount) < toPaise(below[1]);
 
   const haystack = `${txn.category} ${txn.note || ''} ${txn.date} ${txn.type}`.toLowerCase();
   return normalized.split(/\s+/).every((part) => haystack.includes(part));
@@ -194,9 +191,9 @@ function TopBar({
           aria-label="Change month"
           className="h-11 rounded-md border border-[#353A42] bg-[#111317] px-3 text-xs font-bold uppercase tracking-[0.12em] text-[#ECEAE4]"
         >
-          {[2026, 2027].flatMap((year) => Array.from({ length: 12 }, (_, month) => (
-            <option key={`${year}-${month}`} value={`${year}-${month}`}>{monthLabel(`${year}-${month}`)}</option>
-          )))}
+          {Array.from(new Set([...monthKeysAround(), selectedMonth])).sort().map((key) => (
+            <option key={key} value={key}>{monthLabel(key)}</option>
+          ))}
         </select>
         <button
           type="button"
@@ -259,15 +256,18 @@ function AddTransactionDialog({
   const [keepOpen, setKeepOpen] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
-  const matchingBudget = budgets.find((budget) => budget.category === category);
+  const categoryBudgets = budgets.filter((budget) => budget.category === category && budget.active !== false);
+  const matchingBudget = categoryBudgets.find((budget) => budget.period === 'monthly') ?? categoryBudgets[0];
+  const matchingRemaining = matchingBudget ? toPaise(matchingBudget.remaining) : 0;
+  useEscapeToClose(open, onClose);
 
   if (!open) return null;
 
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const parsedAmount = Number.parseFloat(amount);
-    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
-      setError('Enter an amount greater than 0.');
+    const parsedAmount = parseMoneyInput(amount);
+    if (!parsedAmount) {
+      setError(INVALID_AMOUNT);
       return;
     }
     if (!date) {
@@ -339,7 +339,9 @@ function AddTransactionDialog({
           </div>
           {matchingBudget && type === 'expense' && (
             <p className="mt-2 text-xs text-[#A3A8B0]">
-              {money('₹', Math.max(0, matchingBudget.remaining))} left in {matchingBudget.category}.
+              {matchingRemaining < 0
+                ? `${money('₹', -matchingRemaining)} over in ${matchingBudget.category} (${matchingBudget.period}).`
+                : `${money('₹', matchingRemaining)} left in ${matchingBudget.category} (${matchingBudget.period}).`}
             </p>
           )}
         </div>
@@ -378,13 +380,22 @@ function OverviewScreen({
   const currency = config.currency || '₹';
   const expenses = txns.filter((txn) => txn.type.toLowerCase() === 'expense');
   const income = txns.filter((txn) => txn.type.toLowerCase() === 'income');
-  const spent = expenses.reduce((sum, txn) => sum + toAmount(txn.amount), 0);
-  const earned = income.reduce((sum, txn) => sum + toAmount(txn.amount), 0);
-  const totalBudget = budgets.reduce((sum, budget) => sum + toAmount(budget.amount), 0);
-  const remaining = totalBudget - spent;
+  const spent = sumPaise(expenses.map((txn) => txn.amount));
+  const earned = sumPaise(income.map((txn) => txn.amount));
+  // Left to spend = active monthly budgets minus their spend (decision 2026-12-19).
+  // Use the server's summary when it is for the month on screen.
+  const summary = config.summary && config.month === selectedMonth ? config.summary : undefined;
+  const activeBudgets = budgets.filter((budget) => budget.active !== false);
+  const monthlyBudgets = activeBudgets.filter((budget) => budget.period === 'monthly');
+  const totalBudget = summary ? toPaise(summary.monthly_budget_total) : sumPaise(monthlyBudgets.map((budget) => budget.amount));
+  const budgetSpent = summary ? toPaise(summary.monthly_budget_spent) : sumPaise(monthlyBudgets.map((budget) => budget.spent));
+  const remaining = totalBudget - budgetSpent;
+  const outside = summary ? toPaise(summary.spent_outside_budgets) : spent - budgetSpent;
+  const overlapping = summary?.overlapping_budget_ids ?? [];
+  const usedPct = ratio(budgetSpent, totalBudget) * 100;
   const progress = monthProgress(selectedMonth);
-  const projected = progress > 0 ? spent / progress : spent;
-  const atRisk = budgets.filter((budget) => budgetRisk(budget) >= progress + 0.1).sort((a, b) => budgetRisk(b) - budgetRisk(a));
+  const projected = progress > 0 ? Math.round(budgetSpent / progress) : budgetSpent;
+  const atRisk = activeBudgets.filter((budget) => budgetRisk(budget) >= progress + 0.1).sort((a, b) => budgetRisk(b) - budgetRisk(a));
   const recent = [...txns].sort(byDateDesc).slice(0, 5);
 
   return (
@@ -393,20 +404,24 @@ function OverviewScreen({
         <section className="rounded-lg border border-[#252930] bg-[#111317] p-6">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-[11px] uppercase tracking-[0.16em] text-[#A3A8B0]">Left to spend</h2>
-            {totalBudget > 0 && <span className="rounded-full border border-[#5A4718] bg-[#1C180E] px-3 py-1 text-[11px] font-bold uppercase text-[#F2B544]">{projected > totalBudget ? 'Over pace' : 'On pace'}</span>}
+            {totalBudget > 0 && <span className="rounded-full border border-[#5A4718] bg-[#1C180E] px-3 py-1 text-[11px] font-bold uppercase text-[#F2B544]">{remaining < 0 ? 'Over budget' : projected > totalBudget ? 'Over pace' : 'On pace'}</span>}
           </div>
-          <div className="mt-5 text-5xl font-black text-[#ECEAE4]">{totalBudget > 0 ? money(currency, remaining) : 'No budget'}</div>
+          <div className={`mt-5 text-5xl font-black ${remaining < 0 ? 'text-[#FF7A6B]' : 'text-[#ECEAE4]'}`}>
+            {totalBudget > 0 ? (remaining < 0 ? `Over by ${money(currency, -remaining)}` : money(currency, remaining)) : 'No budget'}
+          </div>
           <p className="mt-2 text-sm text-[#A3A8B0]">
-            {totalBudget > 0 ? `of ${money(currency, totalBudget)} budgeted across ${budgets.length} categories` : 'Create a budget to start tracking monthly pace.'}
+            {totalBudget > 0 ? `of ${money(currency, totalBudget)} budgeted across ${monthlyBudgets.length} monthly ${monthlyBudgets.length === 1 ? 'budget' : 'budgets'}` : 'Create a monthly budget to start tracking monthly pace.'}
           </p>
+          {outside > 0 && <p className="mt-1 text-xs text-[#A3A8B0]">{money(currency, outside)} spent outside budgets</p>}
+          {overlapping.length > 0 && <p role="note" className="mt-1 text-xs text-[#F2B544]">Some categories have more than one monthly budget this month; their totals may be counted twice.</p>}
           {totalBudget > 0 && (
             <div className="mt-6">
               <div className="relative h-2 rounded-full bg-[#1F232A]">
-                <div className="absolute inset-y-0 left-0 rounded-full bg-[#ECEAE4]" style={{ width: `${Math.min(100, (spent / totalBudget) * 100)}%` }} />
+                <div className={`absolute inset-y-0 left-0 rounded-full ${usedPct > 100 ? 'bg-[#FF7A6B]' : 'bg-[#ECEAE4]'}`} style={{ width: `${Math.min(100, usedPct)}%` }} />
                 <div className="absolute -top-1 -bottom-1 w-0.5 bg-[#F2B544]" style={{ left: `${Math.min(100, progress * 100)}%` }} />
               </div>
               <div className="mt-2 flex justify-between text-[11px] uppercase tracking-[0.08em] text-[#A3A8B0]">
-                <span>Spent {Math.round((spent / totalBudget) * 100)}%</span>
+                <span className={usedPct > 100 ? 'text-[#FF7A6B]' : undefined}>Spent {Math.round(usedPct)}%</span>
                 <span className="text-[#F2B544]">Month {Math.round(progress * 100)}%</span>
               </div>
             </div>
@@ -416,7 +431,7 @@ function OverviewScreen({
           <MetricCard label="Spent" value={money(currency, spent)} note={`${expenses.length} expenses this month`} />
           <MetricCard label="Income" value={money(currency, earned)} note={`${income.length} income entries`} tone="income" />
           <MetricCard label="Net cash flow" value={`${earned - spent >= 0 ? '+' : ''}${money(currency, earned - spent)}`} note="income - expenses" tone="good" />
-          <MetricCard label="Projected spend" value={totalBudget > 0 ? money(currency, projected) : 'Needs budget'} note={totalBudget > 0 ? `${money(currency, projected - totalBudget)} vs budget` : 'Projection appears after a budget exists'} tone={projected > totalBudget ? 'bad' : 'muted'} />
+          <MetricCard label="Projected spend" value={totalBudget > 0 ? money(currency, projected) : 'Needs budget'} note={totalBudget > 0 ? `${money(currency, projected - totalBudget)} vs monthly budgets` : 'Projection appears after a monthly budget exists'} tone={projected > totalBudget ? 'bad' : 'muted'} />
         </div>
       </div>
 
@@ -427,7 +442,7 @@ function OverviewScreen({
             <button onClick={() => onNavigate('budgets')} className="text-[11px] uppercase tracking-[0.12em] text-[#4ADE80]">Manage →</button>
           </div>
           <div className="mt-4 flex flex-col gap-4">
-            {(atRisk.length > 0 ? atRisk : budgets.slice(0, 4)).map((budget) => <BudgetRiskRow key={budget.id} budget={budget} />)}
+            {(atRisk.length > 0 ? atRisk : activeBudgets.slice(0, 4)).map((budget) => <BudgetRiskRow key={budget.id} budget={budget} />)}
             {budgets.length === 0 && <p className="text-sm text-[#A3A8B0]">No budgets yet. Add one to see pace and risk signals.</p>}
           </div>
         </section>
@@ -466,16 +481,20 @@ function MetricCard({ label, value, note, tone = 'muted' }: { label: string; val
 }
 
 function BudgetRiskRow({ budget }: { budget: Budget }) {
-  const used = budget.amount > 0 ? Math.min(100, (budget.spent / budget.amount) * 100) : 0;
+  const spentPaise = toPaise(budget.spent);
+  const remainingPaise = toPaise(budget.remaining);
+  const used = budgetRisk(budget) * 100; // uncapped: over budget shows e.g. 135%
   const color = used >= 90 ? '#FF7A6B' : used >= 70 ? '#F2B544' : '#A3A8B0';
   return (
     <div className="flex flex-col gap-2">
       <div className="flex justify-between gap-3 text-sm">
         <span className="uppercase tracking-[0.08em] text-[#ECEAE4]">{budget.category}</span>
-        <span><strong>{money('₹', budget.spent)}</strong><span className="text-[#858B95]"> / {money('₹', budget.amount)}</span></span>
+        <span><strong>{money('₹', spentPaise)}</strong><span className="text-[#858B95]"> / {money('₹', toPaise(budget.amount))} · {budget.period}</span></span>
       </div>
-      <div className="h-2 rounded-full bg-[#1F232A]"><div className="h-2 rounded-full" style={{ width: `${used}%`, background: color }} /></div>
-      <span className="text-xs" style={{ color }}>{money('₹', budget.remaining)} left · {Math.round(used)}% used</span>
+      <div className="h-2 rounded-full bg-[#1F232A]"><div className="h-2 rounded-full" style={{ width: `${Math.min(100, used)}%`, background: color }} /></div>
+      <span className="text-xs" style={{ color }}>
+        {remainingPaise < 0 ? `${money('₹', -remainingPaise)} over` : `${money('₹', remainingPaise)} left`} · {Math.round(used)}% used
+      </span>
     </div>
   );
 }
@@ -606,8 +625,8 @@ function TransactionsScreen({
           ) : (
             <div className="flex flex-col gap-5">
               {Object.entries(groups).map(([date, rows]) => {
-                const dayExpense = rows.filter((txn) => txn.type.toLowerCase() === 'expense').reduce((sum, txn) => sum + toAmount(txn.amount), 0);
-                const dayIncome = rows.filter((txn) => txn.type.toLowerCase() === 'income').reduce((sum, txn) => sum + toAmount(txn.amount), 0);
+                const dayExpense = sumPaise(rows.filter((txn) => txn.type.toLowerCase() === 'expense').map((txn) => txn.amount));
+                const dayIncome = sumPaise(rows.filter((txn) => txn.type.toLowerCase() === 'income').map((txn) => txn.amount));
                 return (
                   <div key={date}>
                     <div className="mb-2 flex items-center justify-between border-b border-[#252930] pb-2 text-[11px] uppercase tracking-[0.12em] text-[#A3A8B0]">
@@ -659,8 +678,8 @@ function TransactionCalendar({ txns, selectedMonth, selectedDay, onSelect, curre
   const { year, month } = monthDateFromKey(selectedMonth);
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const blanks = Array.from({ length: new Date(year, month, 1).getDay() }, (_, i) => i);
-  const totals = txns.reduce<Record<string, number>>((acc, txn) => {
-    if (txn.type.toLowerCase() === 'expense') acc[txn.date] = (acc[txn.date] || 0) + toAmount(txn.amount);
+  const totals = txns.reduce<Record<string, Paise>>((acc, txn) => {
+    if (txn.type.toLowerCase() === 'expense') acc[txn.date] = (acc[txn.date] || 0) + toPaise(txn.amount);
     return acc;
   }, {});
   return (
@@ -685,7 +704,7 @@ function TransactionCalendar({ txns, selectedMonth, selectedDay, onSelect, curre
               className={`min-h-12 rounded border p-1 text-left text-[10px] transition-colors disabled:cursor-not-allowed disabled:opacity-30 ${selectedDay === date ? 'border-[#4ADE80] bg-[#0E1611]' : 'border-[#252930] hover:border-[#ECEAE4]'}`}
             >
               <span className="block text-[#ECEAE4]">{day}</span>
-              {total > 0 && <span className="block truncate text-right text-[#FFB4A8]">{formatINR(total, currency)}</span>}
+              {total > 0 && <span className="block truncate text-right text-[#FFB4A8]">{formatPaise(total, currency)}</span>}
             </button>
           );
         })}
@@ -701,11 +720,12 @@ function EditTransactionDialog({ transaction, onClose, onSave }: { transaction: 
   const [note, setNote] = useState(transaction.note || '');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  useEscapeToClose(true, onClose);
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const parsed = Number.parseFloat(amount);
-    if (!Number.isFinite(parsed) || parsed <= 0) {
-      setError('Enter an amount greater than 0.');
+    const parsed = parseMoneyInput(amount);
+    if (!parsed) {
+      setError(INVALID_AMOUNT);
       return;
     }
     setSaving(true);
@@ -739,6 +759,7 @@ function EditTransactionDialog({ transaction, onClose, onSave }: { transaction: 
 }
 
 function ConfirmDialog({ title, body, error, onCancel, onConfirm }: { title: string; body: string; error: string; onCancel: () => void; onConfirm: () => void }) {
+  useEscapeToClose(true, onCancel);
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
       <div className="w-full max-w-md rounded-lg border border-[#353A42] bg-[#111317] p-5">
@@ -788,14 +809,14 @@ function DataScreen({ txns, accountEmail, identityVerified, currency }: { txns: 
 
 function InsightsScreen({ txns, budgets, currency }: { txns: Transaction[]; budgets: Budget[]; currency: string }) {
   const expenses = txns.filter((txn) => txn.type.toLowerCase() === 'expense');
-  const topCategory = Object.entries(expenses.reduce<Record<string, number>>((acc, txn) => {
-    acc[txn.category] = (acc[txn.category] || 0) + toAmount(txn.amount);
+  const topCategory = Object.entries(expenses.reduce<Record<string, Paise>>((acc, txn) => {
+    acc[txn.category] = (acc[txn.category] || 0) + toPaise(txn.amount);
     return acc;
   }, {})).sort((a, b) => b[1] - a[1])[0];
   return (
     <div className="grid gap-4 lg:grid-cols-3">
       <MetricCard label="Top category" value={topCategory ? topCategory[0] : 'No data'} note={topCategory ? money(currency, topCategory[1]) : 'Add expenses to unlock insights'} />
-      <MetricCard label="Budgets at risk" value={String(budgets.filter((budget) => budgetRisk(budget) >= 0.8).length)} note="80% or more used" />
+      <MetricCard label="Budgets at risk" value={String(budgets.filter((budget) => budget.active !== false && budgetRisk(budget) >= 0.8).length)} note="80% or more used" />
       <MetricCard label="Entries analyzed" value={String(txns.length)} note="Current selected month" />
     </div>
   );
@@ -896,6 +917,8 @@ function SettingsScreen({
 export default function DashboardPage({
   accountEmail,
   txns,
+  selectedMonth: selectedMonthProp,
+  onMonthChange,
   config,
   financialError,
   identityVerified,
@@ -912,7 +935,9 @@ export default function DashboardPage({
   onChangePassword,
 }: DashboardPageProps) {
   const [screen, setScreen] = useState<Screen>('overview');
-  const [selectedMonth, setSelectedMonth] = useState(currentMonthKey());
+  const [ownMonth, setOwnMonth] = useState(currentMonthKey);
+  const selectedMonth = selectedMonthProp ?? ownMonth;
+  const setSelectedMonth = onMonthChange ?? setOwnMonth;
   const [addOpen, setAddOpen] = useState(false);
   const [currency, setCurrency] = useState(config.currency || '₹');
   const [grouping, setGrouping] = useState<Grouping>('indian');

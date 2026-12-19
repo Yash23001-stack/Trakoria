@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { AuthProvider } from './auth/AuthProvider';
 import { useAuth } from './auth/useAuth';
 import AuthPanel from './components/auth/AuthPanel';
@@ -7,6 +7,10 @@ import DashboardPage from './pages/DashboardPage';
 import AuthCallbackPage from './pages/AuthCallbackPage';
 import PasswordRecoveryPage from './pages/PasswordRecoveryPage';
 import { useTransactions } from './hooks/useTransactions';
+import { useAuthNavigation } from './auth/useAuthNavigation';
+import { currentMonthKey, todayISO } from './utils/date';
+import NotFoundPage from './pages/NotFoundPage';
+import { resolveRoute } from './routes';
 
 function AuthenticatedShell() {
   const {
@@ -14,6 +18,9 @@ function AuthenticatedShell() {
     identityError,
     identityLoading,
     identityVerified,
+    identityStatus,
+    identityWaking,
+    retryBackendIdentity,
     loading: authLoading,
     session,
     signOut,
@@ -21,6 +28,9 @@ function AuthenticatedShell() {
     user,
   } = useAuth();
   const [toast, setToast] = useState<string | null>(null);
+  const [selectedMonth, setSelectedMonth] = useState(currentMonthKey);
+  const today = todayISO();
+  const period = useMemo(() => ({ month: selectedMonth, today }), [selectedMonth, today]);
   const {
     txns,
     config,
@@ -33,7 +43,7 @@ function AuthenticatedShell() {
     editBudget,
     removeBudget,
     refresh,
-  } = useTransactions(session?.access_token, backendIdentity?.user_id);
+  } = useTransactions(session?.access_token, backendIdentity?.user_id, period);
 
   const showNotification = (message: string) => {
     setToast(message);
@@ -41,7 +51,7 @@ function AuthenticatedShell() {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem('ledger_pin');
+    try { localStorage.removeItem('ledger_pin'); } catch { /* Restricted storage must not prevent SDK logout. */ }
     void signOut();
   };
 
@@ -66,6 +76,9 @@ function AuthenticatedShell() {
             identity={backendIdentity}
             identityError={identityError}
             identityLoading={identityLoading}
+            identityStatus={identityStatus}
+            identityWaking={identityWaking}
+            onRetryVerification={retryBackendIdentity}
             onLogout={handleLogout}
             onChangePassword={updatePassword}
           />
@@ -82,12 +95,17 @@ function AuthenticatedShell() {
           identity={backendIdentity}
           identityError={identityError}
           identityLoading={identityLoading}
+          identityStatus={identityStatus}
+          identityWaking={identityWaking}
+          onRetryVerification={retryBackendIdentity}
           onLogout={handleLogout}
           onChangePassword={updatePassword}
         />
       )}
       txns={txns}
       config={config}
+      selectedMonth={selectedMonth}
+      onMonthChange={setSelectedMonth}
       accountEmail={user?.email}
       financialError={financialError}
       identityVerified={identityVerified}
@@ -107,12 +125,18 @@ function AuthenticatedShell() {
 }
 
 function AppRoutes() {
-  if (window.location.pathname === '/auth/callback') {
-    return <AuthCallbackPage />;
+  const { pathname, navigate } = useAuthNavigation();
+  const route = resolveRoute(pathname);
+  if (route === 'auth-callback') {
+    return <AuthCallbackPage redirectTo={navigate} />;
   }
 
-  if (window.location.pathname === '/auth/recovery') {
+  if (route === 'auth-recovery') {
     return <PasswordRecoveryPage />;
+  }
+
+  if (route === 'not-found') {
+    return <NotFoundPage />;
   }
 
   return <AuthenticatedShell />;

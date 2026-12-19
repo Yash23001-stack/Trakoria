@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import contextvars
 import csv
 import io
 import logging
 import re
+from concurrent.futures import ThreadPoolExecutor
+from http.cookiejar import DefaultCookiePolicy
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
 from urllib.parse import quote
@@ -17,10 +20,16 @@ try:
     from ..auth import AuthenticatedUser
     from ..config import SupabaseSettings, get_supabase_settings
     from ..schemas import BudgetCreate, BudgetUpdate, TransactionCreate, TransactionUpdate
+    from ..accounting.budget_periods import BudgetRule, Entry, evaluate
+    from ..accounting.dates import DateContext
+    from ..accounting.money import format_canonical
 except ImportError:
     from auth import AuthenticatedUser
     from config import SupabaseSettings, get_supabase_settings
     from schemas import BudgetCreate, BudgetUpdate, TransactionCreate, TransactionUpdate
+    from accounting.budget_periods import BudgetRule, Entry, evaluate
+    from accounting.dates import DateContext
+    from accounting.money import format_canonical
 
 
 logger = logging.getLogger(__name__)
@@ -29,6 +38,59 @@ _EMAIL_PATTERN = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 _BEARER_PATTERN = re.compile(r"Bearer\s+[A-Za-z0-9._~+/=-]+", re.IGNORECASE)
 _JWT_PATTERN = re.compile(r"\beyJ[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+){1,2}\b")
 _FILTER_PATTERN = re.compile(r"((?:^|[?&])[\w.]+=(?:eq|neq|gt|gte|lt|lte|like|ilike|in)\.)[^&]+")
+# PostgREST caps every response (max_rows, 1000 by default) without an error,
+# so list reads are paged. PAGE_SIZE must not exceed the server's max_rows for
+# the single-request fast path; correctness does not depend on it.
+PAGE_SIZE = 1000
+MAX_LIST_ROWS = 1_000_000
+_CONTENT_RANGE_TOTAL = re.compile(r"^(?:\d+-\d+|\*)/(\d+)$")
+POOL_SIZE = 32
+
+
+def _new_session() -> requests.Session:
+    """One keep-alive connection pool for all Supabase REST calls.
+
+    Reusing connections avoids a new TCP and TLS handshake per call, which is
+    paid on every hop between the API host and Supabase. The session holds no
+    per-user state: credentials are passed on each request, cookies are
+    refused (so nothing set by Supabase or its CDN is ever shared between
+    users), and redirects are not followed.
+    """
+    session = requests.Session()
+    session.cookies.set_policy(DefaultCookiePolicy(allowed_domains=[]))
+    adapter = requests.adapters.HTTPAdapter(pool_connections=4, pool_maxsize=POOL_SIZE, max_retries=0)
+    session.mount("https://", adapter)
+    session.mount("http://", adapter)
+    return session
+
+
+_SESSION = _new_session()
+# Independent reads of one request run side by side; small, process-wide pool.
+_READS = ThreadPoolExecutor(max_workers=8, thread_name_prefix="supabase-read")
+
+
+def _send(method: str, url: str, **kwargs):
+    return _SESSION.request(method, url, allow_redirects=False, **kwargs)
+
+
+def _in_parallel(*calls):
+    """Run zero-argument callables concurrently; return results in order.
+
+    Each runs in a copy of the caller's context (request-scoped context
+    variables stay visible). All calls finish before returning; the first
+    failure, in argument order, is re-raised.
+    """
+    futures = [_READS.submit(contextvars.copy_context().run, call) for call in calls]
+    outcomes = []
+    for future in futures:
+        try:
+            outcomes.append((True, future.result()))
+        except BaseException as exc:  # collected so every call completes first
+            outcomes.append((False, exc))
+    for ok, value in outcomes:
+        if not ok:
+            raise value
+    return [value for _, value in outcomes]
 
 
 @dataclass(frozen=True)
@@ -58,7 +120,7 @@ class SupabaseRestClient:
             **kwargs.pop("headers", {}),
         }
         try:
-            response = requests.request(
+            response = _send(
                 method,
                 f"{self.rest_url}/{upstream_path}",
                 headers=headers,
@@ -74,7 +136,8 @@ class SupabaseRestClient:
             _log_storage_failure(method, upstream_path, reason="request_exception", exc=exc)
             raise _storage_error() from exc
 
-        if response.status_code >= 400:
+        # Redirects are never followed (see _send); treat them as failures too.
+        if response.status_code >= 300:
             _log_storage_failure(
                 method,
                 upstream_path,
@@ -137,6 +200,7 @@ def _log_storage_failure(
     safe_status = status_code if type(status_code) is int and 100 <= status_code <= 599 else None
     safe_reason = reason if type(reason) is str and reason in {
         "http_error", "timeout", "request_exception", "malformed_json", "unexpected_json_shape",
+        "pagination_error",
     } else "unknown"
     exception_types = {
         requests.RequestException, requests.Timeout, requests.ConnectTimeout, requests.ReadTimeout,
@@ -228,14 +292,77 @@ def _require_rows(rows: list[dict[str, Any]], detail: str = "Record not found") 
     return rows
 
 
-def _money(value: Any) -> float:
-    return float(Decimal(str(value or "0")))
+def _decimal(value: Any) -> Decimal:
+    """Exact Decimal from a PostgREST numeric (JSON number or string)."""
+    return Decimal(str(value if value is not None else "0"))
+
+
+def _money(value: Any) -> str:
+    """Canonical exact money text, e.g. "1300.50"; never a binary float."""
+    return format_canonical(_decimal(value))
+
+
+def _category_id(row: dict[str, Any]) -> str:
+    return str((row.get("categories") or {}).get("id") or "uncategorized")
 
 
 def _category_name(category: dict[str, Any] | None) -> str:
     if not category:
         return "other"
     return str(category.get("name") or "other").lower()
+
+
+def _range_total(response) -> int | None:
+    match = _CONTENT_RANGE_TOTAL.match(str(getattr(response, "headers", {}).get("Content-Range", "")).strip())
+    return int(match.group(1)) if match else None
+
+
+def _pagination_failure(table: str) -> HTTPException:
+    _log_storage_failure("GET", table, reason="pagination_error")
+    return _storage_error()
+
+
+def _read_all(client: SupabaseRestClient, table: str, select: str, sort_column: str) -> list[dict[str, Any]]:
+    """Every row visible to the user, newest first, across PostgREST pages.
+
+    Keyset pagination on (sort_column desc, id desc): each page continues
+    strictly after the last row seen, so the cursor always advances and rows
+    are neither repeated nor skipped by offset drift. The first page asks for
+    an exact count, so a server row cap smaller than PAGE_SIZE still yields
+    every row; reading stops at the count or at an empty page.
+    """
+    base = f"{table}?select={select}&order={sort_column}.desc,id.desc&limit={PAGE_SIZE}"
+    rows: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    total: int | None = None
+    cursor: tuple[str, str] | None = None
+    while True:
+        path = base
+        headers = {}
+        if cursor is None:
+            headers["Prefer"] = "count=exact"
+        else:
+            value, row_id = (quote(part, safe="-:") for part in cursor)
+            path += f"&or=({sort_column}.lt.{value},and({sort_column}.eq.{value},id.lt.{row_id}))"
+        response = client.request("GET", path, headers=headers)
+        page = _json(response)
+        if cursor is None:
+            total = _range_total(response)
+        if not page:
+            break
+        for row in page:
+            row_id, value = row.get("id"), row.get(sort_column)
+            if not isinstance(row_id, str) or not isinstance(value, str) or row_id in seen:
+                raise _pagination_failure(table)
+            seen.add(row_id)
+            rows.append(row)
+        if len(rows) > MAX_LIST_ROWS:
+            raise _pagination_failure(table)
+        if total is not None and len(rows) >= total:
+            break
+        last = page[-1]
+        cursor = (last[sort_column], last["id"])
+    return rows
 
 
 def list_categories(client: SupabaseRestClient) -> list[dict[str, Any]]:
@@ -246,22 +373,76 @@ def list_categories(client: SupabaseRestClient) -> list[dict[str, Any]]:
 
 
 def list_budgets(client: SupabaseRestClient) -> list[dict[str, Any]]:
-    return _json(client.request(
-        "GET",
-        "budgets?select=id,amount,period,start_date,end_date,categories(id,name,type)&order=start_date.desc",
-    ))
+    return _read_all(client, "budgets", "id,amount,period,start_date,end_date,categories(id,name,type)", "start_date")
 
 
 def list_transactions(client: SupabaseRestClient) -> list[dict[str, Any]]:
-    return _json(client.request(
-        "GET",
-        "transactions?select=id,transaction_date,amount,note,type,categories(id,name,type)&order=transaction_date.desc",
-    ))
+    return _read_all(client, "transactions", "id,transaction_date,amount,note,type,categories(id,name,type)", "transaction_date")
 
 
-def dashboard_data(client: SupabaseRestClient) -> dict[str, Any]:
-    transaction_rows = list_transactions(client)
-    budget_rows = list_budgets(client)
+def _evaluate_budgets(
+    context: DateContext,
+    transaction_rows: list[dict[str, Any]],
+    budget_rows: list[dict[str, Any]],
+):
+    budget_rows = [row for row in budget_rows if row.get("categories")]
+    rules = [
+        BudgetRule(
+            id=str(row["id"]),
+            category_id=_category_id(row),
+            amount=_decimal(row["amount"]),
+            period=row["period"],
+            start_date=date.fromisoformat(row["start_date"]),
+            end_date=date.fromisoformat(row["end_date"]) if row.get("end_date") else None,
+        )
+        for row in budget_rows
+    ]
+    entries = [
+        Entry(_category_id(row), date.fromisoformat(row["transaction_date"]), _decimal(row["amount"]), row["type"])
+        for row in transaction_rows
+    ]
+    results, summary = evaluate(context, rules, entries)
+    items = [_budget_item(row, result) for row, result in zip(budget_rows, results)]
+    return items, summary
+
+
+def _budget_base(row: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "id": row["id"],
+        "category": _category_name(row.get("categories")),
+        "amount": _money(row["amount"]),
+        "period": row["period"],
+        "start_date": row["start_date"],
+        "end_date": row.get("end_date"),
+    }
+
+
+def _budget_item(row: dict[str, Any], result) -> dict[str, Any]:
+    window = result.window
+    return {
+        **_budget_base(row),
+        "active": result.active,
+        "period_start": window.start.isoformat() if window else None,
+        "period_end": (window.end_exclusive - timedelta(days=1)).isoformat() if window else None,
+        "spent": format_canonical(result.spent),
+        "remaining": format_canonical(result.remaining),
+    }
+
+
+def _summary_payload(summary) -> dict[str, Any]:
+    return {
+        "income": format_canonical(summary.income),
+        "expenses": format_canonical(summary.expenses),
+        "monthly_budget_total": format_canonical(summary.monthly_budget_total),
+        "monthly_budget_spent": format_canonical(summary.monthly_budget_spent),
+        "left_to_spend": format_canonical(summary.left_to_spend),
+        "spent_outside_budgets": format_canonical(summary.spent_outside_budgets),
+        "overlapping_budget_ids": list(summary.overlapping_budget_ids),
+    }
+
+
+def dashboard_data(client: SupabaseRestClient, context: DateContext) -> dict[str, Any]:
+    transaction_rows, budget_rows = _in_parallel(lambda: list_transactions(client), lambda: list_budgets(client))
     transactions = [
         {
             "id": row["id"],
@@ -273,61 +454,30 @@ def dashboard_data(client: SupabaseRestClient) -> dict[str, Any]:
         }
         for row in transaction_rows
     ]
-    budgets = {
-        _category_name(row.get("categories")): _money(row["amount"])
-        for row in budget_rows
-        if row.get("categories")
-    }
+    items, summary = _evaluate_budgets(context, transaction_rows, budget_rows)
 
     return {
         "config": {
             "currency": "₹",
-            "monthlyBudget": sum(budgets.values()) if budgets else 0,
-            "budgets": budgets,
-            "budgetItems": [_budget_payload(row, transactions) for row in budget_rows if row.get("categories")],
+            "month": context.selected_month,
+            "monthlyBudget": format_canonical(summary.monthly_budget_total),
+            # Legacy map: active monthly budgets only (first per category).
+            "budgets": {
+                item["category"]: item["amount"]
+                for item in reversed(items)
+                if item["period"] == "monthly" and item["active"]
+            },
+            "budgetItems": items,
+            "summary": _summary_payload(summary),
         },
         "transactions": transactions,
     }
 
 
-def _budget_payload(row: dict[str, Any], transactions: list[dict[str, Any]]) -> dict[str, Any]:
-    category = _category_name(row.get("categories"))
-    spent = sum(
-        _money(txn["amount"])
-        for txn in transactions
-        if str(txn.get("type", "")).lower() == "expense"
-        and str(txn.get("category", "")).lower() == category
-    )
-    amount = _money(row["amount"])
-
-    return {
-        "id": row["id"],
-        "category": category,
-        "amount": amount,
-        "period": row["period"],
-        "start_date": row["start_date"],
-        "end_date": row.get("end_date"),
-        "spent": spent,
-        "remaining": amount - spent,
-    }
-
-
-def budget_payload(client: SupabaseRestClient) -> dict[str, Any]:
-    transactions = [
-        {
-            "category": _category_name(row.get("categories")),
-            "amount": _money(row["amount"]),
-            "type": row["type"],
-        }
-        for row in list_transactions(client)
-    ]
-    return {
-        "budgets": [
-            _budget_payload(row, transactions)
-            for row in list_budgets(client)
-            if row.get("categories")
-        ]
-    }
+def budget_payload(client: SupabaseRestClient, context: DateContext) -> dict[str, Any]:
+    transaction_rows, budget_rows = _in_parallel(lambda: list_transactions(client), lambda: list_budgets(client))
+    items, _ = _evaluate_budgets(context, transaction_rows, budget_rows)
+    return {"budgets": items}
 
 
 def _find_category(client: SupabaseRestClient, name: str, txn_type: str) -> dict[str, Any]:
@@ -344,7 +494,7 @@ def create_transaction(client: SupabaseRestClient, transaction: TransactionCreat
     payload = {
         "user_id": client.user.user_id,
         "category_id": category["id"],
-        "amount": transaction.amount,
+        "amount": format_canonical(transaction.amount),
         "type": transaction.type,
         "transaction_date": transaction.date.isoformat(),
         "note": transaction.note or transaction.category,
@@ -367,19 +517,19 @@ def create_budget(client: SupabaseRestClient, budget: BudgetCreate) -> dict[str,
         json={
             "user_id": client.user.user_id,
             "category_id": category["id"],
-            "amount": budget.amount,
+            "amount": format_canonical(budget.amount),
             "period": budget.period,
             "start_date": budget.start_date.isoformat(),
             "end_date": budget.end_date.isoformat() if budget.end_date else None,
         },
     )
-    return _budget_payload(_affected_rows(response)[0], [])
+    return _budget_base(_affected_rows(response)[0])
 
 
 def update_budget(client: SupabaseRestClient, budget_id: str, budget: BudgetUpdate) -> dict[str, Any]:
     payload: dict[str, Any] = {}
     if budget.amount is not None:
-        payload["amount"] = budget.amount
+        payload["amount"] = format_canonical(budget.amount)
     if budget.period is not None:
         payload["period"] = budget.period
     if budget.start_date is not None:
@@ -394,7 +544,7 @@ def update_budget(client: SupabaseRestClient, budget_id: str, budget: BudgetUpda
             "GET",
             f"budgets?select=id,amount,period,start_date,end_date,categories(id,name,type)&id=eq.{quote(budget_id)}&limit=1",
         ))
-        return _budget_payload(_require_rows(existing, "Budget not found")[0], [])
+        return _budget_base(_require_rows(existing, "Budget not found")[0])
 
     response = client.request(
         "PATCH",
@@ -402,7 +552,7 @@ def update_budget(client: SupabaseRestClient, budget_id: str, budget: BudgetUpda
         headers={"Content-Type": "application/json", "Prefer": "return=representation"},
         json=payload,
     )
-    return _budget_payload(_affected_rows(response, "Budget not found")[0], [])
+    return _budget_base(_affected_rows(response, "Budget not found")[0])
 
 
 def delete_budget(client: SupabaseRestClient, budget_id: str) -> dict[str, str]:
@@ -418,7 +568,7 @@ def delete_budget(client: SupabaseRestClient, budget_id: str) -> dict[str, str]:
 def update_transaction(client: SupabaseRestClient, transaction_id: str, transaction: TransactionUpdate) -> dict[str, str]:
     payload: dict[str, Any] = {}
     if transaction.amount is not None:
-        payload["amount"] = transaction.amount
+        payload["amount"] = format_canonical(transaction.amount)
     if transaction.date is not None:
         payload["transaction_date"] = transaction.date.isoformat()
     if transaction.note is not None:
@@ -460,14 +610,14 @@ def delete_transaction(client: SupabaseRestClient, transaction_id: str) -> dict[
     return {"status": "success"}
 
 
-def export_csv(client: SupabaseRestClient) -> str:
+def export_csv(client: SupabaseRestClient, context: DateContext) -> str:
     output = io.StringIO()
     writer = csv.writer(output)
     writer.writerow(["ID", "Date", "Category", "Amount", "Note", "Type"])
-    for txn in dashboard_data(client)["transactions"]:
+    for txn in dashboard_data(client, context)["transactions"]:
         writer.writerow([txn["id"], txn["date"], txn["category"], txn["amount"], txn["note"], txn["type"]])
     return output.getvalue()
 
 
-def backup_json(client: SupabaseRestClient) -> dict[str, Any]:
-    return dashboard_data(client)
+def backup_json(client: SupabaseRestClient, context: DateContext) -> dict[str, Any]:
+    return dashboard_data(client, context)

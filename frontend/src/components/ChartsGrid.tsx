@@ -1,3 +1,4 @@
+// Legacy, not rendered by the app. Display-only float conversion; the live UI uses utils/money.
 import {
   Cell,
   Line,
@@ -56,7 +57,7 @@ export default function ChartsGrid({ txns, config }: ChartsGridProps) {
   const totalSpent = expenses.reduce((sum, txn) => sum + toAmount(txn.amount), 0);
   const today = new Date();
   const totalDays = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
-  const dailyExpectedBurn = config.monthlyBudget / totalDays;
+  const dailyExpectedBurn = toAmount(config.monthlyBudget) / totalDays;
   const catTotals: Record<string, number> = {};
 
   expenses.forEach((txn) => {

@@ -1,0 +1,695 @@
+{
+  "captured_at_IST": "2026-10-22T19:34:14.211159+05:30",
+  "repositories": [
+    {
+      "root": "C:\\Yash Personal\\Trakoria",
+      "head": {
+        "exit": 0,
+        "stdout": "df0365d4d91a79978d89a62c2a01ac433e51678c\n",
+        "stderr": ""
+      },
+      "branch": {
+        "exit": 0,
+        "stdout": "main\n",
+        "stderr": ""
+      },
+      "status": {
+        "exit": 0,
+        "stdout": " M backend/auth.py\n M backend/tests/test_supabase_rls_integration.py\n M docs/SUPABASE_MIGRATION_CHECKLIST.md\n M docs/progress/DEVELOPMENT_LOG.md\n M frontend/src/App.tsx\n M frontend/src/__tests__/auth/AuthProvider.test.tsx\n M frontend/src/__tests__/components/AuthPanel.test.tsx\n M frontend/src/__tests__/pages/AuthCallbackPage.test.tsx\n M frontend/src/__tests__/pages/PasswordRecoveryPage.test.tsx\n M frontend/src/__tests__/services/api.test.ts\n M frontend/src/auth/AuthProvider.tsx\n M frontend/src/auth/auth-context.ts\n M frontend/src/components/auth/AccountBoard.tsx\n M frontend/src/hooks/useTransactions.ts\n M frontend/src/pages/AuthCallbackPage.tsx\n M frontend/src/pages/PasswordRecoveryPage.tsx\n M frontend/src/services/api.ts\n M frontend/src/test/setup.ts\n M frontend/vite.config.js\n M supabase/config.toml\n?? backend/tests/test_auth_jwks_cache.py\n?? backend/tests/test_local_supabase_safety.py\n?? docs/SUPABASE_DATA_API_GRANTS_AUDIT.md\n?? docs/progress/handovers/2026-10-22-eod-01a163e8/offline-checks.json\n?? frontend/src/__tests__/auth/AuthActionRaces.test.tsx\n?? frontend/src/__tests__/auth/AuthLifecycle.test.tsx\n?? frontend/src/__tests__/auth/AuthRouteIntegration.test.tsx\n?? frontend/src/__tests__/auth/AuthStorage.test.tsx\n?? frontend/src/__tests__/auth/useAuthNavigation.test.tsx\n?? frontend/src/__tests__/hooks/useTransactionsRaces.test.tsx\n?? frontend/src/__tests__/pages/AuthCallbackRegression.test.tsx\n?? frontend/src/__tests__/services/SupabaseRefresh.test.ts\n?? frontend/src/__tests__/services/identity.test.ts\n?? frontend/src/auth/useAuthNavigation.ts\n?? frontend/src/auth/useBackendIdentity.ts\n?? frontend/src/services/identity.ts\n?? frontend/src/test/auth-fixtures.ts\n?? supabase/review/data_api_grants_audit.sql\n?? supabase/tests/data_api_grants.test.sql\n?? supabase/tests/test_data_api_grants.py\n",
+        "stderr": ""
+      },
+      "staged": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "diff_check": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": "warning: in the working copy of 'docs/SUPABASE_MIGRATION_CHECKLIST.md', LF will be replaced by CRLF the next time Git touches it\nwarning: in the working copy of 'docs/progress/DEVELOPMENT_LOG.md', LF will be replaced by CRLF the next time Git touches it\n"
+      },
+      "files": [
+        {
+          "status": " M",
+          "path": "backend/auth.py",
+          "sha256": "19b73907ae0deb58d91917e98bf8ef1b178c00b622b95274d4626d39b57e136e"
+        },
+        {
+          "status": " M",
+          "path": "backend/tests/test_supabase_rls_integration.py",
+          "sha256": "1929a20f99394b6bd775ac69a35227a122d336dadc794907e9d62881ef7fe33c"
+        },
+        {
+          "status": " M",
+          "path": "docs/SUPABASE_MIGRATION_CHECKLIST.md",
+          "sha256": "923f26304055a144b05ba22e151cb6062f73d21fee02bf7d86877b07d41aecd0"
+        },
+        {
+          "status": " M",
+          "path": "docs/progress/DEVELOPMENT_LOG.md",
+          "sha256": "7fc6ab99073100c10a7ea6b7b6d6edf92d8dd0dba3f1d6e79e019144b4c99a07"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/App.tsx",
+          "sha256": "88f27f07a80d52582487c54ef865bbbf58c28452938b701749382af10be76dfb"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/__tests__/auth/AuthProvider.test.tsx",
+          "sha256": "ca9ec9fc916ca798a4fb085e7c781ac33862ec297134fca128ac1b3691a7f4fb"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/__tests__/components/AuthPanel.test.tsx",
+          "sha256": "55767bc1dc80e1b50454acdd529480a1479907f4c7f598a0d6f04b802b6fa345"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/__tests__/pages/AuthCallbackPage.test.tsx",
+          "sha256": "e6c691ef782f08f02d86a48ffa34c07e287ba5423e18028dd73f9d6b983667ce"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/__tests__/pages/PasswordRecoveryPage.test.tsx",
+          "sha256": "6bf6ced8ad9c86ab8b041cd9c284bef46705b2c58f29f99df15beb393b0201c2"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/__tests__/services/api.test.ts",
+          "sha256": "d31b50bbd360be632e52b53e84decf60be198fa0948ff076b3e28a47bad41f77"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/auth/AuthProvider.tsx",
+          "sha256": "22efaff23177038774e6392d57d89504f9f18d5826fc342452b11856833ec7d8"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/auth/auth-context.ts",
+          "sha256": "613ae0f69e7358cc23e6db527d44ae8ec4c9b9171298d7fe2b458ad8b9a00388"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/components/auth/AccountBoard.tsx",
+          "sha256": "931d5cc15751d7bf8599e9f9b1ebdde94ffc00a82e887ca0fd4be21c51b1d336"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/hooks/useTransactions.ts",
+          "sha256": "c40cb61847b9df6b2a0530fd14a31f3119c39ee3f1a4f8876a08eceeaf23f9d0"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/pages/AuthCallbackPage.tsx",
+          "sha256": "31b9ee978bb34fc22a6705187a783d8085a1b853660d84d6a00365690d92248f"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/pages/PasswordRecoveryPage.tsx",
+          "sha256": "8ab384a43b2abcec37024d9cc9d1f50eccc799b9bad95b3642bbd036977b306e"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/services/api.ts",
+          "sha256": "7b783165896ffe32ba1937d5373508e1787831e3e57adfb430d29fc73eaefbd6"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/test/setup.ts",
+          "sha256": "879b811ed412091e1421741b326ba39f33b4ff89ca337dbd5222a1a91647290d"
+        },
+        {
+          "status": " M",
+          "path": "frontend/vite.config.js",
+          "sha256": "01dabb9088c827845c0b6b97ad5c59ca406e78d97211f8a90f2eb5ce13a1da58"
+        },
+        {
+          "status": " M",
+          "path": "supabase/config.toml",
+          "sha256": "c6b0ab83f405ad588fae06b1cb88b008768d874677d1ad9fbeb0b4701f2a25ca"
+        },
+        {
+          "status": "??",
+          "path": "backend/tests/test_auth_jwks_cache.py",
+          "sha256": "32491f9f84a33f23405446f056573c9b44f3579cc31c168ea2f97a5ff99c05be"
+        },
+        {
+          "status": "??",
+          "path": "backend/tests/test_local_supabase_safety.py",
+          "sha256": "d41174a4e19f24274bce87690ce0e5cb6bf4fd5a1bfb006f12bb0a7dc8996438"
+        },
+        {
+          "status": "??",
+          "path": "docs/SUPABASE_DATA_API_GRANTS_AUDIT.md",
+          "sha256": "4b5ca31c70d1591bf8eddb404fca2ada808d3dd443c552616a5be1b7c4cbe68f"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/__tests__/auth/AuthActionRaces.test.tsx",
+          "sha256": "048786277002f69d2a1db25c019fc19b9d4cf9a20c3685c3afb74c4905e01ac3"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/__tests__/auth/AuthLifecycle.test.tsx",
+          "sha256": "f7551732a8da77235b06e2a4560e678e335c3c0213f23eb1baa7f9540218e4d4"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/__tests__/auth/AuthRouteIntegration.test.tsx",
+          "sha256": "fde04e2173d062cfdac51b8100526bed7450637f92bd4f542fd2eccdbee893c7"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/__tests__/auth/AuthStorage.test.tsx",
+          "sha256": "6b2ce797fe222b4a30692d5eb4d63136ff56796c947b0459d5caf22d4d917acd"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/__tests__/auth/useAuthNavigation.test.tsx",
+          "sha256": "ad0e031af14f25f5dd571fe261467a48f921e3a248e51813602ef673329bcc53"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/__tests__/hooks/useTransactionsRaces.test.tsx",
+          "sha256": "d34f205e8dea2e41251988f9cf1b279631a933dc67d8f8e4d25ccb1fcaa2caa9"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/__tests__/pages/AuthCallbackRegression.test.tsx",
+          "sha256": "7f7e382437c3e997309bae40a8d47bd398efb21ca711901f7b1d61b76c090816"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/__tests__/services/SupabaseRefresh.test.ts",
+          "sha256": "be62ee02e4ab476d93c7b6b092bfacbc463759430f9a55438af0ec07456d69d8"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/__tests__/services/identity.test.ts",
+          "sha256": "12624cfc15974a9ffbce591955e1da9fb1b1ef5b3a7bb7cc267c1b3aca511113"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/auth/useAuthNavigation.ts",
+          "sha256": "44b8ae737d7b2164fc41bbef93d355c34145384785f5ba95892732a8f2aa186e"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/auth/useBackendIdentity.ts",
+          "sha256": "122f0dca8a45552f9d419b2467ddb5d1e926e3f969b2917b6d8249aec4533bf4"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/services/identity.ts",
+          "sha256": "e17fe13295cf006eddb19fd2a292aed0efbfe2689649458768a2090276f17899"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/test/auth-fixtures.ts",
+          "sha256": "380119e4fec1e5d35460dbb63d9696c8c25ff532fc2f53b6ad80ced7b8356961"
+        },
+        {
+          "status": "??",
+          "path": "supabase/review/data_api_grants_audit.sql",
+          "sha256": "9280b21378bdcaf405a355ebe31b5d02ec93cc2c61ca31dd3173474e6220c3e2"
+        },
+        {
+          "status": "??",
+          "path": "supabase/tests/data_api_grants.test.sql",
+          "sha256": "ffd43c755067d5f9ee847365802eb4f54ead8d0a623820e19d83ac774d99f79d"
+        },
+        {
+          "status": "??",
+          "path": "supabase/tests/test_data_api_grants.py",
+          "sha256": "28d3dcbd70c589f0e223f4014f6da1d89f413ed9fd986905a0d160041202b690"
+        }
+      ]
+    },
+    {
+      "root": "C:\\Yash Personal\\Trakoria-integration\\t012-auth-review-20261021",
+      "head": {
+        "exit": 0,
+        "stdout": "df0365d4d91a79978d89a62c2a01ac433e51678c\n",
+        "stderr": ""
+      },
+      "branch": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": ""
+      },
+      "status": {
+        "exit": 0,
+        "stdout": " M backend/auth.py\n M backend/tests/test_supabase_rls_integration.py\n M docs/progress/DEVELOPMENT_LOG.md\n M frontend/src/App.tsx\n M frontend/src/__tests__/auth/AuthProvider.test.tsx\n M frontend/src/__tests__/components/AuthPanel.test.tsx\n M frontend/src/__tests__/pages/AuthCallbackPage.test.tsx\n M frontend/src/__tests__/pages/PasswordRecoveryPage.test.tsx\n M frontend/src/__tests__/services/api.test.ts\n M frontend/src/auth/AuthProvider.tsx\n M frontend/src/auth/auth-context.ts\n M frontend/src/components/auth/AccountBoard.tsx\n M frontend/src/hooks/useTransactions.ts\n M frontend/src/pages/AuthCallbackPage.tsx\n M frontend/src/pages/PasswordRecoveryPage.tsx\n M frontend/src/services/api.ts\n M frontend/src/test/setup.ts\n M frontend/vite.config.js\n?? backend/tests/test_auth_jwks_cache.py\n?? backend/tests/test_local_supabase_safety.py\n?? frontend/src/__tests__/auth/AuthActionRaces.implementation.test.tsx\n?? frontend/src/__tests__/auth/AuthActionRaces.test.tsx\n?? frontend/src/__tests__/auth/AuthLifecycle.test.tsx\n?? frontend/src/__tests__/auth/AuthRouteIntegration.test.tsx\n?? frontend/src/__tests__/auth/AuthStorage.test.tsx\n?? frontend/src/__tests__/auth/RecoveryCompletionRaces.test.tsx\n?? frontend/src/__tests__/auth/useAuthNavigation.test.tsx\n?? frontend/src/__tests__/hooks/useTransactionsRaces.implementation.test.tsx\n?? frontend/src/__tests__/hooks/useTransactionsRaces.test.tsx\n?? frontend/src/__tests__/pages/AuthCallbackRegression.test.tsx\n?? frontend/src/__tests__/services/SupabaseRefresh.test.ts\n?? frontend/src/__tests__/services/identity.test.ts\n?? frontend/src/auth/useAuthNavigation.ts\n?? frontend/src/auth/useBackendIdentity.ts\n?? frontend/src/services/identity.ts\n?? frontend/src/test/auth-fixtures.ts\n",
+        "stderr": ""
+      },
+      "staged": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "diff_check": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": "warning: in the working copy of 'docs/progress/DEVELOPMENT_LOG.md', LF will be replaced by CRLF the next time Git touches it\n"
+      },
+      "files": [
+        {
+          "status": " M",
+          "path": "backend/auth.py",
+          "sha256": "19b73907ae0deb58d91917e98bf8ef1b178c00b622b95274d4626d39b57e136e"
+        },
+        {
+          "status": " M",
+          "path": "backend/tests/test_supabase_rls_integration.py",
+          "sha256": "1929a20f99394b6bd775ac69a35227a122d336dadc794907e9d62881ef7fe33c"
+        },
+        {
+          "status": " M",
+          "path": "docs/progress/DEVELOPMENT_LOG.md",
+          "sha256": "6ff8f9aafdcf824337d7b3df181dda746a6924db2ccafa37d3b324016c1e1598"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/App.tsx",
+          "sha256": "88f27f07a80d52582487c54ef865bbbf58c28452938b701749382af10be76dfb"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/__tests__/auth/AuthProvider.test.tsx",
+          "sha256": "ca9ec9fc916ca798a4fb085e7c781ac33862ec297134fca128ac1b3691a7f4fb"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/__tests__/components/AuthPanel.test.tsx",
+          "sha256": "55767bc1dc80e1b50454acdd529480a1479907f4c7f598a0d6f04b802b6fa345"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/__tests__/pages/AuthCallbackPage.test.tsx",
+          "sha256": "e6c691ef782f08f02d86a48ffa34c07e287ba5423e18028dd73f9d6b983667ce"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/__tests__/pages/PasswordRecoveryPage.test.tsx",
+          "sha256": "6bf6ced8ad9c86ab8b041cd9c284bef46705b2c58f29f99df15beb393b0201c2"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/__tests__/services/api.test.ts",
+          "sha256": "d31b50bbd360be632e52b53e84decf60be198fa0948ff076b3e28a47bad41f77"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/auth/AuthProvider.tsx",
+          "sha256": "37f74da5d2de693915d9ad00d9057534c5508f8cbc231c4b57175466b96e33be"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/auth/auth-context.ts",
+          "sha256": "613ae0f69e7358cc23e6db527d44ae8ec4c9b9171298d7fe2b458ad8b9a00388"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/components/auth/AccountBoard.tsx",
+          "sha256": "931d5cc15751d7bf8599e9f9b1ebdde94ffc00a82e887ca0fd4be21c51b1d336"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/hooks/useTransactions.ts",
+          "sha256": "c40cb61847b9df6b2a0530fd14a31f3119c39ee3f1a4f8876a08eceeaf23f9d0"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/pages/AuthCallbackPage.tsx",
+          "sha256": "31b9ee978bb34fc22a6705187a783d8085a1b853660d84d6a00365690d92248f"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/pages/PasswordRecoveryPage.tsx",
+          "sha256": "8ab384a43b2abcec37024d9cc9d1f50eccc799b9bad95b3642bbd036977b306e"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/services/api.ts",
+          "sha256": "7b783165896ffe32ba1937d5373508e1787831e3e57adfb430d29fc73eaefbd6"
+        },
+        {
+          "status": " M",
+          "path": "frontend/src/test/setup.ts",
+          "sha256": "879b811ed412091e1421741b326ba39f33b4ff89ca337dbd5222a1a91647290d"
+        },
+        {
+          "status": " M",
+          "path": "frontend/vite.config.js",
+          "sha256": "01dabb9088c827845c0b6b97ad5c59ca406e78d97211f8a90f2eb5ce13a1da58"
+        },
+        {
+          "status": "??",
+          "path": "backend/tests/test_auth_jwks_cache.py",
+          "sha256": "32491f9f84a33f23405446f056573c9b44f3579cc31c168ea2f97a5ff99c05be"
+        },
+        {
+          "status": "??",
+          "path": "backend/tests/test_local_supabase_safety.py",
+          "sha256": "d41174a4e19f24274bce87690ce0e5cb6bf4fd5a1bfb006f12bb0a7dc8996438"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/__tests__/auth/AuthActionRaces.implementation.test.tsx",
+          "sha256": "aa48f823a85bf2ef5be7ce382b9fa3963c7a133c0a176e1311cc09b83835eb00"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/__tests__/auth/AuthActionRaces.test.tsx",
+          "sha256": "a047e7d40f623fcf356b159f134db800d4393c13fa62e6676b49540f28d26a99"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/__tests__/auth/AuthLifecycle.test.tsx",
+          "sha256": "f7551732a8da77235b06e2a4560e678e335c3c0213f23eb1baa7f9540218e4d4"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/__tests__/auth/AuthRouteIntegration.test.tsx",
+          "sha256": "fde04e2173d062cfdac51b8100526bed7450637f92bd4f542fd2eccdbee893c7"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/__tests__/auth/AuthStorage.test.tsx",
+          "sha256": "6b2ce797fe222b4a30692d5eb4d63136ff56796c947b0459d5caf22d4d917acd"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/__tests__/auth/RecoveryCompletionRaces.test.tsx",
+          "sha256": "fb01003734ddf6560a1381b8db25316283c864db28dba8cc655e7aa80381a87e"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/__tests__/auth/useAuthNavigation.test.tsx",
+          "sha256": "ad0e031af14f25f5dd571fe261467a48f921e3a248e51813602ef673329bcc53"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/__tests__/hooks/useTransactionsRaces.implementation.test.tsx",
+          "sha256": "56f88a4ade6b23b903c603c71f1417ee808b6575f6659ba90336d88a66daf940"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/__tests__/hooks/useTransactionsRaces.test.tsx",
+          "sha256": "65258e805feba83283a8ac4a218adf63759dac8a2408a154a31e9b6a1cbe829e"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/__tests__/pages/AuthCallbackRegression.test.tsx",
+          "sha256": "7f7e382437c3e997309bae40a8d47bd398efb21ca711901f7b1d61b76c090816"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/__tests__/services/SupabaseRefresh.test.ts",
+          "sha256": "be62ee02e4ab476d93c7b6b092bfacbc463759430f9a55438af0ec07456d69d8"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/__tests__/services/identity.test.ts",
+          "sha256": "12624cfc15974a9ffbce591955e1da9fb1b1ef5b3a7bb7cc267c1b3aca511113"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/auth/useAuthNavigation.ts",
+          "sha256": "44b8ae737d7b2164fc41bbef93d355c34145384785f5ba95892732a8f2aa186e"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/auth/useBackendIdentity.ts",
+          "sha256": "122f0dca8a45552f9d419b2467ddb5d1e926e3f969b2917b6d8249aec4533bf4"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/services/identity.ts",
+          "sha256": "e17fe13295cf006eddb19fd2a292aed0efbfe2689649458768a2090276f17899"
+        },
+        {
+          "status": "??",
+          "path": "frontend/src/test/auth-fixtures.ts",
+          "sha256": "380119e4fec1e5d35460dbb63d9696c8c25ff532fc2f53b6ad80ced7b8356961"
+        }
+      ]
+    },
+    {
+      "root": "C:\\Yash Personal\\Trakoria-worktrees\\grants-audit",
+      "head": {
+        "exit": 0,
+        "stdout": "df0365d4d91a79978d89a62c2a01ac433e51678c\n",
+        "stderr": ""
+      },
+      "branch": {
+        "exit": 0,
+        "stdout": "codex/supabase-grants-audit\n",
+        "stderr": ""
+      },
+      "status": {
+        "exit": 0,
+        "stdout": " M backend/tests/test_secure_financial_local_integration.py\n M backend/tests/test_supabase_rls_integration.py\n M docs/SUPABASE_MIGRATION_CHECKLIST.md\n M docs/progress/DEVELOPMENT_LOG.md\n M supabase/config.toml\n?? backend/tests/local_supabase_safety.py\n?? docs/SUPABASE_DATA_API_GRANTS_AUDIT.md\n?? docs/SUPABASE_GRANTS_RLS_SECURITY_REVIEW.md\n?? supabase/review/data_api_grants_audit.sql\n?? supabase/tests/data_api_grants.test.sql\n?? supabase/tests/test_data_api_grants.py\n?? supabase/tests/test_foundation_security_contracts.py\n?? supabase/tests/test_grants_policy_contracts.py\n?? supabase/tests/test_local_supabase_safety.py\n",
+        "stderr": ""
+      },
+      "staged": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "diff_check": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": "warning: in the working copy of 'docs/SUPABASE_MIGRATION_CHECKLIST.md', LF will be replaced by CRLF the next time Git touches it\n"
+      },
+      "files": [
+        {
+          "status": " M",
+          "path": "backend/tests/test_secure_financial_local_integration.py",
+          "sha256": "feff2a37f1b9647c2026a4b82a89b7a25a84713d8ecebb8b7b2258226a794c71"
+        },
+        {
+          "status": " M",
+          "path": "backend/tests/test_supabase_rls_integration.py",
+          "sha256": "b455ebf0ae656e09773b5b7cb69cd83b29163f0339950f0a34b3bc807c9b790c"
+        },
+        {
+          "status": " M",
+          "path": "docs/SUPABASE_MIGRATION_CHECKLIST.md",
+          "sha256": "923f26304055a144b05ba22e151cb6062f73d21fee02bf7d86877b07d41aecd0"
+        },
+        {
+          "status": " M",
+          "path": "docs/progress/DEVELOPMENT_LOG.md",
+          "sha256": "9925721e00e152c1fac2e85978ba8dfa54c53155100ba9a2262c47111acdee4b"
+        },
+        {
+          "status": " M",
+          "path": "supabase/config.toml",
+          "sha256": "c6b0ab83f405ad588fae06b1cb88b008768d874677d1ad9fbeb0b4701f2a25ca"
+        },
+        {
+          "status": "??",
+          "path": "backend/tests/local_supabase_safety.py",
+          "sha256": "f538c8d658d46c4d8dffdee2afe80cad47c162d5876941f052f86f0d22a27a02"
+        },
+        {
+          "status": "??",
+          "path": "docs/SUPABASE_DATA_API_GRANTS_AUDIT.md",
+          "sha256": "58581a5be39b5b37ce48d55265daf3e39347f04aa0d85bba275fd6eb6bf64f4c"
+        },
+        {
+          "status": "??",
+          "path": "docs/SUPABASE_GRANTS_RLS_SECURITY_REVIEW.md",
+          "sha256": "3c6cf238c59f815b1c3589c5a544945d24adbfec6d77f45e5c27a745e1aaf07b"
+        },
+        {
+          "status": "??",
+          "path": "supabase/review/data_api_grants_audit.sql",
+          "sha256": "9280b21378bdcaf405a355ebe31b5d02ec93cc2c61ca31dd3173474e6220c3e2"
+        },
+        {
+          "status": "??",
+          "path": "supabase/tests/data_api_grants.test.sql",
+          "sha256": "ffd43c755067d5f9ee847365802eb4f54ead8d0a623820e19d83ac774d99f79d"
+        },
+        {
+          "status": "??",
+          "path": "supabase/tests/test_data_api_grants.py",
+          "sha256": "845ecd410f510cbeacad0997a700fc0b97ee74e32aa28e5ccf67ab2c3eb9dd92"
+        },
+        {
+          "status": "??",
+          "path": "supabase/tests/test_foundation_security_contracts.py",
+          "sha256": "fdecfce5c147c3f69d2e102c8dc30b868c92c59b75e768c3effbe869493ff364"
+        },
+        {
+          "status": "??",
+          "path": "supabase/tests/test_grants_policy_contracts.py",
+          "sha256": "e23487f9bd000dd0bd4485eac344638f48526cf69a7c6008ad861f491b1e7334"
+        },
+        {
+          "status": "??",
+          "path": "supabase/tests/test_local_supabase_safety.py",
+          "sha256": "aa4995158c045764e191fa572a087314dff48fd01f373de1980485224465b1fe"
+        }
+      ]
+    },
+    {
+      "root": "C:\\Yash Personal\\Trakoria-worktrees\\secure-data-latency",
+      "head": {
+        "exit": 0,
+        "stdout": "df0365d4d91a79978d89a62c2a01ac433e51678c\n",
+        "stderr": ""
+      },
+      "branch": {
+        "exit": 0,
+        "stdout": "investigation/secure-data-latency\n",
+        "stderr": ""
+      },
+      "status": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "staged": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "diff_check": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "files": []
+    }
+  ],
+  "diagnostic": {
+    "root": "C:\\Yash Personal\\Trakoria-diagnostics\\secure-data-latency-20261021-a1",
+    "git_repository": false,
+    "files": [
+      {
+        "path": "adapters.py",
+        "sha256": "5e878edc074146e22435fe41729150f39e5490c7dd9eb421d0d83be31c47e1ce"
+      },
+      {
+        "path": "compatibility-results.json",
+        "sha256": "cb99983f4644c2853f979a847a61a6b70ad8672e73ed1349106cb4146650dfd6"
+      },
+      {
+        "path": "history/runtime-compat-20261022-a1/adapters.py",
+        "sha256": "5e878edc074146e22435fe41729150f39e5490c7dd9eb421d0d83be31c47e1ce"
+      },
+      {
+        "path": "history/runtime-compat-20261022-a1/compatibility-results.json",
+        "sha256": "cb99983f4644c2853f979a847a61a6b70ad8672e73ed1349106cb4146650dfd6"
+      },
+      {
+        "path": "history/runtime-compat-20261022-a1/instrumentation.py",
+        "sha256": "f3cc1a14ed30eb3b97016d2cf15e86cf9db1850dda8a502eb1efc6670b76c182"
+      },
+      {
+        "path": "history/runtime-compat-20261022-a1/manifest.json",
+        "sha256": "845c77faaac625a1422c7ee8a397ab98f9404dac40b8b6a69423d1bf988569a0"
+      },
+      {
+        "path": "history/runtime-compat-20261022-a1/README.md",
+        "sha256": "0ebe1ae62b57d4b1686322279e0c3aa7007b6cb527a64164a8b43817a6831bd6"
+      },
+      {
+        "path": "history/runtime-compat-20261022-a1/REPORT.md",
+        "sha256": "b059fb3b9fb3f241b4f8ba6a2c621058d50f74581001d49f3c1c4e401f1d2778"
+      },
+      {
+        "path": "history/runtime-compat-20261022-a1/run_tests.py",
+        "sha256": "08a1c535e3df69cb54fb4f3d929f3170bba00f6a41e7462f22361c027991c984"
+      },
+      {
+        "path": "history/runtime-compat-20261022-a1/runner.py",
+        "sha256": "1f8458721d785ba2cda4bb26e61895877bdb541b529449ef57a2794c75335625"
+      },
+      {
+        "path": "history/runtime-compat-20261022-a1/support.py",
+        "sha256": "2d85bfb43d921a5e4f8e23fe8e909d7af7bca687046622ece31a4d3d7f77fa39"
+      },
+      {
+        "path": "history/runtime-compat-20261022-a1/test-results-01.json",
+        "sha256": "b5e8494d251fcc7679270114fd49e5f5f70795eb3e6f505eebc1f525f926b8f4"
+      },
+      {
+        "path": "history/runtime-compat-20261022-a1/test-results-02.json",
+        "sha256": "c8a701c3c7bc233ecc7ad7c42f38d7da8c744b47e15e91a5f58288c3eb0f099e"
+      },
+      {
+        "path": "history/runtime-compat-20261022-a1/test-results-03.json",
+        "sha256": "2bf187024ee637cdd0ed8170efb0f635c4c22ce47b6e5dff082414d101611bb5"
+      },
+      {
+        "path": "history/runtime-compat-20261022-a1/test-results-summary.json",
+        "sha256": "176aae5056aa4493161e8d33c5c99cf6d672e1dcd35cd336ecf8c817973397bf"
+      },
+      {
+        "path": "history/runtime-compat-20261022-a1/tests/test_baseline.py",
+        "sha256": "abac7a707adf9e281675ebde32b745c5acd0b396e76eec7d83da7e05097abc7e"
+      },
+      {
+        "path": "history/runtime-compat-20261022-a1/tests/test_core.py",
+        "sha256": "869ae58f9a1047a187af461e55fe4b84b57e8d3f12abf858e6c86e9136d41481"
+      },
+      {
+        "path": "instrumentation.py",
+        "sha256": "f3cc1a14ed30eb3b97016d2cf15e86cf9db1850dda8a502eb1efc6670b76c182"
+      },
+      {
+        "path": "manifest.json",
+        "sha256": "845c77faaac625a1422c7ee8a397ab98f9404dac40b8b6a69423d1bf988569a0"
+      },
+      {
+        "path": "README.md",
+        "sha256": "0ebe1ae62b57d4b1686322279e0c3aa7007b6cb527a64164a8b43817a6831bd6"
+      },
+      {
+        "path": "REPORT.md",
+        "sha256": "b059fb3b9fb3f241b4f8ba6a2c621058d50f74581001d49f3c1c4e401f1d2778"
+      },
+      {
+        "path": "run_tests.py",
+        "sha256": "08a1c535e3df69cb54fb4f3d929f3170bba00f6a41e7462f22361c027991c984"
+      },
+      {
+        "path": "runner.py",
+        "sha256": "1f8458721d785ba2cda4bb26e61895877bdb541b529449ef57a2794c75335625"
+      },
+      {
+        "path": "support.py",
+        "sha256": "2d85bfb43d921a5e4f8e23fe8e909d7af7bca687046622ece31a4d3d7f77fa39"
+      },
+      {
+        "path": "test-results-01.json",
+        "sha256": "b5e8494d251fcc7679270114fd49e5f5f70795eb3e6f505eebc1f525f926b8f4"
+      },
+      {
+        "path": "test-results-02.json",
+        "sha256": "c8a701c3c7bc233ecc7ad7c42f38d7da8c744b47e15e91a5f58288c3eb0f099e"
+      },
+      {
+        "path": "test-results-03.json",
+        "sha256": "2bf187024ee637cdd0ed8170efb0f635c4c22ce47b6e5dff082414d101611bb5"
+      },
+      {
+        "path": "test-results-summary.json",
+        "sha256": "176aae5056aa4493161e8d33c5c99cf6d672e1dcd35cd336ecf8c817973397bf"
+      },
+      {
+        "path": "tests/test_baseline.py",
+        "sha256": "abac7a707adf9e281675ebde32b745c5acd0b396e76eec7d83da7e05097abc7e"
+      },
+      {
+        "path": "tests/test_core.py",
+        "sha256": "869ae58f9a1047a187af461e55fe4b84b57e8d3f12abf858e6c86e9136d41481"
+      }
+    ]
+  }
+}

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { Session, SupabaseClient } from '@supabase/supabase-js';
+import type { AuthChangeEvent, Session, SupabaseClient } from '@supabase/supabase-js';
 import { AuthContext, type AuthContextValue } from './auth-context';
-import { fetchAuthenticatedIdentity, type BackendIdentity } from '../services/api';
 import { createSupabaseBrowserClient } from '../services/supabase';
+import { useBackendIdentity } from './useBackendIdentity';
 
 function authErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof Error && error.message.trim()) {
@@ -29,50 +29,96 @@ function urlHasRecoveryMarker(): boolean {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [client, setClient] = useState<SupabaseClient | null>(null);
   const [session, setSession] = useState<Session | null>(null);
-  const [backendIdentity, setBackendIdentity] = useState<BackendIdentity | null>(null);
-  const [identityLoading, setIdentityLoading] = useState(false);
-  const [identityError, setIdentityError] = useState<string | null>(null);
   const [isPasswordRecovery, setIsPasswordRecovery] = useState(() => urlHasRecoveryMarker());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const verificationSequence = useRef(0);
+  const authRevision = useRef(0);
+  const mounted = useRef(false);
+  const lastEvent = useRef<{ revision: number; event: AuthChangeEvent; userId: string | null } | null>(null);
+  const recoveryFinished = useRef(false);
+  const pendingPasswordUpdate = useRef<{ revision: number; userId: string | null; sawUserUpdated: boolean } | null>(null);
+  const identity = useBackendIdentity(session?.access_token);
+
+  const acceptSession = useCallback((next: Session | null) => {
+    authRevision.current += 1;
+    setSession(next);
+  }, []);
+  const finishRecovery = useCallback(() => {
+    recoveryFinished.current = true;
+    setIsPasswordRecovery(false);
+  }, []);
 
   useEffect(() => {
+    mounted.current = true;
     let active = true;
+    let initialized = false;
+    let initializationFailed = false;
+    const restoreRevision = authRevision.current;
+    let observedEvents = 0;
+    let hasLiveEvent = false;
+    // Each event supersedes the pending snapshot. Explicit actions also change
+    // the revision, so an old restore/error cannot undo a newer sign-in/logout.
+    const unchangedOutsideEvents = () => authRevision.current === restoreRevision + observedEvents;
 
     try {
       const supabase = createSupabaseBrowserClient();
       setClient(supabase);
 
-      void supabase.auth.getSession().then(({ data, error: sessionError }) => {
-        if (!active) {
-          return;
-        }
-
-        if (sessionError) {
-          setError(authErrorMessage(sessionError, 'Unable to restore your session.'));
-          setSession(null);
-        } else {
-          setSession(data.session);
-        }
-
-        setLoading(false);
-      });
-
       const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
-        setSession(nextSession);
-        setIsPasswordRecovery(event === 'PASSWORD_RECOVERY' || (Boolean(nextSession) && urlHasRecoveryMarker()));
-        if (!nextSession) {
-          setBackendIdentity(null);
-          setIdentityError(null);
-          setIdentityLoading(false);
+        if (!active || (event === 'INITIAL_SESSION' && (initializationFailed || hasLiveEvent || !unchangedOutsideEvents()))) return;
+        if (event !== 'INITIAL_SESSION') hasLiveEvent = true;
+        // Only this update's user-update/refresh chain may finish recovery later.
+        // Other events (including a new recovery for the same user) supersede it.
+        const update = pendingPasswordUpdate.current;
+        if (update && update.revision === authRevision.current && nextSession?.user.id === update.userId
+          && (event === 'USER_UPDATED' || event === 'TOKEN_REFRESHED')) {
+          update.revision = authRevision.current + 1;
+          if (event === 'USER_UPDATED') update.sawUserUpdated = true;
+        } else {
+          pendingPasswordUpdate.current = null;
         }
+        observedEvents += 1;
+        authRevision.current += 1;
+        lastEvent.current = { revision: authRevision.current, event, userId: nextSession?.user.id ?? null };
+        setSession(nextSession);
+        if (event === 'PASSWORD_RECOVERY') recoveryFinished.current = false;
+        if (!nextSession) recoveryFinished.current = true;
+        setIsPasswordRecovery(previous => Boolean(nextSession) && (
+          event === 'PASSWORD_RECOVERY' || (!recoveryFinished.current && (previous || urlHasRecoveryMarker()))
+        ));
         setError(null);
-        setLoading(false);
+        if (initialized) setLoading(false);
       });
+
+      void (async () => {
+        try {
+          // getSession alone can hide a rejected/reused URL callback behind an older session.
+          const { error: initializationError } = await supabase.auth.initialize();
+          initialized = true;
+          if (initializationError) throw initializationError;
+          const { data, error: sessionError } = await supabase.auth.getSession();
+          if (!active || authRevision.current !== restoreRevision) return;
+          if (sessionError) throw sessionError;
+          setSession(data.session);
+          if (!data.session) finishRecovery();
+        } catch (sessionError) {
+          if (active && !hasLiveEvent && unchangedOutsideEvents()) {
+            initializationFailed = true;
+            setError(authErrorMessage(sessionError, 'Unable to restore your session. Please sign in again.'));
+            setSession(null);
+            finishRecovery();
+          }
+        } finally {
+          initialized = true;
+          if (active) setLoading(false);
+        }
+      })();
 
       return () => {
         active = false;
+        mounted.current = false;
+        pendingPasswordUpdate.current = null;
+        authRevision.current += 1;
         listener.subscription.unsubscribe();
       };
     } catch (configError) {
@@ -83,52 +129,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     return () => {
       active = false;
+      mounted.current = false;
+      pendingPasswordUpdate.current = null;
+      authRevision.current += 1;
     };
-  }, []);
-
-  const verifyBackendIdentity = useCallback(async () => {
-    return fetchAuthenticatedIdentity(session?.access_token);
-  }, [session?.access_token]);
-
-  useEffect(() => {
-    const token = session?.access_token;
-    const sequence = verificationSequence.current + 1;
-    verificationSequence.current = sequence;
-
-    if (!token) {
-      setBackendIdentity(null);
-      setIdentityError(null);
-      setIdentityLoading(false);
-      return;
-    }
-
-    setBackendIdentity(null);
-    setIdentityError(null);
-    setIdentityLoading(true);
-
-    void fetchAuthenticatedIdentity(token)
-      .then((identity) => {
-        if (verificationSequence.current !== sequence) {
-          return;
-        }
-
-        setBackendIdentity(identity);
-        setIdentityError(null);
-      })
-      .catch((verificationError) => {
-        if (verificationSequence.current !== sequence) {
-          return;
-        }
-
-        setBackendIdentity(null);
-        setIdentityError(authErrorMessage(verificationError, 'Unable to verify backend identity.'));
-      })
-      .finally(() => {
-        if (verificationSequence.current === sequence) {
-          setIdentityLoading(false);
-        }
-      });
-  }, [session?.access_token]);
+  }, [finishRecovery]);
 
   const requireClient = useCallback(() => {
     if (!client) {
@@ -138,35 +143,53 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return client;
   }, [client]);
 
+  const isCurrentAction = useCallback((revision: number) => (
+    mounted.current && authRevision.current === revision
+  ), []);
+
+  // An SDK action normally emits its event before its promise returns. That
+  // event owns the session; only its matching terminal recovery transition may
+  // complete. Any further event or action invalidates even that transition.
+  const canFinishAction = useCallback((revision: number, event: AuthChangeEvent, userId: string | null) => (
+    isCurrentAction(revision) || (mounted.current && authRevision.current === revision + 1
+      && lastEvent.current?.revision === revision + 1
+      && lastEvent.current.event === event && lastEvent.current.userId === userId)
+  ), [isCurrentAction]);
+
   const signUp = useCallback(async (email: string, password: string) => {
+    const revision = ++authRevision.current;
     setError(null);
     const { data, error: signUpError } = await requireClient().auth.signUp({ email, password });
 
     if (signUpError) {
       const message = authErrorMessage(signUpError, 'Unable to create your account.');
-      setError(message);
+      if (isCurrentAction(revision)) setError(message);
       throw new Error(message);
     }
 
-    setSession(data.session);
-    setIsPasswordRecovery(false);
-  }, [requireClient]);
+    if (!canFinishAction(revision, 'SIGNED_IN', data.session?.user.id ?? null)) return;
+    if (isCurrentAction(revision)) acceptSession(data.session);
+    finishRecovery();
+  }, [acceptSession, canFinishAction, finishRecovery, isCurrentAction, requireClient]);
 
   const signIn = useCallback(async (email: string, password: string) => {
+    const revision = ++authRevision.current;
     setError(null);
     const { data, error: signInError } = await requireClient().auth.signInWithPassword({ email, password });
 
     if (signInError) {
       const message = authErrorMessage(signInError, 'Unable to sign in.');
-      setError(message);
+      if (isCurrentAction(revision)) setError(message);
       throw new Error(message);
     }
 
-    setSession(data.session);
-    setIsPasswordRecovery(false);
-  }, [requireClient]);
+    if (!canFinishAction(revision, 'SIGNED_IN', data.session?.user.id ?? null)) return;
+    if (isCurrentAction(revision)) acceptSession(data.session);
+    finishRecovery();
+  }, [acceptSession, canFinishAction, finishRecovery, isCurrentAction, requireClient]);
 
   const signInWithGoogle = useCallback(async () => {
+    const revision = ++authRevision.current;
     setError(null);
     const { error: oauthError } = await requireClient().auth.signInWithOAuth({
       provider: 'google',
@@ -177,29 +200,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     if (oauthError) {
       const message = authErrorMessage(oauthError, 'Unable to start Google sign-in.');
-      setError(message);
+      if (isCurrentAction(revision)) setError(message);
       throw new Error(message);
     }
-  }, [requireClient]);
+  }, [isCurrentAction, requireClient]);
 
   const signOut = useCallback(async () => {
+    const revision = ++authRevision.current;
     setError(null);
     const { error: signOutError } = await requireClient().auth.signOut();
 
     if (signOutError) {
       const message = authErrorMessage(signOutError, 'Unable to sign out.');
-      setError(message);
+      if (isCurrentAction(revision)) setError(message);
       throw new Error(message);
     }
 
-    setSession(null);
-    setBackendIdentity(null);
-    setIdentityError(null);
-    setIdentityLoading(false);
-    setIsPasswordRecovery(false);
-  }, [requireClient]);
+    if (!canFinishAction(revision, 'SIGNED_OUT', null)) return;
+    if (isCurrentAction(revision)) acceptSession(null);
+    finishRecovery();
+  }, [acceptSession, canFinishAction, finishRecovery, isCurrentAction, requireClient]);
 
   const resetPassword = useCallback(async (email: string) => {
+    const revision = ++authRevision.current;
     setError(null);
     const { error: resetError } = await requireClient().auth.resetPasswordForEmail(email, {
       redirectTo: recoveryRedirectUrl(),
@@ -207,37 +230,48 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     if (resetError) {
       const message = authErrorMessage(resetError, 'Unable to send password recovery email.');
-      setError(message);
+      if (isCurrentAction(revision)) setError(message);
       throw new Error(message);
     }
-  }, [requireClient]);
+  }, [isCurrentAction, requireClient]);
 
   const updatePassword = useCallback(async (password: string) => {
+    const revision = ++authRevision.current;
+    const update = { revision, userId: session?.user.id ?? null, sawUserUpdated: false };
+    pendingPasswordUpdate.current = update;
     setError(null);
-    const { data, error: updateError } = await requireClient().auth.updateUser({ password });
+    try {
+      const { data, error: updateError } = await requireClient().auth.updateUser({ password });
 
-    if (updateError) {
-      const message = authErrorMessage(updateError, 'Unable to update your password.');
-      setError(message);
-      throw new Error(message);
-    }
+      if (updateError) {
+        const message = authErrorMessage(updateError, 'Unable to update your password.');
+        if (isCurrentAction(revision)) setError(message);
+        throw new Error(message);
+      }
 
-    if (data.user && session) {
-      setSession({
-        ...session,
-        user: data.user,
-      });
+      const canFinishRecovery = mounted.current && pendingPasswordUpdate.current === update
+        && update.revision === authRevision.current && update.sawUserUpdated
+        && update.userId !== null && data.user?.id === update.userId;
+      if (!canFinishAction(revision, 'USER_UPDATED', data.user?.id ?? null) && !canFinishRecovery) return;
+      // Recovery completion may survive refresh; session writes still require
+      // the original revision so the latest event-owned session is preserved.
+      if (isCurrentAction(revision) && data.user && session) {
+        acceptSession({
+          ...session,
+          user: data.user,
+        });
+      }
+      finishRecovery();
+    } finally {
+      if (pendingPasswordUpdate.current === update) pendingPasswordUpdate.current = null;
     }
-  }, [requireClient, session]);
+  }, [acceptSession, canFinishAction, finishRecovery, isCurrentAction, requireClient, session]);
 
   const value = useMemo<AuthContextValue>(() => ({
     session,
     user: session?.user ?? null,
-    backendIdentity,
+    ...identity,
     loading,
-    identityLoading,
-    identityVerified: Boolean(backendIdentity && !identityLoading && !identityError),
-    identityError,
     isPasswordRecovery,
     error,
     signUp,
@@ -246,13 +280,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signOut,
     resetPassword,
     updatePassword,
-    verifyBackendIdentity,
     clearError: () => setError(null),
   }), [
-    backendIdentity,
+    identity,
     error,
-    identityError,
-    identityLoading,
     isPasswordRecovery,
     loading,
     session,
@@ -262,7 +293,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signUp,
     resetPassword,
     updatePassword,
-    verifyBackendIdentity,
   ]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
