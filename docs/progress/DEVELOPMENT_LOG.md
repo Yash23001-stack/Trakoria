@@ -2982,3 +2982,25 @@ Backend cwd: `C:/Yash Personal/Trakoria-worktrees/auth-p1`. Runner is a review a
 - No PostgreSQL/pgTAP, two-user RLS, hosted grants, real browser/mobile/OAuth, deployed revision, `/api/secure/data` 502 or latency measurement.
 - Known open defects carried forward to step 5: budget spend ignores budget dates, UI caps usage at 100%, money transported as floats, `todayISO()` uses UTC, `budgets.py` inherits Emax/Emin/traps from the caller's Decimal context, shortcut labels without handlers.
 - Not release-approved. Nothing pushed, merged into `main` or deployed.
+
+## 2026-12-19 - Step 5: accounting correctness (integration candidate)
+
+### Decisions (approved by the project owner, 2026-12-19)
+- Budget periods are calendar-aligned to the viewed month: monthly = that month; weekly = the Monday-Sunday week of the reference day (today if it is in the viewed month, else the month's last day); yearly = the calendar year; custom = its whole start..end window. Every window is clipped to the budget's own dates; a budget whose dates miss the period is inactive and counts nothing.
+- "Left to spend" covers budgeted categories only: active monthly budgets minus their spend. Spend in categories without a monthly budget is shown separately as "spent outside budgets". Weekly/yearly/custom budgets appear on the Budgets screen only.
+- Money is exact end to end: the API sends and accepts canonical decimal strings, the backend computes with `Decimal` in a fully explicit context, the browser does arithmetic in integer paise, and inputs follow the accounting rules (greater than 0, at most 2 decimals, at most 999999999.99, no exponent/NaN/Infinity).
+- Figures are computed on the server per viewed month: the app sends `month` (YYYY-MM) and the user's local `today`; switching months reloads quietly. Without both parameters the server uses its own date; one alone or invalid values return 422.
+
+### Changes
+- Backend: `accounting/money.exact_context` (all Decimal settings explicit, Inexact/Rounded trap); `accounting/budgets.py` no longer inherits caller Emax/Emin/traps; new `accounting/budget_periods.py`; `schemas.Money` validates exact amounts; secure dashboard/budgets/export/backup take the month context; budget items carry `active`, `period_start`, `period_end`, `spent`, `remaining`; the dashboard config carries a month `summary`.
+- Frontend: `utils/money.ts` (paise parsing, formatting, input validation); local-date `todayISO()` (was UTC: wrong before 05:30 IST); 1-based `YYYY-MM` month keys with a dynamic year range; viewed month lifted to the app shell and passed to the data hook as an optional third argument (owner/revision guards unchanged, stale-month responses discarded); over-budget shown as "Over by" with the real percentage (bars capped at full width and turned red); inactive budgets labelled; counting window shown.
+- Bug found while adding validation: `"NaN"`/`"Infinity"` amounts caused a 500 and `"1e3"` was accepted. Both now return 422 before any upstream call.
+
+### Results (outbound network denied by the test-run guard; 0 attempts blocked)
+- Backend 275 passed / 4 skipped (opt-in local Supabase, not run); supabase 120 passed + 33 subtests; frontend 251 passed / 0 failed (27 files); lint, TypeScript, Vite build (79 modules) and `git diff --check` exit 0.
+- The T-012 race suites passed unchanged; the hook still calls the API with the token alone when no period is given.
+
+### Known limitations / not verified
+- Overlapping monthly budgets in one category are flagged (`overlapping_budget_ids`, UI warning) but not deduplicated, so their totals can double-count.
+- Very old clients that send float JSON numbers are still accepted (validated exactly via their shortest representation).
+- No real browser, hosted API, PostgreSQL or deployed revision exercised. Not release-approved; nothing pushed, merged into `main` or deployed.
