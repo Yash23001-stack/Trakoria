@@ -4,12 +4,7 @@ Trakoria
 ├─ backend
 │  ├─ api.py
 │  ├─ auth.py
-│  ├─ bot.py
-│  ├─ config.json
 │  ├─ config.py
-│  ├─ db.py
-│  ├─ export.py
-│  ├─ parser.py
 │  ├─ postgres
 │  │  ├─ connection.py
 │  │  ├─ financial.py

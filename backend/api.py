@@ -1,27 +1,21 @@
-from fastapi import FastAPI, Header, HTTPException, Depends
+from fastapi import FastAPI, HTTPException, Depends
 from fastapi.responses import StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-import json
 import os
-import csv
-import io
 try:
-    from . import db
     from .auth import AuthenticatedUser, get_current_user
     from .config import get_cors_origins
     from .postgres import financial
     from .schemas import BudgetCreate, BudgetUpdate, TransactionCreate, TransactionUpdate
     from .accounting.dates import DateContext, parse_context
 except ImportError:
-    import db
     from auth import AuthenticatedUser, get_current_user
     from config import get_cors_origins
     from postgres import financial
     from schemas import BudgetCreate, BudgetUpdate, TransactionCreate, TransactionUpdate
     from accounting.dates import DateContext, parse_context
-from fastapi.responses import FileResponse
-from datetime import date, datetime
+from datetime import date
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -65,31 +59,6 @@ def healthz():
     revision = deployed_revision()
     # The revision lets deploy checks confirm which commit is live without the API docs.
     return {"status": "ok", "revision": revision} if revision else {"status": "ok"}
-
-def get_config():
-    """Loads your settings and API keys from config.json"""
-    config_path = os.path.join(os.path.dirname(__file__), "config.json")
-    with open(config_path, "r", encoding="utf-8") as f:
-        return json.load(f)
-
-def verify_pin(x_pin: str = Header(None)):
-    """Rejects requests with an invalid PIN"""
-    correct_pin = os.getenv("APP_PIN", "0000")
-
-    if x_pin != correct_pin:
-        raise HTTPException(
-            status_code=401,
-            detail="Unauthorized: Invalid PIN"
-        )
-
-
-def block_legacy_sqlite_financial_access():
-    """Temporarily blocks shared SQLite financial routes until per-user storage is ready."""
-    raise HTTPException(
-        status_code=403,
-        detail="Legacy SQLite financial access is disabled until user-isolated storage is available.",
-    )
-
 
 def financial_context(month: str | None = None, today: str | None = None) -> DateContext:
     """Viewed month (YYYY-MM) and the user's local date (YYYY-MM-DD).
@@ -197,82 +166,3 @@ def update_secure_budget(
 @app.delete("/api/secure/budgets/{budget_id}")
 def delete_secure_budget(budget_id: str, current_user: AuthenticatedUser = Depends(get_current_user)):
     return financial.delete_budget(financial.get_financial_client(current_user), budget_id)
-
-
-# --- 1. THE DASHBOARD DATA ROUTE ---
-@app.get("/api/data", dependencies=[Depends(verify_pin), Depends(block_legacy_sqlite_financial_access)])
-def get_dashboard_data(): # type: ignore
-    db.init_db()
-    transactions = db.all_rows()
-    config_data = get_config()
-    
-    clean_config = {
-        "currency": config_data.get("currency", "₹"),
-        "monthlyBudget": config_data.get("monthlyBudget", 19800),
-        "budgets": config_data.get("budgets", {})
-    }
-    
-    return {
-        "config": clean_config,
-        "transactions": transactions
-    } # type: ignore
-
-# --- 2. THE DELETE TRANSACTION ROUTE ---
-@app.delete("/api/transactions/{txn_id}", dependencies=[Depends(verify_pin), Depends(block_legacy_sqlite_financial_access)])
-def delete_transaction(txn_id: int):
-    db.delete_txn(txn_id)
-    return {"status": "success"}
-
-
-@app.post("/api/transactions", dependencies=[Depends(verify_pin), Depends(block_legacy_sqlite_financial_access)])
-def create_transaction(transaction: TransactionCreate):
-    config_data = get_config()
-    allowed_categories = set(config_data.get("budgets", {}).keys()) | {"other"}
-
-    if transaction.category not in allowed_categories:
-        raise HTTPException(status_code=422, detail="Invalid transaction category")
-
-    db.add(
-        transaction.date.isoformat(),
-        transaction.category,
-        transaction.amount,
-        transaction.note or transaction.category,
-        transaction.type,
-        transaction.chat_id,
-    )
-    return {"status": "success"}
-
-# --- 3. THE EXPORT CSV ROUTE ---
-@app.get("/api/export", dependencies=[Depends(verify_pin), Depends(block_legacy_sqlite_financial_access)])
-def export_csv():
-    transactions = db.all_rows()
-    
-    # Create a temporary spreadsheet in the server's memory
-    output = io.StringIO()
-    writer = csv.writer(output)
-    
-    # Write the column headers
-    writer.writerow(["ID", "Date", "Category", "Amount", "Note", "Type"])
-    
-    # Write all the data rows
-    for txn in transactions:
-        writer.writerow([txn['id'], txn['date'], txn['category'], txn['amount'], txn['note'], txn['type']])
-        
-    output.seek(0)
-    
-    # Send it securely to the React frontend as a downloadable file
-    return StreamingResponse(
-        iter([output.getvalue()]),
-        media_type="text/csv",
-        headers={"Content-Disposition": "attachment; filename=Personal Expense Tracer_export.csv"}
-    ) # type: ignore
-# --- 4. THE SQLITE SNAPSHOT ROUTE ---
-@app.get("/api/backup", dependencies=[Depends(verify_pin), Depends(block_legacy_sqlite_financial_access)])
-def create_snapshot():
-    # Grabs the live expenses.db file and forces a download
-    date_str = datetime.now().strftime("%Y_%m_%d")
-    return FileResponse(
-        db.DB_NAME, 
-        media_type="application/octet-stream", 
-        filename=f"backup_{date_str}.db"
-    )

@@ -4,7 +4,6 @@ from types import SimpleNamespace
 import pytest
 import requests
 
-from backend import db
 from backend.postgres.financial import _log_storage_failure
 from backend.api import app
 from backend.auth import AuthenticatedUser, get_current_user
@@ -228,8 +227,8 @@ def test_secure_export_contains_only_postgrest_rows(client, monkeypatch):
     assert "Salary".lower() in response.text
 
 
-def test_secure_api_does_not_fallback_to_sqlite_when_postgrest_fails(client, monkeypatch):
-    db.add("2026-10-07", "food", 450, "sqlite row must not leak", "expense", 1)
+def test_secure_api_fails_closed_when_postgrest_fails(client, monkeypatch):
+    # BUG-019: there is no legacy store left to fall back to; a storage failure is a 502.
     configure(client, monkeypatch, user("user-a", "a@example.com", "token-a"), [
         MockResponse(status_code=503, data={"message": "unavailable"}),
     ])
@@ -237,8 +236,7 @@ def test_secure_api_does_not_fallback_to_sqlite_when_postgrest_fails(client, mon
     response = client.get("/api/secure/data")
 
     assert response.status_code == 502
-    assert "sqlite row must not leak" not in response.text
-    assert len(db.all_rows()) == 1
+    assert response.json() == {"detail": "Supabase financial storage request failed."}
 
 
 @pytest.mark.parametrize("upstream_status", [401, 403])
