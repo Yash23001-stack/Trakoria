@@ -126,7 +126,7 @@ def test_results_ignore_caller_decimal_context():
 
 
 @pytest.mark.parametrize("kwargs", [
-    {"amount": "0.00"}, {"amount": "0.001"}, {"amount": "1000000000.00"},
+    {"amount": "0.00"}, {"amount": "0.001"}, {"amount": "-5.00"},
     {"period": "daily"}, {"start": "2026-12-10", "end": "2026-12-09"},
 ])
 def test_invalid_budget_rules_are_rejected(kwargs):
@@ -141,3 +141,8 @@ def test_invalid_inputs_are_rejected():
         evaluate(DEC, [rule(id="x"), rule(id="x")], [])
     with pytest.raises(ValueError):
         evaluate("2026-12", [], [])
+
+
+def test_stored_amounts_above_the_input_maximum_still_read():
+    (result,), _ = evaluate(DEC, [rule(amount="5000000000.00")], [exp("2026-12-02", "1234567890.12")])
+    assert result.remaining == Decimal("3765432109.88")

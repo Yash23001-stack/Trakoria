@@ -5,7 +5,7 @@ import io
 import logging
 import re
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
 from urllib.parse import quote
@@ -17,10 +17,16 @@ try:
     from ..auth import AuthenticatedUser
     from ..config import SupabaseSettings, get_supabase_settings
     from ..schemas import BudgetCreate, BudgetUpdate, TransactionCreate, TransactionUpdate
+    from ..accounting.budget_periods import BudgetRule, Entry, evaluate
+    from ..accounting.dates import DateContext
+    from ..accounting.money import format_canonical
 except ImportError:
     from auth import AuthenticatedUser
     from config import SupabaseSettings, get_supabase_settings
     from schemas import BudgetCreate, BudgetUpdate, TransactionCreate, TransactionUpdate
+    from accounting.budget_periods import BudgetRule, Entry, evaluate
+    from accounting.dates import DateContext
+    from accounting.money import format_canonical
 
 
 logger = logging.getLogger(__name__)
@@ -228,8 +234,18 @@ def _require_rows(rows: list[dict[str, Any]], detail: str = "Record not found") 
     return rows
 
 
-def _money(value: Any) -> float:
-    return float(Decimal(str(value or "0")))
+def _decimal(value: Any) -> Decimal:
+    """Exact Decimal from a PostgREST numeric (JSON number or string)."""
+    return Decimal(str(value if value is not None else "0"))
+
+
+def _money(value: Any) -> str:
+    """Canonical exact money text, e.g. "1300.50"; never a binary float."""
+    return format_canonical(_decimal(value))
+
+
+def _category_id(row: dict[str, Any]) -> str:
+    return str((row.get("categories") or {}).get("id") or "uncategorized")
 
 
 def _category_name(category: dict[str, Any] | None) -> str:
@@ -259,7 +275,68 @@ def list_transactions(client: SupabaseRestClient) -> list[dict[str, Any]]:
     ))
 
 
-def dashboard_data(client: SupabaseRestClient) -> dict[str, Any]:
+def _evaluate_budgets(
+    context: DateContext,
+    transaction_rows: list[dict[str, Any]],
+    budget_rows: list[dict[str, Any]],
+):
+    budget_rows = [row for row in budget_rows if row.get("categories")]
+    rules = [
+        BudgetRule(
+            id=str(row["id"]),
+            category_id=_category_id(row),
+            amount=_decimal(row["amount"]),
+            period=row["period"],
+            start_date=date.fromisoformat(row["start_date"]),
+            end_date=date.fromisoformat(row["end_date"]) if row.get("end_date") else None,
+        )
+        for row in budget_rows
+    ]
+    entries = [
+        Entry(_category_id(row), date.fromisoformat(row["transaction_date"]), _decimal(row["amount"]), row["type"])
+        for row in transaction_rows
+    ]
+    results, summary = evaluate(context, rules, entries)
+    items = [_budget_item(row, result) for row, result in zip(budget_rows, results)]
+    return items, summary
+
+
+def _budget_base(row: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "id": row["id"],
+        "category": _category_name(row.get("categories")),
+        "amount": _money(row["amount"]),
+        "period": row["period"],
+        "start_date": row["start_date"],
+        "end_date": row.get("end_date"),
+    }
+
+
+def _budget_item(row: dict[str, Any], result) -> dict[str, Any]:
+    window = result.window
+    return {
+        **_budget_base(row),
+        "active": result.active,
+        "period_start": window.start.isoformat() if window else None,
+        "period_end": (window.end_exclusive - timedelta(days=1)).isoformat() if window else None,
+        "spent": format_canonical(result.spent),
+        "remaining": format_canonical(result.remaining),
+    }
+
+
+def _summary_payload(summary) -> dict[str, Any]:
+    return {
+        "income": format_canonical(summary.income),
+        "expenses": format_canonical(summary.expenses),
+        "monthly_budget_total": format_canonical(summary.monthly_budget_total),
+        "monthly_budget_spent": format_canonical(summary.monthly_budget_spent),
+        "left_to_spend": format_canonical(summary.left_to_spend),
+        "spent_outside_budgets": format_canonical(summary.spent_outside_budgets),
+        "overlapping_budget_ids": list(summary.overlapping_budget_ids),
+    }
+
+
+def dashboard_data(client: SupabaseRestClient, context: DateContext) -> dict[str, Any]:
     transaction_rows = list_transactions(client)
     budget_rows = list_budgets(client)
     transactions = [
@@ -273,61 +350,29 @@ def dashboard_data(client: SupabaseRestClient) -> dict[str, Any]:
         }
         for row in transaction_rows
     ]
-    budgets = {
-        _category_name(row.get("categories")): _money(row["amount"])
-        for row in budget_rows
-        if row.get("categories")
-    }
+    items, summary = _evaluate_budgets(context, transaction_rows, budget_rows)
 
     return {
         "config": {
             "currency": "₹",
-            "monthlyBudget": sum(budgets.values()) if budgets else 0,
-            "budgets": budgets,
-            "budgetItems": [_budget_payload(row, transactions) for row in budget_rows if row.get("categories")],
+            "month": context.selected_month,
+            "monthlyBudget": format_canonical(summary.monthly_budget_total),
+            # Legacy map: active monthly budgets only (first per category).
+            "budgets": {
+                item["category"]: item["amount"]
+                for item in reversed(items)
+                if item["period"] == "monthly" and item["active"]
+            },
+            "budgetItems": items,
+            "summary": _summary_payload(summary),
         },
         "transactions": transactions,
     }
 
 
-def _budget_payload(row: dict[str, Any], transactions: list[dict[str, Any]]) -> dict[str, Any]:
-    category = _category_name(row.get("categories"))
-    spent = sum(
-        _money(txn["amount"])
-        for txn in transactions
-        if str(txn.get("type", "")).lower() == "expense"
-        and str(txn.get("category", "")).lower() == category
-    )
-    amount = _money(row["amount"])
-
-    return {
-        "id": row["id"],
-        "category": category,
-        "amount": amount,
-        "period": row["period"],
-        "start_date": row["start_date"],
-        "end_date": row.get("end_date"),
-        "spent": spent,
-        "remaining": amount - spent,
-    }
-
-
-def budget_payload(client: SupabaseRestClient) -> dict[str, Any]:
-    transactions = [
-        {
-            "category": _category_name(row.get("categories")),
-            "amount": _money(row["amount"]),
-            "type": row["type"],
-        }
-        for row in list_transactions(client)
-    ]
-    return {
-        "budgets": [
-            _budget_payload(row, transactions)
-            for row in list_budgets(client)
-            if row.get("categories")
-        ]
-    }
+def budget_payload(client: SupabaseRestClient, context: DateContext) -> dict[str, Any]:
+    items, _ = _evaluate_budgets(context, list_transactions(client), list_budgets(client))
+    return {"budgets": items}
 
 
 def _find_category(client: SupabaseRestClient, name: str, txn_type: str) -> dict[str, Any]:
@@ -344,7 +389,7 @@ def create_transaction(client: SupabaseRestClient, transaction: TransactionCreat
     payload = {
         "user_id": client.user.user_id,
         "category_id": category["id"],
-        "amount": transaction.amount,
+        "amount": format_canonical(transaction.amount),
         "type": transaction.type,
         "transaction_date": transaction.date.isoformat(),
         "note": transaction.note or transaction.category,
@@ -367,19 +412,19 @@ def create_budget(client: SupabaseRestClient, budget: BudgetCreate) -> dict[str,
         json={
             "user_id": client.user.user_id,
             "category_id": category["id"],
-            "amount": budget.amount,
+            "amount": format_canonical(budget.amount),
             "period": budget.period,
             "start_date": budget.start_date.isoformat(),
             "end_date": budget.end_date.isoformat() if budget.end_date else None,
         },
     )
-    return _budget_payload(_affected_rows(response)[0], [])
+    return _budget_base(_affected_rows(response)[0])
 
 
 def update_budget(client: SupabaseRestClient, budget_id: str, budget: BudgetUpdate) -> dict[str, Any]:
     payload: dict[str, Any] = {}
     if budget.amount is not None:
-        payload["amount"] = budget.amount
+        payload["amount"] = format_canonical(budget.amount)
     if budget.period is not None:
         payload["period"] = budget.period
     if budget.start_date is not None:
@@ -394,7 +439,7 @@ def update_budget(client: SupabaseRestClient, budget_id: str, budget: BudgetUpda
             "GET",
             f"budgets?select=id,amount,period,start_date,end_date,categories(id,name,type)&id=eq.{quote(budget_id)}&limit=1",
         ))
-        return _budget_payload(_require_rows(existing, "Budget not found")[0], [])
+        return _budget_base(_require_rows(existing, "Budget not found")[0])
 
     response = client.request(
         "PATCH",
@@ -402,7 +447,7 @@ def update_budget(client: SupabaseRestClient, budget_id: str, budget: BudgetUpda
         headers={"Content-Type": "application/json", "Prefer": "return=representation"},
         json=payload,
     )
-    return _budget_payload(_affected_rows(response, "Budget not found")[0], [])
+    return _budget_base(_affected_rows(response, "Budget not found")[0])
 
 
 def delete_budget(client: SupabaseRestClient, budget_id: str) -> dict[str, str]:
@@ -418,7 +463,7 @@ def delete_budget(client: SupabaseRestClient, budget_id: str) -> dict[str, str]:
 def update_transaction(client: SupabaseRestClient, transaction_id: str, transaction: TransactionUpdate) -> dict[str, str]:
     payload: dict[str, Any] = {}
     if transaction.amount is not None:
-        payload["amount"] = transaction.amount
+        payload["amount"] = format_canonical(transaction.amount)
     if transaction.date is not None:
         payload["transaction_date"] = transaction.date.isoformat()
     if transaction.note is not None:
@@ -460,14 +505,14 @@ def delete_transaction(client: SupabaseRestClient, transaction_id: str) -> dict[
     return {"status": "success"}
 
 
-def export_csv(client: SupabaseRestClient) -> str:
+def export_csv(client: SupabaseRestClient, context: DateContext) -> str:
     output = io.StringIO()
     writer = csv.writer(output)
     writer.writerow(["ID", "Date", "Category", "Amount", "Note", "Type"])
-    for txn in dashboard_data(client)["transactions"]:
+    for txn in dashboard_data(client, context)["transactions"]:
         writer.writerow([txn["id"], txn["date"], txn["category"], txn["amount"], txn["note"], txn["type"]])
     return output.getvalue()
 
 
-def backup_json(client: SupabaseRestClient) -> dict[str, Any]:
-    return dashboard_data(client)
+def backup_json(client: SupabaseRestClient, context: DateContext) -> dict[str, Any]:
+    return dashboard_data(client, context)

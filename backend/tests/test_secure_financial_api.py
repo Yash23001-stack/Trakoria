@@ -75,11 +75,11 @@ def test_secure_dashboard_uses_bearer_token_and_returns_user_scoped_postgrest_ro
         "id": "txn-a",
         "date": "2026-10-07",
         "category": "food",
-        "amount": 100.5,
+        "amount": "100.50",
         "note": "A row",
         "type": "expense",
     }]
-    assert response.json()["config"]["budgets"] == {"food": 6000.0}
+    assert response.json()["config"]["budgets"] == {"food": "6000.00"}
     assert calls[0].kwargs["headers"]["Authorization"] == "Bearer token-a"
     assert calls[0].kwargs["headers"]["apikey"] == "local-anon-key"
 
@@ -426,3 +426,109 @@ def test_dashboard_second_read_failure_keeps_client_response(client, monkeypatch
     assert record.upstream_path == "budgets"
     assert "table=budgets status=400 code=42703 reason=http_error exception=none" in record.getMessage()
     assert "private-upstream-text" not in repr(record.__dict__)
+
+
+
+def _rows_for_window_test():
+    food = {"id": "cat-food", "name": "Food", "type": "expense"}
+    return [
+        MockResponse(data=[
+            {"id": "t-sep", "transaction_date": "2026-09-30", "amount": 500, "note": "", "type": "expense", "categories": food},
+            {"id": "t-oct", "transaction_date": "2026-10-07", "amount": "100.10", "note": "", "type": "expense", "categories": food},
+            {"id": "t-oct2", "transaction_date": "2026-10-31", "amount": 0.2, "note": "", "type": "expense", "categories": food},
+            {"id": "t-inc", "transaction_date": "2026-10-01", "amount": "45000.00", "note": "", "type": "income",
+             "categories": {"id": "cat-sal", "name": "Salary", "type": "income"}},
+        ]),
+        MockResponse(data=[{
+            "id": "budget-food", "amount": "300", "period": "monthly",
+            "start_date": "2026-09-01", "end_date": None, "categories": food,
+        }]),
+    ]
+
+
+def test_secure_dashboard_budget_spend_respects_the_viewed_month(client, monkeypatch):
+    calls = configure(client, monkeypatch, user("user-a", "a@example.com", "token-a"), _rows_for_window_test())
+
+    response = client.get("/api/secure/data", params={"month": "2026-10", "today": "2026-12-19"})
+
+    assert response.status_code == 200
+    config = response.json()["config"]
+    (item,) = config["budgetItems"]
+    # Previously all-time category spend (600.30) was reported.
+    assert item["spent"] == "100.30"
+    assert item["remaining"] == "199.70"
+    assert item["active"] is True
+    assert (item["period_start"], item["period_end"]) == ("2026-10-01", "2026-10-31")
+    assert config["month"] == "2026-10"
+    assert config["summary"] == {
+        "income": "45000.00",
+        "expenses": "100.30",
+        "monthly_budget_total": "300.00",
+        "monthly_budget_spent": "100.30",
+        "left_to_spend": "199.70",
+        "spent_outside_budgets": "0.00",
+        "overlapping_budget_ids": [],
+    }
+    assert all(isinstance(t["amount"], str) for t in response.json()["transactions"])
+    assert calls[0].kwargs["headers"]["Authorization"] == "Bearer token-a"
+
+
+def test_secure_budgets_endpoint_uses_the_same_rules(client, monkeypatch):
+    configure(client, monkeypatch, user("user-a", "a@example.com", "token-a"), _rows_for_window_test())
+
+    response = client.get("/api/secure/budgets", params={"month": "2026-09", "today": "2026-12-19"})
+
+    assert response.status_code == 200
+    assert response.json()["budgets"][0]["spent"] == "500.00"
+
+
+@pytest.mark.parametrize("params", [
+    {"month": "2026-10"},
+    {"today": "2026-10-01"},
+    {"month": "2026-13", "today": "2026-10-01"},
+    {"month": "2026-10", "today": "19-12-2026"},
+])
+def test_secure_dashboard_rejects_incomplete_or_invalid_context(client, monkeypatch, params):
+    configure(client, monkeypatch, user("user-a", "a@example.com", "token-a"), [])
+
+    response = client.get("/api/secure/data", params=params)
+
+    assert response.status_code == 422
+
+
+@pytest.mark.parametrize("amount,sent", [
+    ("1300.50", "1300.50"),
+    (100, "100.00"),
+    (100.5, "100.50"),
+    ("999999999.99", "999999999.99"),
+])
+def test_secure_create_sends_exact_canonical_amounts(client, monkeypatch, amount, sent):
+    calls = configure(client, monkeypatch, user("user-a", "a@example.com", "token-a"), [
+        MockResponse(data=[{"id": "cat-a", "name": "Food", "type": "expense"}]),
+        MockResponse(status_code=201, data=[]),
+    ])
+
+    response = client.post("/api/secure/transactions", json={
+        "type": "expense", "category": "food", "amount": amount, "date": "2026-10-07",
+    })
+
+    assert response.status_code == 200
+    assert calls[1].kwargs["json"]["amount"] == sent
+
+
+@pytest.mark.parametrize("amount", [
+    0, "0.00", -5, "0.001", 0.30000000000000004, "1000000000.00", "abc", "", True, "NaN", "Infinity", "1e3",
+])
+def test_secure_writes_reject_inexact_or_out_of_range_amounts(client, monkeypatch, amount):
+    calls = configure(client, monkeypatch, user("user-a", "a@example.com", "token-a"), [])
+
+    txn = client.post("/api/secure/transactions", json={
+        "type": "expense", "category": "food", "amount": amount, "date": "2026-10-07",
+    })
+    budget = client.post("/api/secure/budgets", json={
+        "category": "food", "amount": amount, "period": "monthly", "start_date": "2026-10-01",
+    })
+
+    assert txn.status_code == 422
+    assert budget.status_code == 422
+    assert calls == []

@@ -25,11 +25,24 @@ from decimal import Decimal, localcontext
 from typing import Literal
 
 from .dates import DateContext, DateWindow, month_window, require_date
-from .money import exact_context, validate_amount, validate_budget_limit
+from .money import MoneyValidationError, exact_context
 
 Period = Literal["weekly", "monthly", "yearly", "custom"]
 _PERIODS = ("weekly", "monthly", "yearly", "custom")
 _OPEN_END = date(9999, 12, 31)
+
+
+def _stored_amount(value: Decimal) -> Decimal:
+    """Stored rows: exact, finite, positive, at most two decimals.
+
+    Unlike API input validation there is no upper limit here, so a legal
+    numeric(12,2) row above the input maximum can never break a read.
+    """
+    if not isinstance(value, Decimal) or not value.is_finite() or value <= 0:
+        raise MoneyValidationError("Stored amount must be a positive finite Decimal.")
+    if value.as_tuple().exponent < -2:
+        raise MoneyValidationError("Stored amount has more than two decimals.")
+    return value
 
 
 @dataclass(frozen=True)
@@ -44,7 +57,7 @@ class BudgetRule:
     def __post_init__(self) -> None:
         if not self.id or not self.category_id:
             raise ValueError("Budget id and category id are required.")
-        validate_budget_limit(self.amount)
+        _stored_amount(self.amount)
         if self.period not in _PERIODS:
             raise ValueError("Unsupported budget period.")
         require_date(self.start_date)
@@ -65,7 +78,7 @@ class Entry:
         if not self.category_id:
             raise ValueError("Category id is required.")
         require_date(self.transaction_date)
-        validate_amount(self.amount)
+        _stored_amount(self.amount)
         if self.type not in ("expense", "income"):
             raise ValueError("Unsupported transaction type.")
 
