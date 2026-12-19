@@ -5,7 +5,7 @@ Agreed with the owner on 2026-12-19. Guiding principle: make it dependable, then
 | Task | Goal | State |
 |---|---|---|
 | T-013 | Production stabilization of 2026-12-RC1: deployment verification, production smoke tests, bug reconciliation, performance and cold-start review, final verdict | **In progress** (`docs/release/T-013-production-verification.md`) |
-| T-013 follow-ups | BUG-009, BUG-023 to BUG-027 fixed on dev (2026-12-19); BUG-019 legacy removal and a possible Supabase move to Singapore remain | In progress |
+| T-013 follow-ups | BUG-009, BUG-019, BUG-023 to BUG-027 fixed on dev (2026-12-19); a possible Supabase move to Singapore remains | In progress |
 | T-014 | Mobile experience and PWA: navigation, transaction entry, installability, offline app shell (no financial data cached on device) | Planned |
 | T-015 | Financial intelligence: trends, categories, monthly comparison, budget insights, savings (database-side, RLS-respecting) | Planned |
 | T-016 | Data management and reliability: verified backups with restore drills, exports, account deletion, lifecycle | Planned (Supabase Free has no downloadable automatic backups) |
