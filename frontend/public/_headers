@@ -1,0 +1,15 @@
+# Cloudflare Pages response headers (BUG-023, BUG-024).
+# Frame protection is enforced. The CSP starts as Report-Only: violations
+# appear in the browser console but nothing is blocked. Switch the header
+# name to Content-Security-Policy once production shows no violations.
+# If the API host or Supabase project changes, update connect-src.
+/*
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://trakoria-api.onrender.com https://suxgcpyyhjavgprnlfxj.supabase.co wss://suxgcpyyhjavgprnlfxj.supabase.co; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+
+# Hashed build assets never change under the same name.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
