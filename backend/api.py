@@ -26,7 +26,28 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-app = FastAPI()
+
+def api_docs_urls(environ=os.environ) -> dict:
+    """Interactive docs and the OpenAPI schema are off unless explicitly enabled.
+
+    They expose no data, but map every route for anyone (BUG-025). Set
+    TRAKORIA_EXPOSE_API_DOCS=1 locally to use /docs.
+    """
+    enabled = str(environ.get("TRAKORIA_EXPOSE_API_DOCS", "")).strip().lower() in {"1", "true", "yes"}
+    if enabled:
+        return {"docs_url": "/docs", "redoc_url": "/redoc", "openapi_url": "/openapi.json"}
+    return {"docs_url": None, "redoc_url": None, "openapi_url": None}
+
+
+def deployed_revision(environ=os.environ) -> str | None:
+    """Short commit id of the running deploy (Render sets RENDER_GIT_COMMIT)."""
+    commit = str(environ.get("RENDER_GIT_COMMIT", "")).strip().lower()
+    if len(commit) >= 7 and len(commit) <= 40 and all(c in "0123456789abcdef" for c in commit):
+        return commit[:7]
+    return None
+
+
+app = FastAPI(**api_docs_urls())
 
 # --- SECURITY & MIDDLEWARE ---
 # Allows your React app to talk to this Python server securely
@@ -41,7 +62,9 @@ app.add_middleware(
 
 @app.get("/healthz")
 def healthz():
-    return {"status": "ok"}
+    revision = deployed_revision()
+    # The revision lets deploy checks confirm which commit is live without the API docs.
+    return {"status": "ok", "revision": revision} if revision else {"status": "ok"}
 
 def get_config():
     """Loads your settings and API keys from config.json"""
