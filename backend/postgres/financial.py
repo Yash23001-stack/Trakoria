@@ -35,6 +35,12 @@ _EMAIL_PATTERN = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 _BEARER_PATTERN = re.compile(r"Bearer\s+[A-Za-z0-9._~+/=-]+", re.IGNORECASE)
 _JWT_PATTERN = re.compile(r"\beyJ[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+){1,2}\b")
 _FILTER_PATTERN = re.compile(r"((?:^|[?&])[\w.]+=(?:eq|neq|gt|gte|lt|lte|like|ilike|in)\.)[^&]+")
+# PostgREST caps every response (max_rows, 1000 by default) without an error,
+# so list reads are paged. PAGE_SIZE must not exceed the server's max_rows for
+# the single-request fast path; correctness does not depend on it.
+PAGE_SIZE = 1000
+MAX_LIST_ROWS = 1_000_000
+_CONTENT_RANGE_TOTAL = re.compile(r"^(?:\d+-\d+|\*)/(\d+)$")
 
 
 @dataclass(frozen=True)
@@ -143,6 +149,7 @@ def _log_storage_failure(
     safe_status = status_code if type(status_code) is int and 100 <= status_code <= 599 else None
     safe_reason = reason if type(reason) is str and reason in {
         "http_error", "timeout", "request_exception", "malformed_json", "unexpected_json_shape",
+        "pagination_error",
     } else "unknown"
     exception_types = {
         requests.RequestException, requests.Timeout, requests.ConnectTimeout, requests.ReadTimeout,
@@ -254,6 +261,59 @@ def _category_name(category: dict[str, Any] | None) -> str:
     return str(category.get("name") or "other").lower()
 
 
+def _range_total(response) -> int | None:
+    match = _CONTENT_RANGE_TOTAL.match(str(getattr(response, "headers", {}).get("Content-Range", "")).strip())
+    return int(match.group(1)) if match else None
+
+
+def _pagination_failure(table: str) -> HTTPException:
+    _log_storage_failure("GET", table, reason="pagination_error")
+    return _storage_error()
+
+
+def _read_all(client: SupabaseRestClient, table: str, select: str, sort_column: str) -> list[dict[str, Any]]:
+    """Every row visible to the user, newest first, across PostgREST pages.
+
+    Keyset pagination on (sort_column desc, id desc): each page continues
+    strictly after the last row seen, so the cursor always advances and rows
+    are neither repeated nor skipped by offset drift. The first page asks for
+    an exact count, so a server row cap smaller than PAGE_SIZE still yields
+    every row; reading stops at the count or at an empty page.
+    """
+    base = f"{table}?select={select}&order={sort_column}.desc,id.desc&limit={PAGE_SIZE}"
+    rows: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    total: int | None = None
+    cursor: tuple[str, str] | None = None
+    while True:
+        path = base
+        headers = {}
+        if cursor is None:
+            headers["Prefer"] = "count=exact"
+        else:
+            value, row_id = (quote(part, safe="-:") for part in cursor)
+            path += f"&or=({sort_column}.lt.{value},and({sort_column}.eq.{value},id.lt.{row_id}))"
+        response = client.request("GET", path, headers=headers)
+        page = _json(response)
+        if cursor is None:
+            total = _range_total(response)
+        if not page:
+            break
+        for row in page:
+            row_id, value = row.get("id"), row.get(sort_column)
+            if not isinstance(row_id, str) or not isinstance(value, str) or row_id in seen:
+                raise _pagination_failure(table)
+            seen.add(row_id)
+            rows.append(row)
+        if len(rows) > MAX_LIST_ROWS:
+            raise _pagination_failure(table)
+        if total is not None and len(rows) >= total:
+            break
+        last = page[-1]
+        cursor = (last[sort_column], last["id"])
+    return rows
+
+
 def list_categories(client: SupabaseRestClient) -> list[dict[str, Any]]:
     return _json(client.request(
         "GET",
@@ -262,17 +322,11 @@ def list_categories(client: SupabaseRestClient) -> list[dict[str, Any]]:
 
 
 def list_budgets(client: SupabaseRestClient) -> list[dict[str, Any]]:
-    return _json(client.request(
-        "GET",
-        "budgets?select=id,amount,period,start_date,end_date,categories(id,name,type)&order=start_date.desc",
-    ))
+    return _read_all(client, "budgets", "id,amount,period,start_date,end_date,categories(id,name,type)", "start_date")
 
 
 def list_transactions(client: SupabaseRestClient) -> list[dict[str, Any]]:
-    return _json(client.request(
-        "GET",
-        "transactions?select=id,transaction_date,amount,note,type,categories(id,name,type)&order=transaction_date.desc",
-    ))
+    return _read_all(client, "transactions", "id,transaction_date,amount,note,type,categories(id,name,type)", "transaction_date")
 
 
 def _evaluate_budgets(

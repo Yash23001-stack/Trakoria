@@ -15,11 +15,16 @@ def user(user_id: str, email: str, token: str) -> AuthenticatedUser:
 
 
 class MockResponse:
-    def __init__(self, status_code=200, data=None, text="", json_error: Exception | None = None):
+    def __init__(self, status_code=200, data=None, text="", json_error: Exception | None = None, headers=None):
         self.status_code = status_code
         self._data = data if data is not None else []
         self.text = text
         self._json_error = json_error
+        if headers is None:
+            # Like PostgREST answering Prefer: count=exact for a complete result.
+            count = len(self._data) if isinstance(self._data, list) else 0
+            headers = {"Content-Range": f"0-{count - 1}/{count}" if count else "*/0"}
+        self.headers = headers
 
     def json(self):
         if self._json_error:
