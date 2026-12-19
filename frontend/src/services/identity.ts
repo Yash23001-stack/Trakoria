@@ -1,0 +1,60 @@
+export type BackendIdentity = { user_id: string; email: string | null };
+export type IdentityRequestOptions = { signal?: AbortSignal; timeoutMs?: number };
+export type IdentityStatus = 'idle' | 'verifying' | 'verified' | 'unavailable' | 'invalid-session';
+
+export class IdentityRequestError extends Error {
+  constructor(public readonly kind: 'unavailable' | 'invalid-session' | 'cancelled', message: string) {
+    super(message);
+    this.name = 'IdentityRequestError';
+  }
+}
+
+// A local build setting; never changes the hosted service's timeout/configuration.
+export function identityTimeoutMs(value = import.meta.env.VITE_AUTH_IDENTITY_TIMEOUT_MS): number {
+  const timeout = Number(value);
+  return Number.isFinite(timeout) && timeout >= 1000 && timeout <= 60000 ? timeout : 15000;
+}
+
+export async function requestIdentity(
+  url: string, token: string, options: IdentityRequestOptions = {},
+): Promise<BackendIdentity> {
+  const controller = new AbortController();
+  let timedOut = false;
+  const timeout = options.timeoutMs === undefined ? identityTimeoutMs() :
+    Math.max(1, Math.min(60000, options.timeoutMs || identityTimeoutMs()));
+  let rejectAbort!: (error: Error) => void;
+  const aborted = new Promise<never>((_resolve, reject) => { rejectAbort = reject; });
+  const onAbort = () => rejectAbort(new IdentityRequestError(
+    timedOut ? 'unavailable' : 'cancelled',
+    timedOut ? 'Account verification timed out. Please retry.' : 'Account verification cancelled.',
+  ));
+  const cancel = () => controller.abort();
+  controller.signal.addEventListener('abort', onAbort, { once: true });
+  options.signal?.addEventListener('abort', cancel, { once: true });
+  const timer = window.setTimeout(() => { timedOut = true; controller.abort(); }, timeout);
+
+  try {
+    if (options.signal?.aborted) controller.abort();
+    const request = async () => {
+      if (controller.signal.aborted) return aborted;
+      const response = await fetch(url, {
+        headers: { Authorization: `Bearer ${token}` }, signal: controller.signal,
+      });
+      if (!response.ok) {
+        throw new IdentityRequestError(response.status === 401 ? 'invalid-session' : 'unavailable',
+          response.status === 401 ? 'Supabase session is expired or invalid.' :
+            'Account verification is temporarily unavailable. Please retry.');
+      }
+      return await response.json() as BackendIdentity;
+    };
+    // Also bounds response-body parsing and fetch implementations that ignore abort.
+    return await Promise.race([aborted, request()]);
+  } catch (error) {
+    if (error instanceof IdentityRequestError) throw error;
+    throw new IdentityRequestError('unavailable', 'Account verification is temporarily unavailable. Please retry.');
+  } finally {
+    window.clearTimeout(timer);
+    options.signal?.removeEventListener('abort', cancel);
+    controller.signal.removeEventListener('abort', onAbort);
+  }
+}

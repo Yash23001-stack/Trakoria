@@ -1,6 +1,7 @@
 import { createContext } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import type { BackendIdentity } from '../services/api';
+import type { IdentityStatus } from '../services/identity';
 
 export type AuthContextValue = {
   session: Session | null;
@@ -10,6 +11,8 @@ export type AuthContextValue = {
   identityLoading: boolean;
   identityVerified: boolean;
   identityError: string | null;
+  identityStatus: IdentityStatus;
+  retryBackendIdentity: () => void;
   isPasswordRecovery: boolean;
   error: string | null;
   signUp: (email: string, password: string) => Promise<void>;

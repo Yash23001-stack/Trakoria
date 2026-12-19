@@ -32,6 +32,7 @@ const session = {
 function createClientMock(restoredSession: Session | null) {
   return {
     auth: {
+      initialize: vi.fn().mockResolvedValue({ error: null }),
       getSession: vi.fn().mockResolvedValue({ data: { session: restoredSession }, error: null }),
       onAuthStateChange: vi.fn().mockReturnValue({ data: { subscription: { unsubscribe: vi.fn() } } }),
       signUp: vi.fn(),
@@ -85,12 +86,12 @@ describe('AuthCallbackPage', () => {
     await waitFor(() => expect(redirectTo).toHaveBeenCalledWith('/'));
   });
 
-  it('does not redirect without a restored session', async () => {
+  it('shows a terminal error without a restored session', async () => {
     window.history.replaceState(null, '', '/auth/callback');
 
     const { redirectTo } = renderCallback(null);
 
-    expect(await screen.findByText('Session restored. Redirecting...')).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(/missing, expired, rejected, or already used/i);
     expect(redirectTo).not.toHaveBeenCalled();
   });
 });

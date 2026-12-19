@@ -42,7 +42,12 @@ def _configured(value: str | None) -> bool:
 
 @pytest.fixture(scope="module")
 def supabase_settings() -> SupabaseLocalSettings:
+    if os.getenv("TRAKORIA_RUN_LOCAL_SUPABASE_TESTS") != "1":
+        pytest.skip("Local Supabase integration requires explicit TRAKORIA_RUN_LOCAL_SUPABASE_TESTS=1.")
     url = os.getenv("SUPABASE_URL") or os.getenv("LOCAL_SUPABASE_URL")
+    parsed_url = parse.urlparse(url or "")
+    if parsed_url.scheme not in {"http", "https"} or parsed_url.hostname not in {"localhost", "127.0.0.1", "::1"}:
+        pytest.fail("Supabase integration tests require an isolated loopback URL; hosted targets are forbidden.")
     anon_key = os.getenv("SUPABASE_ANON_KEY") or os.getenv("LOCAL_SUPABASE_ANON_KEY")
     service_role_key = os.getenv("SUPABASE_SERVICE_ROLE_KEY") or os.getenv(
         "LOCAL_SUPABASE_SERVICE_ROLE_KEY"

@@ -7,6 +7,7 @@ import DashboardPage from './pages/DashboardPage';
 import AuthCallbackPage from './pages/AuthCallbackPage';
 import PasswordRecoveryPage from './pages/PasswordRecoveryPage';
 import { useTransactions } from './hooks/useTransactions';
+import { useAuthNavigation } from './auth/useAuthNavigation';
 
 function AuthenticatedShell() {
   const {
@@ -14,6 +15,8 @@ function AuthenticatedShell() {
     identityError,
     identityLoading,
     identityVerified,
+    identityStatus,
+    retryBackendIdentity,
     loading: authLoading,
     session,
     signOut,
@@ -41,7 +44,7 @@ function AuthenticatedShell() {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem('ledger_pin');
+    try { localStorage.removeItem('ledger_pin'); } catch { /* Restricted storage must not prevent SDK logout. */ }
     void signOut();
   };
 
@@ -66,6 +69,8 @@ function AuthenticatedShell() {
             identity={backendIdentity}
             identityError={identityError}
             identityLoading={identityLoading}
+            identityStatus={identityStatus}
+            onRetryVerification={retryBackendIdentity}
             onLogout={handleLogout}
             onChangePassword={updatePassword}
           />
@@ -82,6 +87,8 @@ function AuthenticatedShell() {
           identity={backendIdentity}
           identityError={identityError}
           identityLoading={identityLoading}
+          identityStatus={identityStatus}
+          onRetryVerification={retryBackendIdentity}
           onLogout={handleLogout}
           onChangePassword={updatePassword}
         />
@@ -107,11 +114,12 @@ function AuthenticatedShell() {
 }
 
 function AppRoutes() {
-  if (window.location.pathname === '/auth/callback') {
-    return <AuthCallbackPage />;
+  const { pathname, navigate } = useAuthNavigation();
+  if (pathname === '/auth/callback') {
+    return <AuthCallbackPage redirectTo={navigate} />;
   }
 
-  if (window.location.pathname === '/auth/recovery') {
+  if (pathname === '/auth/recovery') {
     return <PasswordRecoveryPage />;
   }
 

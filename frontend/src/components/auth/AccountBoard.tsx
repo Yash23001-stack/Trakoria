@@ -1,5 +1,6 @@
 import { FormEvent, useState } from 'react';
 import type { BackendIdentity } from '../../services/api';
+import type { IdentityStatus } from '../../services/identity';
 import { passwordFeedback, passwordMismatch } from '../../utils/password';
 
 interface AccountBoardProps {
@@ -7,6 +8,8 @@ interface AccountBoardProps {
   identity: BackendIdentity | null;
   identityError: string | null;
   identityLoading: boolean;
+  identityStatus?: IdentityStatus;
+  onRetryVerification?: () => void;
   onLogout: () => void;
   onChangePassword: (password: string) => Promise<void>;
 }
@@ -16,6 +19,8 @@ export default function AccountBoard({
   identity,
   identityError,
   identityLoading,
+  identityStatus,
+  onRetryVerification,
   onLogout,
   onChangePassword,
 }: AccountBoardProps) {
@@ -69,7 +74,14 @@ export default function AccountBoard({
           {identityLoading && <div className="text-[10px] uppercase tracking-widest mt-2 text-zinc-400">Checking account access...</div>}
           {identityError && (
             <div role="alert" className="text-[10px] uppercase tracking-widest text-red-500 mt-2">
-              Account access could not be verified. Please sign out and sign in again.
+              {identityStatus === 'invalid-session'
+                ? 'Your session could not be verified. Please sign out and sign in again.'
+                : 'Account access could not be verified. Verification is temporarily unavailable; your sign-in is preserved.'}
+              {identityStatus !== 'invalid-session' && onRetryVerification && (
+                <button type="button" onClick={onRetryVerification} className="block mt-2 underline">
+                  Retry Account Verification
+                </button>
+              )}
             </div>
           )}
           {!identity && !identityLoading && !identityError && (

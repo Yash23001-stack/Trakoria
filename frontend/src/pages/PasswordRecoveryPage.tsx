@@ -3,7 +3,7 @@ import { useAuth } from '../auth/useAuth';
 import { passwordFeedback, passwordMismatch } from '../utils/password';
 
 export default function PasswordRecoveryPage() {
-  const { identityError, isPasswordRecovery, loading, session, signOut, updatePassword } = useAuth();
+  const { isPasswordRecovery, loading, session, signOut, updatePassword } = useAuth();
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -60,6 +60,13 @@ export default function PasswordRecoveryPage() {
 
         {loading ? (
           <p className="text-zinc-400 text-xs uppercase tracking-widest">Restoring recovery session...</p>
+        ) : message ? (
+          <div role="status" className="flex flex-col gap-3 text-emerald-400 text-[10px] uppercase text-center leading-5">
+            <span>{message}</span>
+            <button type="button" onClick={returnToSignIn} className="bg-white px-3 py-2 font-bold text-black">
+              Return To Sign In
+            </button>
+          </div>
         ) : !hasValidRecoverySession ? (
           <>
             <p role="alert" className="text-red-500 text-xs uppercase leading-5 mb-5">
@@ -105,17 +112,9 @@ export default function PasswordRecoveryPage() {
               <div>Password Strength: {feedback.label}</div>
               <div>{feedback.message}</div>
             </div>
-            {(error || mismatch || identityError) && (
+            {(error || mismatch) && (
               <div role="alert" className="text-red-500 text-[10px] uppercase text-center leading-5">
-                {error || mismatch || 'Account access could not be verified. Request a new recovery link.'}
-              </div>
-            )}
-            {message && (
-              <div role="status" className="flex flex-col gap-3 text-emerald-400 text-[10px] uppercase text-center leading-5">
-                <span>{message}</span>
-                <button type="button" onClick={returnToSignIn} className="bg-white px-3 py-2 font-bold text-black">
-                  Return To Sign In
-                </button>
+                {error || mismatch}
               </div>
             )}
             <button

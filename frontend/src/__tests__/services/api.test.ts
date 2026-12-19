@@ -44,6 +44,7 @@ describe('frontend API helpers', () => {
       email: 'test@example.com',
     });
     expect(fetchMock).toHaveBeenCalledWith('http://localhost:8000/api/auth/me', {
+      signal: expect.any(AbortSignal),
       headers: {
         Authorization: 'Bearer redacted-access-token',
       },

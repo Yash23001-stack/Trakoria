@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Any
 
 import jwt
@@ -66,8 +67,19 @@ class SupabaseJWTVerifier:
         )
 
 
+@lru_cache(maxsize=8)
+def _cached_jwt_verifier(url: str, audience: str) -> SupabaseJWTVerifier:
+    # Cache public verification configuration only, never credentials or tokens.
+    # PyJWKClient retains its bounded-lifetime JWKS cache and unknown-kid refresh.
+    return SupabaseJWTVerifier(SupabaseSettings(
+        url=url, jwt_audience=audience, anon_key=None,
+        service_role_key=None, database_url=None,
+    ))
+
+
 def get_supabase_jwt_verifier() -> SupabaseJWTVerifier:
-    return SupabaseJWTVerifier(get_supabase_settings())
+    settings = get_supabase_settings()
+    return _cached_jwt_verifier(settings.normalized_url or "", settings.jwt_audience)
 
 
 def _unauthorized(detail: str = "Invalid or missing authentication token.") -> HTTPException:
