@@ -3070,3 +3070,9 @@ Backend cwd: `C:/Yash Personal/Trakoria-worktrees/auth-p1`. Runner is a review a
 - BUG-021 (`65cf5c2`): `resolveRoute` plus a not-found page for unknown paths (the HTTP status remains 200 under Cloudflare's SPA fallback).
 - Lint was not re-run immediately after BUG-010; the full-suite run caught a react-hooks/refs error, fixed in `6814421`.
 - Results: backend 343 passed / 4 skipped; supabase 120 + 33 subtests; frontend 290 passed (twice); lint, TypeScript, Vite build (82 modules) and `git diff --check` exit 0; network guard 0 blocked. Nothing pushed or deployed.
+
+## 2026-12-19 - Step 7: release candidate 2026-12-RC1 prepared
+
+- Candidate `dev` at `03e5b96` (33 commits over `main` `df0365d`, fast-forward). No migrations, dependency or required environment changes; hosted database already has 001/002. Mixed old/new UI and API versions were checked for compatibility (works both ways; only cosmetic grouping is lost briefly).
+- QA on a clean `git archive` of the candidate: backend 343 passed / 4 skipped; supabase 120 + 33 subtests; frontend 290 passed; lint, TypeScript, production build exit 0; no keys in the bundle. Local stack on the candidate: isolation probe 42/42; timing at 95 ms emulated RTT 117/167/476 ms for 50/1,000/2,500 rows (all rows returned). Network guard 0 blocked.
+- Release notes, deploy steps, post-deploy checks and rollback: `docs/release/2026-12-RC1.md`. Verdict GO (conditional: owner confirms Cloudflare/Render branch settings and the recovery-URL variable, and is available for post-deploy checks). Nothing pushed, no PR opened, nothing deployed.
