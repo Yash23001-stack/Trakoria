@@ -66,7 +66,7 @@ def _new_session() -> requests.Session:
 
 _SESSION = _new_session()
 # Independent reads of one request run side by side; small, process-wide pool.
-_READS = ThreadPoolExecutor(max_workers=8, thread_name_prefix="supabase-read")
+_READS = ThreadPoolExecutor(max_workers=12, thread_name_prefix="supabase-read")
 
 
 def _send(method: str, url: str, **kwargs):
@@ -303,7 +303,8 @@ def _money(value: Any) -> str:
 
 
 def _category_id(row: dict[str, Any]) -> str:
-    return str((row.get("categories") or {}).get("id") or "uncategorized")
+    # Full rows embed the category; lean evaluation rows carry only category_id.
+    return str((row.get("categories") or {}).get("id") or row.get("category_id") or "uncategorized")
 
 
 def _category_name(category: dict[str, Any] | None) -> str:
@@ -392,6 +393,29 @@ def list_transactions(
     )
 
 
+def _evaluation_rows(client: SupabaseRestClient, start: date, end_exclusive: date) -> list[dict[str, Any]]:
+    """Only what budget evaluation needs, for start <= date < end_exclusive.
+
+    No note and no category join, and one parallel request per calendar month
+    instead of one long sequential page walk (BUG-009 follow-up).
+    """
+    chunks: list[tuple[date, date]] = []
+    cursor = start
+    while cursor < end_exclusive:
+        next_month = date(cursor.year + (cursor.month == 12), cursor.month % 12 + 1, 1)
+        chunks.append((cursor, min(next_month, end_exclusive)))
+        cursor = next_month
+
+    def read(chunk_start: date, chunk_end: date) -> list[dict[str, Any]]:
+        filters = f"&transaction_date=gte.{chunk_start.isoformat()}&transaction_date=lt.{chunk_end.isoformat()}"
+        return _read_all(client, "transactions", "id,transaction_date,amount,type,category_id", "transaction_date", filters)
+
+    rows: list[dict[str, Any]] = []
+    for part in _in_parallel(*(lambda a=a, b=b: read(a, b) for a, b in chunks)):
+        rows.extend(part)
+    return rows
+
+
 def _budget_rules(budget_rows: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[BudgetRule]]:
     budget_rows = [row for row in budget_rows if row.get("categories")]
     rules = [
@@ -476,9 +500,8 @@ def _rows_for_context(client: SupabaseRestClient, context: DateContext):
     end = max([month.end_exclusive, *(window.end_exclusive for window in windows)])
     extra_ranges = [(a, b) for a, b in ((start, month.start), (month.end_exclusive, end)) if a < b]
     extra_rows: list[dict[str, Any]] = []
-    if extra_ranges:
-        for rows in _in_parallel(*(lambda a=a, b=b: list_transactions(client, a, b) for a, b in extra_ranges)):
-            extra_rows.extend(rows)
+    for a, b in extra_ranges:
+        extra_rows.extend(_evaluation_rows(client, a, b))
     return month_rows, month_rows + extra_rows, budget_rows
 
 

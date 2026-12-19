@@ -42,6 +42,16 @@ class FakePostgrest:
         self.max_rows = max_rows
         self.calls: list[dict] = []
 
+    @staticmethod
+    def _project(row, select):
+        """Return only the selected columns, like PostgREST (embedded categories(...) included)."""
+        out = {}
+        for token in re.findall(r"\w+\([^)]*\)|\w+", select):
+            name = token.split("(")[0]
+            if name in row:
+                out[name] = row[name]
+        return out
+
     def __call__(self, method, url, headers=None, **kwargs):
         parts = urlsplit(url)
         table = parts.path.rsplit("/", 1)[-1]
@@ -60,8 +70,9 @@ class FakePostgrest:
             match = re.fullmatch(rf"\({sort_column}\.lt\.([^,]+),and\({sort_column}\.eq\.([^,]+),id\.lt\.([^)]+)\)\)", query["or"][0])
             value, _, last_id = (unquote(g) for g in match.groups())
             rows = [r for r in rows if r[sort_column] < value or (r[sort_column] == value and r["id"] < last_id)]
-        page = rows[:min(int(query["limit"][0]), self.max_rows)]
-        self.calls.append({"table": table, "ranges": ranges, "first_page": "or" not in query})
+        page = [self._project(r, query["select"][0]) for r in rows[:min(int(query["limit"][0]), self.max_rows)]]
+        self.calls.append({"table": table, "ranges": ranges, "first_page": "or" not in query,
+                           "lean": "note" not in query["select"][0]})
         response_headers = {}
         if (headers or {}).get("Prefer") == "count=exact":
             response_headers["Content-Range"] = f"0-{len(page) - 1}/{filtered_total}" if page else f"*/{filtered_total}"
@@ -78,7 +89,7 @@ def synthetic_history(seed: int, count: int = 1500):
         category = SALARY if income else rng.choice(CATEGORIES)
         transactions.append({
             "id": f"t-{i:06d}", "transaction_date": day.isoformat(), "amount": f"{rng.randint(1, 900000) / 100:.2f}",
-            "note": "synthetic", "type": category["type"], "categories": category,
+            "note": "synthetic", "type": category["type"], "categories": category, "category_id": category["id"],
         })
     cat = {c["name"].lower(): c for c in CATEGORIES}
     budgets = [
@@ -134,6 +145,11 @@ def test_month_scoped_dashboard_equals_full_history(storage, seed, month, today)
     assert all(t["date"].startswith(month) for t in result["transactions"])
     # Never the whole history in one unbounded read.
     assert all(call["ranges"] for call in fake.calls if call["table"] == "transactions")
+    # Extra-range reads are lean and at most one calendar month each.
+    for call in fake.calls:
+        if call["table"] == "transactions" and call["lean"]:
+            lo = date.fromisoformat(call["ranges"][0][1]); hi = date.fromisoformat(call["ranges"][1][1])
+            assert (hi - lo).days <= 31
 
 
 def test_monthly_only_budgets_need_one_round_and_only_the_month(storage):
@@ -143,7 +159,7 @@ def test_monthly_only_budgets_need_one_round_and_only_the_month(storage):
     fake = FakePostgrest(transactions, budgets)
     financial.dashboard_data(storage(fake), parse_context("2026-12", "2026-12-19"))
     tx_calls = [c for c in fake.calls if c["table"] == "transactions"]
-    assert tx_calls == [{"table": "transactions", "ranges": [("gte", "2026-12-01"), ("lt", "2027-01-01")], "first_page": True}]
+    assert tx_calls == [{"table": "transactions", "ranges": [("gte", "2026-12-01"), ("lt", "2027-01-01")], "first_page": True, "lean": False}]
     assert [c["table"] for c in fake.calls].count("budgets") == 1
 
 
