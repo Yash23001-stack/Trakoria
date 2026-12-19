@@ -3060,3 +3060,13 @@ Backend cwd: `C:/Yash Personal/Trakoria-worktrees/auth-p1`. Runner is a review a
 - Change: `IdentityRequestError` carries a `reason` (`timeout`, `response`, `network`, `cancelled`); `isIdentityTimeout` identifies timeouts. `useBackendIdentity` retries timeouts only, up to 3 times 1 s apart (about 60 s of waiting in total), staying in `verifying`, bound to the token lifetime; token change, unmount and the next attempt clear any pending retry; manual retry resets the budget. `identityWaking` turns on after 4 s of verifying or during retries, and AccountBoard then shows a "Waking up the server…" notice explaining the free-plan wait. Server errors, network failures and invalid sessions keep their previous behaviour.
 - Tests: 12 new (retry then verify with no failure shown, slow notice timing, budget exhaustion, manual retry budget, no retry for 5xx/network/invalid session, no stale retry after account switch, unmount cancels, timeout classification, notice rendering). With retries disabled, 3 fail. Results: backend 297 passed / 4 skipped; supabase 120 + 33 subtests; frontend 263 passed (twice); lint, TypeScript, build exit 0; network guard 0 blocked.
 - Not verified: production behaviour (needs release).
+
+## 2026-12-19 - Small fixes batch (BUG-010 to BUG-015, BUG-021)
+
+- BUG-010 (`5874570`, lint follow-up `6814421`): Escape closes the Add, Edit and Delete dialogs via `useEscapeToClose`; an Escape already handled inside (open dropdown) is ignored. 4 tests; 3 fail with the hooks removed.
+- BUG-011 (`f4785bf`): amount input over 64 raw / 32 trimmed characters is rejected before regex or Decimal work in `parse_human`, `parse_canonical`, the API `Money` validator and frontend `parseMoneyInput`. Tests include API 422s and a timing bound; they fail with the cap removed.
+- BUG-012 (`ada7720`): shared `require_identifier` (string, nonblank, no surrounding whitespace, at most 128 characters) used by both accounting modules; 5 cases fail with the old check.
+- BUG-013 to BUG-015 (`34b7eba`): tests pinning correct but untested behaviour: non-ASCII digits and separators rejected for money and dates; income-only months; immutability and untouched inputs.
+- BUG-021 (`65cf5c2`): `resolveRoute` plus a not-found page for unknown paths (the HTTP status remains 200 under Cloudflare's SPA fallback).
+- Lint was not re-run immediately after BUG-010; the full-suite run caught a react-hooks/refs error, fixed in `6814421`.
+- Results: backend 343 passed / 4 skipped; supabase 120 + 33 subtests; frontend 290 passed (twice); lint, TypeScript, Vite build (82 modules) and `git diff --check` exit 0; network guard 0 blocked. Nothing pushed or deployed.
