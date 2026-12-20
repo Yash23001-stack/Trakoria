@@ -47,7 +47,7 @@ describe('Cloudflare _headers', () => {
     expect(csp['script-src']).toEqual(["'self'"]);
     expect(csp['object-src']).toEqual(["'none'"]);
     expect(csp['connect-src']).toEqual(expect.arrayContaining([
-      "'self'", 'https://trakoria-api.onrender.com',
+      "'self'", 'https://trakoria-api.onrender.com', 'https://trakoria-api-2.onrender.com',
       'https://suxgcpyyhjavgprnlfxj.supabase.co', 'wss://suxgcpyyhjavgprnlfxj.supabase.co',
     ]));
     expect(csp['connect-src'].some((source: string) => source === '*' || source.includes('*.'))).toBe(false);
