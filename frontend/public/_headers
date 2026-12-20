@@ -3,12 +3,14 @@
 # RC2 with no violations in production (2026-12-20). To roll back quickly,
 # rename the header to Content-Security-Policy-Report-Only.
 # If the API host or Supabase project changes, update connect-src.
+# trakoria-api-2 is the live API since 2026-12-20 (BUG-030); the old host stays
+# allowed so VITE_API_BASE_URL can be switched back without a release.
 /*
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://trakoria-api.onrender.com https://suxgcpyyhjavgprnlfxj.supabase.co wss://suxgcpyyhjavgprnlfxj.supabase.co; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://trakoria-api.onrender.com https://trakoria-api-2.onrender.com https://suxgcpyyhjavgprnlfxj.supabase.co wss://suxgcpyyhjavgprnlfxj.supabase.co; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
 
 # Hashed build assets never change under the same name.
 /assets/*
