@@ -24,7 +24,7 @@ function parseHeaders(text: string): Rules {
 const rules = parseHeaders(headersText);
 const all = rules['/*'];
 const csp = Object.fromEntries(
-  (all['Content-Security-Policy-Report-Only'] ?? all['Content-Security-Policy'] ?? '')
+  (all['Content-Security-Policy'] ?? '')
     .split(';').map((part) => part.trim()).filter(Boolean)
     .map((part) => [part.split(/\s+/)[0], part.split(/\s+/).slice(1)]),
 );
@@ -35,6 +35,11 @@ describe('Cloudflare _headers', () => {
     expect(all['X-Content-Type-Options']).toBe('nosniff');
     expect(all['Referrer-Policy']).toBe('strict-origin-when-cross-origin');
     expect(all['Permissions-Policy']).toMatch(/camera=\(\).*microphone=\(\).*geolocation=\(\)/);
+  });
+
+  it('enforces the CSP (BUG-023), not report-only', () => {
+    expect(all['Content-Security-Policy']).toBeTruthy();
+    expect(all['Content-Security-Policy-Report-Only']).toBeUndefined();
   });
 
   it('has a CSP that allows only the origins the app uses', () => {
