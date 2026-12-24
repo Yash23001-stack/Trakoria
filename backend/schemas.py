@@ -3,7 +3,7 @@ from datetime import date as date_type
 from decimal import Decimal, InvalidOperation
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, BeforeValidator, Field
+from pydantic import UUID4, AfterValidator, BaseModel, BeforeValidator, Field
 
 try:
     from .accounting.money import MAX_AMOUNT_RAW, MAX_AMOUNT_TEXT, validate_amount
@@ -44,6 +44,9 @@ Money = Annotated[Decimal, BeforeValidator(_to_exact_decimal), AfterValidator(va
 
 
 class TransactionCreate(BaseModel):
+    # Chosen by the client once per entry and repeated if the user saves again, so
+    # an unclear outcome cannot create a second record. Optional for older clients.
+    id: UUID4 | None = None
     date: date_type
     category: str = Field(min_length=1)
     amount: Money
