@@ -3112,3 +3112,25 @@ Backend cwd: `C:/Yash Personal/Trakoria-worktrees/auth-p1`. Runner is a review a
 - Candidate `dev` at `6330df0` (16 commits over `main` `2790ae8`): BUG-009, BUG-019, BUG-023 to BUG-027. No migrations or dependency changes; new deploy file `frontend/public/_headers`; legacy env vars no longer read. Mixed old/new versions checked compatible in both directions.
 - QA on a clean `git archive`: backend 414 passed / 4 skipped; supabase 120 + 33 subtests; frontend 303 passed; lint, TypeScript, production build (with `_headers`, no keys) exit 0. Local stack on the candidate: isolation 42/42; timing at 95 ms RTT 228/236/299 ms for 50/1,000/10,000 rows. Network guard 0 blocked.
 - Release document `docs/release/2026-12-RC2.md`: verdict GO (conditional: owner confirms no Render worker runs `bot.py`, and is available for post-deploy checks). Nothing pushed or deployed.
+
+## 2026-12-24 - T-013 Phase 1: reliability (BUG-032 to BUG-035)
+
+Approved scope: safe read retries, preserved data, correct session errors, duplicate protection and regression tests. On `dev` over `44d421a`, uncommitted. No migration, dependency, hosting or production change.
+
+**Design changes**
+- `frontend/src/services/http.ts` (new) is the single place that turns a response or network error into a meaning: expired session (401 only), refused, conflict or unavailable. Every request has a 45 s limit. Host error pages carry no CORS headers, so a 429 or 502 often reaches the browser as a plain connection failure; both count as unavailable.
+- `frontend/src/services/retry.ts` (new) repeats reads only: steps of 1, 2, 4, 8 and 15 s with jitter between half and all of each step, within 90 s including requests. The identity check, dashboard and exports share it. This replaces the timeout-only retry of BUG-004; the identity time limit default moved from 15 s to 45 s because giving up early causes extra wake-up requests.
+- Transaction create accepts an optional client UUID (v4). The primary key decides, also for simultaneous requests. On a repeated id the API reads the row back under RLS: identical details succeed, anything else is 409. Clients that send no id behave as before.
+- A confirmed save returns after at most 3 s even if its reload is slow, so nobody re-enters a saved record while the form still says "Saving...".
+- Signing-key and auth-configuration failures return 503. Malformed, expired, wrongly signed and unknown-key tokens stay 401. Unique-constraint conflicts return 409 instead of 502.
+
+**Changed test expectations (intended):** `IdentityWake.test.tsx` (connection failures and 429/502/503/504 are now retried), `identity.test.ts` (default limit), `api.test.ts` (requests carry an abort signal), and the key-rotation outage test in `test_auth_jwks_cache.py` (provider failure instead of invalid token; access is still denied).
+
+**Evidence**
+- `python -m pytest backend/tests`: 443 passed, 4 skipped (opt-in local Supabase). `python -m pytest supabase/tests`: 120 passed, 33 subtests.
+- `npx vitest run` (two shards): 370 passed. ESLint, TypeScript, Vite build and `git diff --check`: exit 0.
+- Regression proof in a scratch copy: 13 separate removals of a fix each made tests fail (backend 4, frontend 9); unmodified controls passed.
+
+**Not run:** any test against a real database, a real sleeping host, a real browser or production. Duplicate protection was tested against a synthetic store that enforces unique ids.
+
+**Release note:** the interface promises that saving again is safe, which needs the new API. Both deploy from `main`; the API should be live first or at the same time. Rollback is a code revert with no data change, API and interface together.
