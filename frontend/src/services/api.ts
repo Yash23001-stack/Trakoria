@@ -1,4 +1,5 @@
 import type { Budget, BudgetInput, DashboardData, FinancialPeriod, TransactionInput, TransactionUpdateInput } from '../types/transaction';
+import { requestApi, type RequestMessages } from './http';
 import { requestIdentity, type BackendIdentity, type IdentityRequestOptions } from './identity';
 export type { BackendIdentity } from './identity';
 
@@ -59,37 +60,37 @@ function authHeaders(accessToken: string | null | undefined): { Authorization: s
   };
 }
 
-function financialError(response: Response, fallback: string): Error {
-  if (response.status === 401) {
-    return new Error('Supabase session is expired or invalid.');
-  }
-
-  if (response.status === 403) {
-    return new Error('Financial access is not authorized for this account.');
-  }
-
-  return new Error(fallback);
-}
-
 /** Query string for the viewed month and local date; empty when no period is given. */
 function periodQuery(period?: FinancialPeriod): string {
   if (!period) return '';
   return `?${new URLSearchParams({ month: period.month, today: period.today }).toString()}`;
 }
 
+function secureRequest<T>(
+  accessToken: string | null | undefined, path: string, messages: RequestMessages,
+  read: (response: Response) => Promise<T> | T, method = 'GET', body?: unknown,
+): Promise<T> {
+  // Resolved first: a missing session is a caller error, not a failed request.
+  const authorization = authHeaders(accessToken);
+  return requestApi(`${API_BASE}${path}`, {
+    ...(method === 'GET' ? {} : { method }),
+    headers: body === undefined ? authorization : { 'Content-Type': 'application/json', ...authorization },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  }, messages, read);
+}
+
+const json = <T>(response: Response) => response.json() as Promise<T>;
+const nothing = () => undefined;
+
+export const UNCONFIRMED_CHANGE = "We couldn't confirm this change. Check the refreshed list before trying again.";
+
 export async function fetchSecureDashboardData(
   accessToken: string | null | undefined,
   period?: FinancialPeriod,
 ): Promise<DashboardData> {
-  const response = await fetch(`${API_BASE}/api/secure/data${periodQuery(period)}`, {
-    headers: authHeaders(accessToken),
-  });
-
-  if (!response.ok) {
-    throw financialError(response, 'Unable to load dashboard data');
-  }
-
-  return response.json();
+  return secureRequest(accessToken, `/api/secure/data${periodQuery(period)}`, {
+    failed: 'Unable to load dashboard data', unavailable: "We couldn't reach the server.",
+  }, json<DashboardData>);
 }
 
 export type ExportKind = 'csv' | 'json';
@@ -104,47 +105,31 @@ export async function downloadSecureExport(
   period?: FinancialPeriod,
 ): Promise<Blob> {
   const path = kind === 'csv' ? '/api/secure/export' : '/api/secure/backup';
-  const response = await fetch(`${API_BASE}${path}${periodQuery(period)}`, {
-    headers: authHeaders(accessToken),
-  });
-
-  if (!response.ok) {
-    throw financialError(response, 'Unable to export your data. Please try again.');
-  }
-
-  return response.blob();
+  return secureRequest(accessToken, `${path}${periodQuery(period)}`, {
+    failed: 'Unable to export your data. Please try again.',
+  }, (response) => response.blob());
 }
 
+/** `id` identifies this entry: sending the same id again can never add it twice. */
 export async function createSecureTransaction(
   accessToken: string | null | undefined,
-  transaction: TransactionInput,
+  transaction: TransactionInput & { id?: string },
 ): Promise<void> {
-  const response = await fetch(`${API_BASE}/api/secure/transactions`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...authHeaders(accessToken),
-    },
-    body: JSON.stringify(transaction),
-  });
-
-  if (!response.ok) {
-    throw financialError(response, 'Unable to add transaction');
-  }
+  return secureRequest(accessToken, '/api/secure/transactions', {
+    failed: 'Unable to add transaction',
+    unavailable: "We couldn't confirm this was saved. Save again to finish: it won't be added twice.",
+    conflict: 'Your earlier entry was already saved. To add this as a separate entry, save again.',
+  }, nothing, 'POST', transaction);
 }
 
 export async function deleteSecureTransaction(
   accessToken: string | null | undefined,
   transactionId: string,
 ): Promise<void> {
-  const response = await fetch(`${API_BASE}/api/secure/transactions/${transactionId}`, {
-    method: 'DELETE',
-    headers: authHeaders(accessToken),
-  });
-
-  if (!response.ok) {
-    throw financialError(response, 'Unable to delete transaction');
-  }
+  return secureRequest(accessToken, `/api/secure/transactions/${transactionId}`, {
+    failed: 'Unable to delete transaction', unavailable: UNCONFIRMED_CHANGE,
+    notFound: 'This transaction no longer exists. It may already have been deleted.',
+  }, nothing, 'DELETE');
 }
 
 export async function updateSecureTransaction(
@@ -152,54 +137,29 @@ export async function updateSecureTransaction(
   transactionId: string,
   transaction: TransactionUpdateInput,
 ): Promise<void> {
-  const response = await fetch(`${API_BASE}/api/secure/transactions/${transactionId}`, {
-    method: 'PATCH',
-    headers: {
-      'Content-Type': 'application/json',
-      ...authHeaders(accessToken),
-    },
-    body: JSON.stringify(transaction),
-  });
-
-  if (!response.ok) {
-    throw financialError(response, 'Unable to update transaction');
-  }
+  return secureRequest(accessToken, `/api/secure/transactions/${transactionId}`, {
+    failed: 'Unable to update transaction', unavailable: UNCONFIRMED_CHANGE,
+  }, nothing, 'PATCH', transaction);
 }
 
 export async function fetchSecureBudgets(
   accessToken: string | null | undefined,
   period?: FinancialPeriod,
 ): Promise<Budget[]> {
-  const response = await fetch(`${API_BASE}/api/secure/budgets${periodQuery(period)}`, {
-    headers: authHeaders(accessToken),
-  });
-
-  if (!response.ok) {
-    throw financialError(response, 'Unable to load budgets');
-  }
-
-  const data = await response.json();
-  return data.budgets || [];
+  return secureRequest(accessToken, `/api/secure/budgets${periodQuery(period)}`, {
+    failed: 'Unable to load budgets',
+  }, async (response) => (await json<{ budgets?: Budget[] }>(response)).budgets || []);
 }
+
+const DUPLICATE_BUDGET = 'A budget for this category, period and start date already exists.';
 
 export async function createSecureBudget(
   accessToken: string | null | undefined,
   budget: BudgetInput,
 ): Promise<Budget> {
-  const response = await fetch(`${API_BASE}/api/secure/budgets`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...authHeaders(accessToken),
-    },
-    body: JSON.stringify(budget),
-  });
-
-  if (!response.ok) {
-    throw financialError(response, 'Unable to create budget');
-  }
-
-  return response.json();
+  return secureRequest(accessToken, '/api/secure/budgets', {
+    failed: 'Unable to create budget', unavailable: UNCONFIRMED_CHANGE, conflict: DUPLICATE_BUDGET,
+  }, json<Budget>, 'POST', budget);
 }
 
 export async function updateSecureBudget(
@@ -207,47 +167,26 @@ export async function updateSecureBudget(
   budgetId: string,
   budget: BudgetInput,
 ): Promise<Budget> {
-  const response = await fetch(`${API_BASE}/api/secure/budgets/${budgetId}`, {
-    method: 'PATCH',
-    headers: {
-      'Content-Type': 'application/json',
-      ...authHeaders(accessToken),
-    },
-    body: JSON.stringify(budget),
-  });
-
-  if (!response.ok) {
-    throw financialError(response, 'Unable to update budget');
-  }
-
-  return response.json();
+  return secureRequest(accessToken, `/api/secure/budgets/${budgetId}`, {
+    failed: 'Unable to update budget', unavailable: UNCONFIRMED_CHANGE, conflict: DUPLICATE_BUDGET,
+  }, json<Budget>, 'PATCH', budget);
 }
 
 export async function deleteSecureBudget(
   accessToken: string | null | undefined,
   budgetId: string,
 ): Promise<void> {
-  const response = await fetch(`${API_BASE}/api/secure/budgets/${budgetId}`, {
-    method: 'DELETE',
-    headers: authHeaders(accessToken),
-  });
-
-  if (!response.ok) {
-    throw financialError(response, 'Unable to delete budget');
-  }
+  return secureRequest(accessToken, `/api/secure/budgets/${budgetId}`, {
+    failed: 'Unable to delete budget', unavailable: UNCONFIRMED_CHANGE,
+    notFound: 'This budget no longer exists. It may already have been deleted.',
+  }, nothing, 'DELETE');
 }
 
 export async function downloadSecureApiFile(
   accessToken: string | null | undefined,
   endpoint: '/api/secure/export' | '/api/secure/backup',
 ): Promise<Blob> {
-  const response = await fetch(`${API_BASE}${endpoint}`, {
-    headers: authHeaders(accessToken),
-  });
-
-  if (!response.ok) {
-    throw financialError(response, 'Download blocked by authorization');
-  }
-
-  return response.blob();
+  return secureRequest(accessToken, endpoint, {
+    failed: 'Download blocked by authorization',
+  }, (response) => response.blob());
 }

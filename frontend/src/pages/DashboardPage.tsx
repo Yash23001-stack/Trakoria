@@ -1,6 +1,7 @@
 import { FormEvent, useMemo, useState, type ReactNode } from 'react';
 import BudgetManager from '../components/BudgetManager';
 import { downloadBlob } from '../components/activity/download';
+import SyncNotice from '../components/ui/SyncNotice';
 import FilterDropdown, { type SelectOption } from '../components/ui/FilterDropdown';
 import { useEscapeToClose } from '../components/ui/useEscapeToClose';
 import type {
@@ -31,6 +32,10 @@ interface DashboardPageProps {
   selectedMonth?: string;
   onMonthChange?: (month: string) => void;
   financialError: string | null;
+  /** False while the held data belongs to another month or nothing has loaded. */
+  dataReady?: boolean;
+  /** A load is being retried after a temporary failure. */
+  reconnecting?: boolean;
   identityVerified: boolean;
   toast: string | null;
   onLogout: () => void;
@@ -508,16 +513,12 @@ function TransactionsScreen({
   selectedMonth,
   onUpdate,
   onDelete,
-  onRetry,
-  loadError,
 }: {
   txns: Transaction[];
   config: AppConfig;
   selectedMonth: string;
   onUpdate: (id: string, transaction: TransactionUpdateInput) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
-  onRetry: () => void;
-  loadError: string | null;
 }) {
   const [search, setSearch] = useState('');
   const [type, setType] = useState<'all' | TransactionType>('all');
@@ -591,12 +592,6 @@ function TransactionsScreen({
       setDeleteError(error instanceof Error ? error.message : 'Could not delete transaction.');
     }
   };
-
-  if (loadError) {
-    return (
-      <StatePanel title="Couldn't load your transactions" subtitle="Nothing was changed. Check your connection and try again." action="Try again" onAction={onRetry} />
-    );
-  }
 
   return (
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
@@ -936,6 +931,8 @@ export default function DashboardPage({
   onMonthChange,
   config,
   financialError,
+  dataReady = true,
+  reconnecting = false,
   identityVerified,
   toast,
   onLogout,
@@ -961,6 +958,9 @@ export default function DashboardPage({
   const budgets = config.budgetItems || [];
   const monthTxns = useMemo(() => txns.filter((txn) => isSameMonth(txn.date, selectedMonth)), [selectedMonth, txns]);
 
+  // Never present missing data as zeros. Data and Settings do not show the month.
+  const waitingForMonth = !dataReady && screen !== 'data' && screen !== 'settings';
+
   const addTransaction = async (transaction: TransactionInput) => {
     await onAddTransaction(transaction);
     onNotify('Transaction added');
@@ -972,12 +972,13 @@ export default function DashboardPage({
         <Sidebar active={screen} email={accountEmail} onNavigate={setScreen} />
         <main className="min-w-0 flex-1 px-4 pb-28 pt-5 md:px-8 lg:pb-10">
           <TopBar screen={screen} selectedMonth={selectedMonth} onMonthChange={setSelectedMonth} onAdd={() => setAddOpen(true)} />
-          {financialError && (
-            <div role="alert" className="mt-5 rounded-md border border-[#5A2320] bg-[#1A0F0E] p-3 text-xs uppercase tracking-[0.12em] text-[#FF7A6B]">
-              {financialError}
-            </div>
-          )}
+          <SyncNotice error={financialError} reconnecting={reconnecting} showingData={dataReady} onRetry={() => void onRetryLoad()} />
           <div className="mt-5">
+            {waitingForMonth && (financialError
+              ? <StatePanel title="Couldn't load this month" subtitle="Nothing was changed. Check your connection and try again." />
+              : <StatePanel title="Loading this month..." subtitle="Your figures will appear here in a moment." />)}
+            {/* Hidden, not removed: filters and the selected day survive a month change. */}
+            <div hidden={waitingForMonth}>
             {screen === 'overview' && <OverviewScreen txns={monthTxns} budgets={budgets} config={{ ...config, currency }} selectedMonth={selectedMonth} onNavigate={setScreen} />}
             {screen === 'transactions' && (
               <TransactionsScreen
@@ -986,8 +987,6 @@ export default function DashboardPage({
                 selectedMonth={selectedMonth}
                 onUpdate={onUpdateTransaction}
                 onDelete={onDeleteTransaction}
-                onRetry={onRetryLoad}
-                loadError={financialError}
               />
             )}
             {screen === 'budgets' && (
@@ -1015,6 +1014,7 @@ export default function DashboardPage({
                 setDecimals={setDecimals}
               />
             )}
+            </div>
           </div>
         </main>
       </div>

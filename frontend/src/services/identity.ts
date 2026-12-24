@@ -1,3 +1,5 @@
+import { REQUEST_TIMEOUT_MS, TEMPORARY_STATUSES } from './http';
+
 export type BackendIdentity = { user_id: string; email: string | null };
 export type IdentityRequestOptions = { signal?: AbortSignal; timeoutMs?: number };
 export type IdentityStatus = 'idle' | 'verifying' | 'verified' | 'unavailable' | 'invalid-session';
@@ -9,21 +11,27 @@ export class IdentityRequestError extends Error {
     public readonly kind: 'unavailable' | 'invalid-session' | 'cancelled',
     message: string,
     public readonly reason: IdentityFailureReason = 'other',
+    public readonly status?: number,
   ) {
     super(message);
     this.name = 'IdentityRequestError';
   }
 }
 
-/** True when verification gave up waiting: the API host may still be waking up. */
-export function isIdentityTimeout(error: unknown): boolean {
-  return error instanceof IdentityRequestError && error.kind === 'unavailable' && error.reason === 'timeout';
+/**
+ * True when the host or provider failed without judging the session, so asking
+ * again is safe and may succeed. An invalid session is never retried.
+ */
+export function isTemporaryIdentityFailure(error: unknown): boolean {
+  if (!(error instanceof IdentityRequestError) || error.kind !== 'unavailable') return false;
+  return error.reason === 'timeout' || error.reason === 'network'
+    || (error.status !== undefined && TEMPORARY_STATUSES.has(error.status));
 }
 
 // A local build setting; never changes the hosted service's timeout/configuration.
 export function identityTimeoutMs(value = import.meta.env.VITE_AUTH_IDENTITY_TIMEOUT_MS): number {
   const timeout = Number(value);
-  return Number.isFinite(timeout) && timeout >= 1000 && timeout <= 60000 ? timeout : 15000;
+  return Number.isFinite(timeout) && timeout >= 1000 && timeout <= 60000 ? timeout : REQUEST_TIMEOUT_MS;
 }
 
 export async function requestIdentity(
@@ -55,7 +63,7 @@ export async function requestIdentity(
       if (!response.ok) {
         throw new IdentityRequestError(response.status === 401 ? 'invalid-session' : 'unavailable',
           response.status === 401 ? 'Supabase session is expired or invalid.' :
-            'Account verification is temporarily unavailable. Please retry.', 'response');
+            'Account verification is temporarily unavailable. Please retry.', 'response', response.status);
       }
       return await response.json() as BackendIdentity;
     };

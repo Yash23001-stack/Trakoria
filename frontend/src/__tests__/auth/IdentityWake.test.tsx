@@ -1,31 +1,42 @@
-// BUG-004: the API host (Render Free) sleeps when idle. A cold start can outlast one
-// verification timeout, so timeouts (only) are retried automatically while the UI
-// says the server is waking up, instead of showing a failure after 15 s.
+// BUG-004 and T-013 Phase 1: the API host (Render Free) sleeps when idle, and waking it
+// can time out or return 429/502. Temporary failures are retried within one time limit
+// while the UI says the server is waking up. An invalid session is never retried.
 import { act, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import AccountBoard from '../../components/auth/AccountBoard';
-import { SLOW_NOTICE_MS, WAKE_RETRY_DELAY_MS, WAKE_RETRY_LIMIT, useBackendIdentity } from '../../auth/useBackendIdentity';
+import { SLOW_NOTICE_MS, useBackendIdentity } from '../../auth/useBackendIdentity';
 import { fetchAuthenticatedIdentity } from '../../services/api';
-import { IdentityRequestError, isIdentityTimeout, requestIdentity } from '../../services/identity';
+import { IdentityRequestError, isTemporaryIdentityFailure, requestIdentity } from '../../services/identity';
+import { RETRY_MAX_DELAY_MS, RETRY_WINDOW_MS } from '../../services/retry';
 
 vi.mock('../../services/api', () => ({ fetchAuthenticatedIdentity: vi.fn() }));
 
 const identity = (id: string) => ({ user_id: id, email: `${id}@example.test` });
 const timeout = () => new IdentityRequestError('unavailable', 'Account verification timed out. Please retry.', 'timeout');
+const unavailable = (reason: 'response' | 'network', status?: number) => (
+  new IdentityRequestError('unavailable', 'Account verification is temporarily unavailable. Please retry.', reason, status));
 const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
 const advance = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
 
 describe('identity verification while the API host wakes up', () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    vi.spyOn(Math, 'random').mockReturnValue(1); // full waits: 1, 2, 4, 8, 15 s
     vi.mocked(fetchAuthenticatedIdentity).mockReset();
   });
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
-  it('retries timeouts and verifies on a later attempt without ever showing a failure', async () => {
+  it.each([
+    ['timeouts', () => timeout()],
+    ['HTTP 429', () => unavailable('response', 429)],
+    ['HTTP 502', () => unavailable('response', 502)],
+    ['HTTP 503', () => unavailable('response', 503)],
+    ['HTTP 504', () => unavailable('response', 504)],
+    ['connection failures', () => unavailable('network')],
+  ])('retries %s and verifies without ever showing a failure', async (_label, failure) => {
     vi.mocked(fetchAuthenticatedIdentity)
-      .mockRejectedValueOnce(timeout())
-      .mockRejectedValueOnce(timeout())
+      .mockRejectedValueOnce(failure())
+      .mockRejectedValueOnce(failure())
       .mockResolvedValueOnce(identity('a'));
     const { result } = renderHook(() => useBackendIdentity('synthetic-token-a'));
     await flush();
@@ -33,10 +44,10 @@ describe('identity verification while the API host wakes up', () => {
     expect(result.current.identityWaking).toBe(true);
     expect(result.current.identityError).toBeNull();
 
-    await advance(WAKE_RETRY_DELAY_MS);
+    await advance(1_000);
     expect(fetchAuthenticatedIdentity).toHaveBeenCalledTimes(2);
     expect(result.current.identityError).toBeNull();
-    await advance(WAKE_RETRY_DELAY_MS);
+    await advance(2_000);
 
     expect(fetchAuthenticatedIdentity).toHaveBeenCalledTimes(3);
     expect(result.current.identityStatus).toBe('verified');
@@ -58,48 +69,44 @@ describe('identity verification while the API host wakes up', () => {
     expect(result.current.identityWaking).toBe(false);
   });
 
-  it('gives up after the retry budget and shows the retryable failure', async () => {
+  it('gives up within the time limit and shows the retryable failure', async () => {
     vi.mocked(fetchAuthenticatedIdentity).mockRejectedValue(timeout());
     const { result } = renderHook(() => useBackendIdentity('synthetic-token-a'));
-    for (let i = 0; i < WAKE_RETRY_LIMIT; i += 1) {
-      await flush();
-      await advance(WAKE_RETRY_DELAY_MS);
-    }
-    await flush();
-    expect(fetchAuthenticatedIdentity).toHaveBeenCalledTimes(WAKE_RETRY_LIMIT + 1);
+    await advance(RETRY_WINDOW_MS);
+    const calls = vi.mocked(fetchAuthenticatedIdentity).mock.calls.length;
+    expect(calls).toBeGreaterThan(3);
+    expect(calls).toBeLessThan(12);
     expect(result.current.identityStatus).toBe('unavailable');
     expect(result.current.identityError).toMatch(/timed out/i);
     expect(result.current.identityWaking).toBe(false);
-    await advance(60_000);
-    expect(fetchAuthenticatedIdentity).toHaveBeenCalledTimes(WAKE_RETRY_LIMIT + 1);
+    await advance(RETRY_WINDOW_MS);
+    expect(fetchAuthenticatedIdentity).toHaveBeenCalledTimes(calls);
   });
 
   it('a manual retry after giving up gets a fresh automatic budget', async () => {
     vi.mocked(fetchAuthenticatedIdentity).mockRejectedValue(timeout());
     const { result } = renderHook(() => useBackendIdentity('synthetic-token-a'));
-    for (let i = 0; i < WAKE_RETRY_LIMIT; i += 1) { await flush(); await advance(WAKE_RETRY_DELAY_MS); }
-    await flush();
+    await advance(RETRY_WINDOW_MS);
     expect(result.current.identityStatus).toBe('unavailable');
     vi.mocked(fetchAuthenticatedIdentity).mockReset();
     vi.mocked(fetchAuthenticatedIdentity).mockRejectedValueOnce(timeout()).mockResolvedValueOnce(identity('a'));
     act(() => result.current.retryBackendIdentity());
     await flush();
     expect(result.current.identityWaking).toBe(true);
-    await advance(WAKE_RETRY_DELAY_MS);
+    await advance(1_000);
     expect(result.current.identityStatus).toBe('verified');
     expect(fetchAuthenticatedIdentity).toHaveBeenCalledTimes(2);
   });
 
   it.each([
-    ['a server error', new IdentityRequestError('unavailable', 'Account verification is temporarily unavailable. Please retry.', 'response'), 'unavailable'],
-    ['a network failure', new IdentityRequestError('unavailable', 'Account verification is temporarily unavailable. Please retry.', 'network'), 'unavailable'],
-    ['an invalid session', new IdentityRequestError('invalid-session', 'Supabase session is expired or invalid.', 'response'), 'invalid-session'],
+    ['an unexpected server error', unavailable('response', 500), 'unavailable'],
+    ['an invalid session', new IdentityRequestError('invalid-session', 'Supabase session is expired or invalid.', 'response', 401), 'invalid-session'],
   ])('does not auto-retry %s', async (_label, error, status) => {
     vi.mocked(fetchAuthenticatedIdentity).mockRejectedValue(error);
     const { result } = renderHook(() => useBackendIdentity('synthetic-token-a'));
     await flush();
     expect(result.current.identityStatus).toBe(status);
-    await advance(30_000);
+    await advance(RETRY_WINDOW_MS);
     expect(fetchAuthenticatedIdentity).toHaveBeenCalledTimes(1);
   });
 
@@ -110,7 +117,7 @@ describe('identity verification while the API host wakes up', () => {
     expect(result.current.identityWaking).toBe(true);
     rerender({ token: 'synthetic-token-b' });
     await flush();
-    await advance(WAKE_RETRY_DELAY_MS * 5);
+    await advance(RETRY_MAX_DELAY_MS * 2);
     expect(fetchAuthenticatedIdentity).toHaveBeenCalledTimes(2);
     expect(vi.mocked(fetchAuthenticatedIdentity).mock.calls.map(call => call[0])).toEqual(['synthetic-token-a', 'synthetic-token-b']);
     expect(result.current.backendIdentity?.user_id).toBe('b');
@@ -121,34 +128,39 @@ describe('identity verification while the API host wakes up', () => {
     const { unmount } = renderHook(() => useBackendIdentity('synthetic-token-a'));
     await flush();
     unmount();
-    await advance(WAKE_RETRY_DELAY_MS * 5);
+    await advance(RETRY_MAX_DELAY_MS * 2);
     expect(fetchAuthenticatedIdentity).toHaveBeenCalledTimes(1);
   });
 });
 
-describe('timeout classification', () => {
+describe('failure classification', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it('marks a hanging request as a timeout and other failures as not', async () => {
+  it('treats timeouts, 503 and network failures as temporary, but not cancellation or 401', async () => {
     vi.stubGlobal('fetch', vi.fn().mockReturnValue(new Promise(() => {})));
     const hanging = await requestIdentity('http://127.0.0.1:8000/api/auth/me', 'synthetic', { timeoutMs: 20 }).catch(e => e);
-    expect(isIdentityTimeout(hanging)).toBe(true);
+    expect(hanging.reason).toBe('timeout');
+    expect(isTemporaryIdentityFailure(hanging)).toBe(true);
 
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 503 }));
     const server = await requestIdentity('http://127.0.0.1:8000/api/auth/me', 'synthetic', { timeoutMs: 1000 }).catch(e => e);
-    expect(isIdentityTimeout(server)).toBe(false);
-    expect(server.reason).toBe('response');
+    expect(isTemporaryIdentityFailure(server)).toBe(true);
+    expect(server).toMatchObject({ reason: 'response', status: 503 });
+
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 401 }));
+    const invalid = await requestIdentity('http://127.0.0.1:8000/api/auth/me', 'synthetic', { timeoutMs: 1000 }).catch(e => e);
+    expect(isTemporaryIdentityFailure(invalid)).toBe(false);
 
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
     const network = await requestIdentity('http://127.0.0.1:8000/api/auth/me', 'synthetic', { timeoutMs: 1000 }).catch(e => e);
-    expect(isIdentityTimeout(network)).toBe(false);
+    expect(isTemporaryIdentityFailure(network)).toBe(true);
     expect(network.reason).toBe('network');
 
     const controller = new AbortController();
     controller.abort();
     vi.stubGlobal('fetch', vi.fn().mockReturnValue(new Promise(() => {})));
     const cancelled = await requestIdentity('http://127.0.0.1:8000/api/auth/me', 'synthetic', { signal: controller.signal }).catch(e => e);
-    expect(isIdentityTimeout(cancelled)).toBe(false);
+    expect(isTemporaryIdentityFailure(cancelled)).toBe(false);
     expect(cancelled.kind).toBe('cancelled');
   });
 });

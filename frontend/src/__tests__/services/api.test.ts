@@ -86,6 +86,7 @@ describe('frontend API helpers', () => {
     await fetchSecureDashboardData('secure-access-token');
 
     expect(fetchMock).toHaveBeenCalledWith('http://localhost:8000/api/secure/data', {
+      signal: expect.any(AbortSignal),
       headers: { Authorization: 'Bearer secure-access-token' },
     });
   });
@@ -116,6 +117,7 @@ describe('frontend API helpers', () => {
     }));
     expect(fetchMock).toHaveBeenNthCalledWith(3, 'http://localhost:8000/api/secure/transactions/txn-a', {
       method: 'DELETE',
+      signal: expect.any(AbortSignal),
       headers: { Authorization: 'Bearer secure-access-token' },
     });
   });
@@ -161,6 +163,7 @@ describe('frontend API helpers', () => {
     }));
     expect(fetchMock).toHaveBeenNthCalledWith(3, 'http://localhost:8000/api/secure/budgets/budget-a', {
       method: 'DELETE',
+      signal: expect.any(AbortSignal),
       headers: { Authorization: 'Bearer secure-access-token' },
     });
   });

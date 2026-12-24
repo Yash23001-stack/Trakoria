@@ -10,6 +10,7 @@ import { useTransactions } from './hooks/useTransactions';
 import { useAuthNavigation } from './auth/useAuthNavigation';
 import { currentMonthKey, todayISO } from './utils/date';
 import { downloadSecureExport } from './services/api';
+import { readWithRetry } from './services/retry';
 import NotFoundPage from './pages/NotFoundPage';
 import { resolveRoute } from './routes';
 
@@ -37,6 +38,8 @@ function AuthenticatedShell() {
     config,
     loading,
     error: financialError,
+    dataReady,
+    reconnecting,
     addTransaction,
     editTransaction,
     removeTransaction,
@@ -59,7 +62,7 @@ function AuthenticatedShell() {
   if (authLoading || loading) {
     return (
       <div className="min-h-screen bg-black text-white font-mono flex items-center justify-center uppercase tracking-widest text-xs">
-        Authenticating Stream...
+        {reconnecting ? 'Reconnecting to the server. This can take up to a minute...' : 'Authenticating Stream...'}
       </div>
     );
   }
@@ -109,6 +112,8 @@ function AuthenticatedShell() {
       onMonthChange={setSelectedMonth}
       accountEmail={user?.email}
       financialError={financialError}
+      dataReady={dataReady}
+      reconnecting={reconnecting}
       identityVerified={identityVerified}
       toast={toast}
       onLogout={handleLogout}
@@ -121,7 +126,7 @@ function AuthenticatedShell() {
       onEditBudget={editBudget}
       onDeleteBudget={removeBudget}
       onChangePassword={updatePassword}
-      onExport={(kind) => downloadSecureExport(session?.access_token, kind, period)}
+      onExport={(kind) => readWithRetry(() => downloadSecureExport(session?.access_token, kind, period))}
     />
   );
 }
