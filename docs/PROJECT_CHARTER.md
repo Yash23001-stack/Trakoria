@@ -294,7 +294,7 @@ Trakoria must run on free infrastructure. This is a strict business constraint.
 - Review dependencies and their licences before adding them.
 - Consider rate limits for expensive or sensitive routes. The API has none today.
 
-**Open exposure:** the public repository contains `data.json` with 96 transactions and a smaller `data.js` from the original prototype. Whether they are real is for Yash to confirm (decision D1).
+**Sample data:** `data.json` and `data.js` in the repository root are left over from the original prototype. Yash confirmed on 2026-12-24 that they contain sample data, not real records. Never commit real financial records to this public repository.
 
 ## 12. Engineering standards
 
@@ -442,7 +442,7 @@ Recorded release: `main` at `17f625d`. Recheck before relying on this section. T
 
 | ID | Decision | Why it matters |
 |---|---|---|
-| D1 | Is the transaction data in the public repository real, and should the repository become private or its history be cleaned? | Privacy; deleting the files alone leaves them in Git history |
+| D1 | Should the repository stay public? | This charter and the bug tracker describe current weaknesses. The prototype data is confirmed sample data |
 | D2 | Will Trakoria be used commercially, and when? | Determines which free plans are allowed |
 | D3 | Which free API host replaces or remains alongside Render? | Reliability; needs a trial |
 | D4 | May a service that requires a payment card be used if its expected cost is zero? | Affects hosting choices |
