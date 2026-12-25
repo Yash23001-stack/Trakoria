@@ -3270,3 +3270,15 @@ The owner paused the hosting migration and asked for a beta with 5 to 10 testers
 - **During testing,** a safety copy failed and two deliberate breaks stayed in the working files for a few minutes. They were reversed, the diff was read, and all frontend checks were repeated afterwards.
 - **Not run:** the backup against the hosted project, a new tester's Google sign-in, an iPhone, sharing from a real phone, email delivery.
 - **Open for milestone 2:** BUG-046 to BUG-049.
+
+## 2026-12-25 - Private beta, milestone 2: easier first day
+
+On `dev` over `a8dc6b9`, uncommitted. Frontend only. No dependency, API, database or hosting change.
+
+- **First steps** (`FirstSteps.tsx`): add an entry, set a budget. Shown on Overview while the account has no budget; can be hidden (`trakoria_first_steps_hidden` in browser storage, no personal data).
+- **BUG-046 to BUG-049:** the date filter that did nothing is gone and "Last 7 days" ends today; one delete per tap; Edit and Delete are 44 px high; fields use 16 px text on touch screens.
+- **Words:** "Opening your account...", "Signing you in", and "Cancel" without "Esc" on phones. The delete dialog says it cannot be undone.
+- **Evidence:** frontend 476 passed (187 + 289, one after the other). ESLint, TypeScript, Vite build and `git diff --check`: exit 0. Backend unchanged since its last full run (485 passed). With the fixes removed, the matching tests failed.
+- **Walkthrough** in Chrome at 375 px with touch, a synthetic new user and an amount near one crore: no sideways scrolling, no small buttons or fields, no page errors. It showed two flaws of this change, a wrapped month picker and uneven spacing; both were fixed and checked again.
+- **Not run:** a real phone, an iPhone, the live site.
+- Release notes: `docs/release/2026-12-RC6.md`. Nothing released.

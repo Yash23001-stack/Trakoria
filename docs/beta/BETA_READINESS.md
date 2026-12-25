@@ -4,7 +4,7 @@ Assessed on 2026-12-25 on `dev` over `d93cbcc`, by reading the code and walking 
 
 ## Verdict
 
-**Not ready to invite today. Ready after the release of milestone 1 and the four owner checks below.** The core works and accounts are isolated. The blockers were about sign-up, missing backups, misleading first figures and having no way to report problems.
+**Not ready to invite today. Ready after the release (`docs/release/2026-12-RC6.md`) and the four owner checks below.** The core works and accounts are isolated. The blockers were about sign-up, missing backups, misleading first figures and having no way to report problems.
 
 ## Critical blockers
 
@@ -27,11 +27,11 @@ Assessed on 2026-12-25 on `dev` over `d93cbcc`, by reading the code and walking 
 | Area | State | Notes |
 |---|---|---|
 | Add, edit, delete, categories | Good | Duplicate protection and clear save errors exist |
-| First use | Improved, still thin | Help explains the terms; Overview does not guide the first steps yet |
-| Loading and error messages | Good | Wording such as "Authenticating Stream..." is unfriendly |
+| First use | Good on paper | Overview guides the first two steps; Help explains the terms. Real testers decide |
+| Loading and error messages | Good | Technical wording replaced |
 | Android | Good | Install and offline confirmed by the owner |
-| iPhone | **Unknown** | Never tested on a device. Fields use small text, which makes Safari zoom |
-| Search and filters | Partly broken | "Custom range..." does nothing (BUG-046); search covers one month |
+| iPhone | **Unknown** | Never tested on a device. Field text is now large enough to avoid Safari's zoom |
+| Search and filters | Good | Search covers one month at a time |
 | Budgets and overspending | Good after BUG-045 | |
 | Insights | Good | Compares equal parts of two months |
 | Isolation between users | **Verified** | Reading, changing, deleting and planting records of another user all fail on a real local database. Hosted rules audited on 2026-12-25 |
@@ -40,7 +40,9 @@ Assessed on 2026-12-25 on `dev` over `d93cbcc`, by reading the code and walking 
 
 **Remaining risks of lost data:** entries since the last backup; deletions cannot be undone; an export cannot be loaded back; reloading the page after an unclear save forgets its id, so check the list first; deleting a user in Supabase deletes all their entries.
 
-## Top 5 improvements to do next
+## Top 5 improvements
+
+**All five were built and tested on dev on 2026-12-25.** "Custom range..." was removed, because the calendar already picks a day and the list holds one month.
 
 1. **First steps on Overview** for an empty account: add an expense, add a budget, see Insights.
 2. **Remove or finish "Custom range..."**, and keep future entries out of "Last 7 days" (BUG-046).
@@ -53,7 +55,7 @@ Assessed on 2026-12-25 on `dev` over `d93cbcc`, by reading the code and walking 
 | Milestone | Content | Done when |
 |---|---|---|
 | **1. Safe to invite** | The blockers above | **Built and tested on dev.** Then released, and the owner checks pass |
-| **2. Easier first day** | The top 5 | A person who never saw the app adds an expense and a budget without help |
+| **2. Easier first day** | The top 5. **Built and tested on dev** | A person who never saw the app adds an expense and a budget without help |
 | **3. First 2 or 3 testers** | Invite, one Android and one iPhone at least | All sign in and save; one week without wrong or lost data |
 | **4. All 5 to 10** | Invite the rest; feedback form after weeks 1 and 2 | Forms collected |
 | **5. Decide from evidence** | Fix what two or more testers report | Owner picks the next work, including whether slow openings justify new hosting |
