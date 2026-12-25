@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { AuthProvider } from './auth/AuthProvider';
 import { useAuth } from './auth/useAuth';
 import AuthPanel from './components/auth/AuthPanel';
@@ -6,10 +6,12 @@ import AccountBoard from './components/auth/AccountBoard';
 import DashboardPage from './pages/DashboardPage';
 import AuthCallbackPage from './pages/AuthCallbackPage';
 import PasswordRecoveryPage from './pages/PasswordRecoveryPage';
+import { useCategories } from './hooks/useCategories';
 import { useTransactions } from './hooks/useTransactions';
 import { useAuthNavigation } from './auth/useAuthNavigation';
 import { currentMonthKey, todayISO } from './utils/date';
-import { downloadSecureExport } from './services/api';
+import { downloadSecureExport, fetchSecureDashboardData } from './services/api';
+import { readWithRetry } from './services/retry';
 import NotFoundPage from './pages/NotFoundPage';
 import { resolveRoute } from './routes';
 
@@ -37,7 +39,10 @@ function AuthenticatedShell() {
     config,
     loading,
     error: financialError,
+    dataReady,
+    reconnecting,
     addTransaction,
+    closeEntryForm,
     editTransaction,
     removeTransaction,
     addBudget,
@@ -45,6 +50,13 @@ function AuthenticatedShell() {
     removeBudget,
     refresh,
   } = useTransactions(session?.access_token, backendIdentity?.user_id, period);
+
+  const accessToken = session?.access_token;
+  const refreshNames = useCallback(() => { void refresh(); }, [refresh]);
+  const categories = useCategories(accessToken, backendIdentity?.user_id, refreshNames);
+  const loadMonth = useCallback(
+    (month: string) => readWithRetry(() => fetchSecureDashboardData(accessToken, { month, today })), [accessToken, today],
+  );
 
   const showNotification = (message: string) => {
     setToast(message);
@@ -59,7 +71,7 @@ function AuthenticatedShell() {
   if (authLoading || loading) {
     return (
       <div className="min-h-screen bg-black text-white font-mono flex items-center justify-center uppercase tracking-widest text-xs">
-        Authenticating Stream...
+        {reconnecting ? 'Reconnecting to the server. This can take up to a minute...' : 'Authenticating Stream...'}
       </div>
     );
   }
@@ -109,11 +121,14 @@ function AuthenticatedShell() {
       onMonthChange={setSelectedMonth}
       accountEmail={user?.email}
       financialError={financialError}
+      dataReady={dataReady}
+      reconnecting={reconnecting}
       identityVerified={identityVerified}
       toast={toast}
       onLogout={handleLogout}
       onNotify={showNotification}
       onAddTransaction={addTransaction}
+      onCloseEntryForm={closeEntryForm}
       onUpdateTransaction={editTransaction}
       onDeleteTransaction={removeTransaction}
       onRetryLoad={refresh}
@@ -121,7 +136,9 @@ function AuthenticatedShell() {
       onEditBudget={editBudget}
       onDeleteBudget={removeBudget}
       onChangePassword={updatePassword}
-      onExport={(kind) => downloadSecureExport(session?.access_token, kind, period)}
+      loadMonth={loadMonth}
+      categories={categories}
+      onExport={(kind) => readWithRetry(() => downloadSecureExport(session?.access_token, kind, period))}
     />
   );
 }

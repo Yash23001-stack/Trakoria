@@ -34,6 +34,9 @@ except ImportError:
 
 logger = logging.getLogger(__name__)
 STORAGE_ERROR_DETAIL = "Supabase financial storage request failed."
+DUPLICATE_DETAIL = "This record already exists."
+TRANSACTION_ID_CONFLICT_DETAIL = "This entry was already saved with different details."
+_UNIQUE_VIOLATION = "23505"
 _EMAIL_PATTERN = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 _BEARER_PATTERN = re.compile(r"Bearer\s+[A-Za-z0-9._~+/=-]+", re.IGNORECASE)
 _JWT_PATTERN = re.compile(r"\beyJ[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+){1,2}\b")
@@ -136,6 +139,10 @@ class SupabaseRestClient:
             _log_storage_failure(method, upstream_path, reason="request_exception", exc=exc)
             raise _storage_error() from exc
 
+        # A unique constraint refused the write: a definite answer, not an outage.
+        if response.status_code == 409 and _upstream_code(response) == _UNIQUE_VIOLATION:
+            raise DuplicateRecord()
+
         # Redirects are never followed (see _send); treat them as failures too.
         if response.status_code >= 300:
             _log_storage_failure(
@@ -145,9 +152,33 @@ class SupabaseRestClient:
                 reason="http_error",
                 response=response,
             )
-            raise _storage_error()
+            raise StorageRejected(_upstream_code(response))
 
         return response
+
+
+class DuplicateRecord(HTTPException):
+    """The database already holds a record with these unique values."""
+
+    def __init__(self, detail: str = DUPLICATE_DETAIL):
+        super().__init__(status_code=409, detail=detail)
+
+
+def _upstream_code(response) -> str | None:
+    try:
+        payload = response.json()
+    except ValueError:
+        return None
+    code = payload.get("code") if isinstance(payload, dict) else None
+    return code if isinstance(code, str) else None
+
+
+class StorageRejected(HTTPException):
+    """Storage answered with an error. The code is for callers here, never for clients."""
+
+    def __init__(self, upstream_code: str | None):
+        super().__init__(status_code=502, detail=STORAGE_ERROR_DETAIL)
+        self.upstream_code = upstream_code
 
 
 def _storage_error() -> HTTPException:
@@ -565,7 +596,37 @@ def _find_category(client: SupabaseRestClient, name: str, txn_type: str) -> dict
     raise HTTPException(status_code=422, detail="Invalid transaction category")
 
 
-def create_transaction(client: SupabaseRestClient, transaction: TransactionCreate) -> dict[str, str]:
+def _is_same_transaction(row: dict[str, Any], payload: dict[str, Any]) -> bool:
+    return (
+        _money(row["amount"]) == payload["amount"]
+        and str(row["category_id"]) == str(payload["category_id"])
+        and row["type"] == payload["type"]
+        and row["transaction_date"] == payload["transaction_date"]
+        and (row.get("note") or "") == payload["note"]
+    )
+
+
+def _confirm_already_saved(client: SupabaseRestClient, payload: dict[str, Any]) -> None:
+    """An id is already taken: succeed only if it holds this user's identical entry.
+
+    RLS limits the read to the user's own rows, so an id that belongs to someone
+    else looks the same as a changed entry and reveals nothing.
+    """
+    rows = _json(client.request(
+        "GET",
+        f"transactions?select=id,amount,type,transaction_date,note,category_id&id=eq.{quote(payload['id'])}&limit=1",
+    ))
+    if not rows or not _is_same_transaction(rows[0], payload):
+        raise HTTPException(status_code=409, detail=TRANSACTION_ID_CONFLICT_DETAIL)
+
+
+def create_transaction(client: SupabaseRestClient, transaction: TransactionCreate) -> dict[str, Any]:
+    """Add one transaction. With a client id, repeating the request is safe.
+
+    The primary key decides: the database accepts an id once, also when two
+    identical requests race, so no lock or extra table is needed. `created` is
+    false when this id was already stored, so the caller can say nothing was added.
+    """
     category = _find_category(client, transaction.category, transaction.type)
     payload = {
         "user_id": client.user.user_id,
@@ -575,13 +636,21 @@ def create_transaction(client: SupabaseRestClient, transaction: TransactionCreat
         "transaction_date": transaction.date.isoformat(),
         "note": transaction.note or transaction.category,
     }
-    client.request(
-        "POST",
-        "transactions",
-        headers={"Content-Type": "application/json", "Prefer": "return=minimal"},
-        json=payload,
-    )
-    return {"status": "success"}
+    if transaction.id is not None:
+        payload["id"] = str(transaction.id)
+    try:
+        client.request(
+            "POST",
+            "transactions",
+            headers={"Content-Type": "application/json", "Prefer": "return=minimal"},
+            json=payload,
+        )
+    except DuplicateRecord:
+        if transaction.id is None:
+            raise
+        _confirm_already_saved(client, payload)
+        return {"status": "success", "created": False}
+    return {"status": "success", "created": True}
 
 
 def create_budget(client: SupabaseRestClient, budget: BudgetCreate) -> dict[str, Any]:

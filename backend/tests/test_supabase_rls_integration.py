@@ -266,36 +266,29 @@ def test_categories_rls_enforces_cross_user_ownership(
     ] == user_a.id
     assert _select_by_id(supabase_settings, "categories", user_a, category_b["id"]) == []
 
-    for owner in (user_a, user_b):
-        denied_insert = _http_json(
+    # Since migration 004 a user may add categories, but only for themselves.
+    for owner, expected in ((user_a, 201), (user_b, 403)):
+        inserted = _http_json(
             "POST",
             _rest_url(supabase_settings, "categories"),
             headers=_postgrest_headers(supabase_settings, user_a, prefer="return=representation"),
-            payload={"user_id": owner.id, "name": f"RLS Denied {suffix}", "type": "expense"},
+            payload={"user_id": owner.id, "name": f"RLS Own {suffix}", "type": "expense"},
         )
-        assert denied_insert.status == 403, denied_insert.body
+        assert inserted.status == expected, inserted.body
 
-    denied_reassignment = _patch_by_id(
-        supabase_settings,
-        "categories",
-        user_a,
-        category_a["id"],
-        {"user_id": user_b.id},
-    )
-    assert denied_reassignment.status == 403, denied_reassignment.body
-    denied_own_update = _patch_by_id(
-        supabase_settings, "categories", user_a, category_a["id"], {"name": f"RLS Denied {suffix}"}
-    )
-    assert denied_own_update.status == 403, denied_own_update.body
+    # Only name and hidden can be changed; ownership and defaults cannot.
+    for change in ({"user_id": user_b.id}, {"is_default": True}, {"type": "income"}):
+        denied = _patch_by_id(supabase_settings, "categories", user_a, category_a["id"], change)
+        assert denied.status == 403, denied.body
 
-    update_other = _patch_by_id(
+    # Another user's row is invisible, so the change reaches no row (checked below).
+    _patch_by_id(
         supabase_settings,
         "categories",
         user_a,
         category_b["id"],
         {"name": f"RLS Stolen Category {suffix}"},
     )
-    assert update_other.status == 403, update_other.body
 
     delete_other = _delete_by_id(supabase_settings, "categories", user_a, category_b["id"])
     assert delete_other.status == 403, delete_other.body

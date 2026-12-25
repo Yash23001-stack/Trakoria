@@ -1,8 +1,15 @@
 @import "tailwindcss";
 
+/* Native controls (date, number, select) match the dark theme. */
+:root {
+  color-scheme: dark;
+  accent-color: #4ADE80;
+}
+
 /* Smooth font adjustments */
 body {
-  background-color: #000000;
+  background-color: #0B0D10;
+  font-variant-numeric: tabular-nums;
   margin: 0;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -17,4 +24,37 @@ body {
 }
 ::-webkit-scrollbar-thumb {
   background: #222222;
+}
+
+button,
+summary {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+
+/* One visible focus style for keyboard users. */
+:where(button, a, input, select, summary, [tabindex]):focus-visible {
+  outline: 2px solid #4ADE80;
+  outline-offset: 2px;
+}
+
+/* Amounts are typed; the stepper arrows only add noise. */
+input[type='number'] {
+  appearance: textfield;
+}
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }

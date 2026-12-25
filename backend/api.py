@@ -6,16 +6,17 @@ import os
 try:
     from .auth import AuthenticatedUser, get_current_user
     from .config import get_cors_origins
-    from .postgres import financial
-    from .schemas import BudgetCreate, BudgetUpdate, TransactionCreate, TransactionUpdate
+    from .postgres import categories, financial
+    from .schemas import BudgetCreate, BudgetUpdate, CategoryCreate, CategoryUpdate, TransactionCreate, TransactionUpdate
     from .accounting.dates import DateContext, parse_context
 except ImportError:
     from auth import AuthenticatedUser, get_current_user
     from config import get_cors_origins
-    from postgres import financial
-    from schemas import BudgetCreate, BudgetUpdate, TransactionCreate, TransactionUpdate
+    from postgres import categories, financial
+    from schemas import BudgetCreate, BudgetUpdate, CategoryCreate, CategoryUpdate, TransactionCreate, TransactionUpdate
     from accounting.dates import DateContext, parse_context
 from datetime import date
+from uuid import UUID
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -166,3 +167,22 @@ def update_secure_budget(
 @app.delete("/api/secure/budgets/{budget_id}")
 def delete_secure_budget(budget_id: str, current_user: AuthenticatedUser = Depends(get_current_user)):
     return financial.delete_budget(financial.get_financial_client(current_user), budget_id)
+
+
+@app.get("/api/secure/categories")
+def list_secure_categories(current_user: AuthenticatedUser = Depends(get_current_user)):
+    return categories.list_payload(financial.get_financial_client(current_user))
+
+
+@app.post("/api/secure/categories")
+def create_secure_category(category: CategoryCreate, current_user: AuthenticatedUser = Depends(get_current_user)):
+    return categories.create(financial.get_financial_client(current_user), category)
+
+
+@app.patch("/api/secure/categories/{category_id}")
+def update_secure_category(
+    category_id: UUID,
+    category: CategoryUpdate,
+    current_user: AuthenticatedUser = Depends(get_current_user),
+):
+    return categories.update(financial.get_financial_client(current_user), category_id, category)

@@ -185,7 +185,7 @@ class LocalSafetyContracts(unittest.TestCase):
         with self.assertRaises(AssertionError):
             lookup(settings, SimpleNamespace(id="synthetic-user"))
 
-    def test_category_contract_requires_write_denial(self):
+    def test_category_contract_allows_only_own_additions(self):
         tree = ast.parse((ROOT / "backend/tests/test_supabase_rls_integration.py").read_text(encoding="utf-8"))
         node = next(n for n in tree.body if isinstance(n, ast.FunctionDef)
                     and n.name == "test_categories_rls_enforces_cross_user_ownership")
@@ -193,7 +193,9 @@ class LocalSafetyContracts(unittest.TestCase):
         categories = ({"id": "cat-a", "user_id": "user-a", "name": "Food"},
                       {"id": "cat-b", "user_id": "user-b", "name": "Food"})
         denied = SimpleNamespace(status=403, body={})
-        transport, update, delete = Mock(return_value=denied), Mock(return_value=denied), Mock(return_value=denied)
+        allowed = SimpleNamespace(status=201, body={})
+        own_only = lambda *args, payload, **kwargs: allowed if payload["user_id"] == "user-a" else denied  # noqa: E731
+        transport, update, delete = Mock(side_effect=own_only), Mock(return_value=denied), Mock(return_value=denied)
 
         def select(settings, table, user, row_id):
             return [row for row in categories if row["id"] == row_id and row["user_id"] == user.id]
@@ -208,11 +210,14 @@ class LocalSafetyContracts(unittest.TestCase):
         contract = namespace[node.name]
         contract(None, users, categories)
         self.assertEqual(transport.call_count, 2)
-        self.assertEqual(update.call_count, 3)
+        self.assertEqual(update.call_count, 4)
         self.assertEqual(delete.call_count, 2)
-        transport.return_value = SimpleNamespace(status=201, body={})
-        with self.assertRaises(AssertionError):
-            contract(None, users, categories)
+        # Each weakening must be noticed: adding for others, changing owners, deleting.
+        for mock, weak in ((transport, allowed), (update, SimpleNamespace(status=200, body=[])),
+                           (delete, SimpleNamespace(status=204, body=None))):
+            with self.subTest(weak=weak.status), patch.object(mock, "side_effect", lambda *a, _r=weak, **k: _r):
+                with self.assertRaises(AssertionError):
+                    contract(None, users, categories)
 
     def test_signup_account_is_registered_before_signin_failure(self):
         tree = ast.parse((ROOT / "backend/tests/test_supabase_rls_integration.py").read_text(encoding="utf-8"))

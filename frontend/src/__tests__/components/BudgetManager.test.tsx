@@ -19,7 +19,6 @@ describe('BudgetManager', () => {
     render(
       <BudgetManager
         budgets={[]}
-        currency="₹"
         txns={[]}
         onAddBudget={vi.fn()}
         onEditBudget={vi.fn()}
@@ -39,7 +38,6 @@ describe('BudgetManager', () => {
     render(
       <BudgetManager
         budgets={budgets}
-        currency="₹"
         txns={[{
           id: 'txn-a',
           date: '2026-10-03',
@@ -91,7 +89,7 @@ describe('BudgetManager', () => {
     const user = userEvent.setup();
     const onDeleteBudget = vi.fn().mockRejectedValueOnce(new Error('Supabase financial storage request failed.')).mockResolvedValueOnce(undefined);
     render(
-      <BudgetManager budgets={budgets} currency="₹" txns={[]} onAddBudget={vi.fn()} onEditBudget={vi.fn()} onDeleteBudget={onDeleteBudget} />,
+      <BudgetManager budgets={budgets} txns={[]} onAddBudget={vi.fn()} onEditBudget={vi.fn()} onDeleteBudget={onDeleteBudget} />,
     );
 
     await user.click(screen.getByRole('button', { name: /^delete$/i }));
@@ -121,7 +119,6 @@ describe('BudgetManager', () => {
     render(
       <BudgetManager
         budgets={[]}
-        currency="₹"
         txns={[]}
         onAddBudget={onAddBudget}
         onEditBudget={vi.fn()}
@@ -167,7 +164,6 @@ describe('BudgetManager', () => {
           start_date: '2026-10-01T00:00:00.000Z',
           end_date: '2026-10-31T00:00:00.000Z',
         }]}
-        currency="₹"
         txns={[]}
         onAddBudget={onAddBudget}
         onEditBudget={onEditBudget}

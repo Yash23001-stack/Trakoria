@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { AuthChangeEvent, Session, SupabaseClient } from '@supabase/supabase-js';
+import { isAuthRetryableFetchError, type AuthChangeEvent, type Session, type SupabaseClient } from '@supabase/supabase-js';
 import { AuthContext, type AuthContextValue } from './auth-context';
 import { createSupabaseBrowserClient } from '../services/supabase';
 import { useBackendIdentity } from './useBackendIdentity';
@@ -10,6 +10,14 @@ function authErrorMessage(error: unknown, fallback: string): string {
   }
 
   return fallback;
+}
+
+/** A temporary Supabase failure keeps the saved session: the SDK refreshes it later by itself. */
+function restoreErrorMessage(error: unknown): string {
+  if (isAuthRetryableFetchError(error)) {
+    return "We can't reach the sign-in service right now. Your sign-in is still saved on this device, and we'll reconnect automatically.";
+  }
+  return authErrorMessage(error, 'Unable to restore your session. Please sign in again.');
 }
 
 function redirectUrl(): string {
@@ -37,7 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const lastEvent = useRef<{ revision: number; event: AuthChangeEvent; userId: string | null } | null>(null);
   const recoveryFinished = useRef(false);
   const pendingPasswordUpdate = useRef<{ revision: number; userId: string | null; sawUserUpdated: boolean } | null>(null);
-  const identity = useBackendIdentity(session?.access_token);
+  const identity = useBackendIdentity(session?.access_token, session?.user.id);
 
   const acceptSession = useCallback((next: Session | null) => {
     authRevision.current += 1;
@@ -104,7 +112,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } catch (sessionError) {
           if (active && !hasLiveEvent && unchangedOutsideEvents()) {
             initializationFailed = true;
-            setError(authErrorMessage(sessionError, 'Unable to restore your session. Please sign in again.'));
+            setError(restoreErrorMessage(sessionError));
             setSession(null);
             finishRecovery();
           }

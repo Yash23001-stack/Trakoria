@@ -1,10 +1,11 @@
 """Real PyJWT verification/cache paths with synthetic keys and mocked HTTP only."""
+import http.client
 import io
 import json
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import Mock
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 
 import jwt
 import pytest
@@ -109,7 +110,8 @@ def test_failed_rotation_lookup_fails_closed(monkeypatch):
     last_fetch = getattr(verifier.jwk_client, "_last_successful_fetch", None)
     if last_fetch is not None:
         monkeypatch.setattr(verifier.jwk_client, "_last_successful_fetch", last_fetch - 31)
-    with pytest.raises(auth.AuthTokenError, match="invalid"):
+    # Still denied, but as a provider failure: the token was never judged.
+    with pytest.raises(auth.AuthProviderUnavailable):
         verifier.verify(token(new, kid="rotated"))
     assert opened.call_count == 2
 
@@ -143,3 +145,67 @@ def test_cached_verifier_accepts_es256_without_broadening_algorithms(monkeypatch
     verifier.verify(token(key, algorithm="ES256"))
     with pytest.raises(auth.AuthTokenError):
         verifier.verify(token("synthetic-hmac-key-with-at-least-32-characters", algorithm="HS256"))
+
+
+# T-013 Phase 1: a provider failure must never look like an expired session.
+def credentials_for(value):
+    return HTTPAuthorizationCredentials(scheme="Bearer", credentials=value)
+
+
+@pytest.mark.parametrize("failure", [
+    URLError("synthetic unavailable"),
+    TimeoutError("synthetic timeout"),
+    ConnectionResetError("synthetic reset"),
+    http.client.RemoteDisconnected("synthetic disconnect"),
+    HTTPError("https://synthetic.invalid", 429, "Too Many Requests", {}, io.BytesIO()),
+    HTTPError("https://synthetic.invalid", 503, "Unavailable", {}, io.BytesIO()),
+    [],  # reachable, but no usable signing key
+])
+def test_valid_session_gets_503_not_401_while_keys_are_unavailable_then_recovers(monkeypatch, failure, caplog):
+    key, jwk = signing_key()
+    mock_jwks(monkeypatch, failure, [jwk])
+    value = token(key)
+    with pytest.raises(HTTPException) as caught:
+        auth.get_current_user(credentials_for(value))
+    assert caught.value.status_code == 503
+    assert "WWW-Authenticate" not in (caught.value.headers or {})
+    assert "synthetic" not in caught.value.detail
+    assert value not in caplog.text and "synthetic" not in caplog.text
+    # The same session works as soon as the provider does.
+    assert auth.get_current_user(credentials_for(value)).user_id == "synthetic-user"
+
+
+def test_non_json_key_response_is_a_provider_failure(monkeypatch):
+    key, _ = signing_key()
+    opened = Mock(return_value=io.BytesIO(b"<html>Bad gateway</html>"))
+    monkeypatch.setattr("urllib.request.build_opener", lambda *args: SimpleNamespace(open=opened))
+    monkeypatch.setattr(auth, "get_supabase_settings", settings)
+    with pytest.raises(HTTPException) as caught:
+        auth.get_current_user(credentials_for(token(key)))
+    assert caught.value.status_code == 503
+
+
+def test_missing_auth_configuration_is_not_reported_as_an_expired_session(monkeypatch):
+    monkeypatch.setattr(auth, "get_supabase_settings", lambda: settings(url=None))
+    with pytest.raises(HTTPException) as caught:
+        auth.get_current_user(credentials_for("synthetic"))
+    assert caught.value.status_code == 503
+
+
+def test_malformed_token_is_rejected_without_contacting_the_provider(monkeypatch):
+    opened = mock_jwks(monkeypatch, URLError("must not be called"))
+    with pytest.raises(HTTPException) as caught:
+        auth.get_current_user(credentials_for("not-a-jwt"))
+    assert caught.value.status_code == 401
+    assert opened.call_count == 0
+
+
+def test_expired_token_and_unknown_key_are_still_401_when_the_provider_is_healthy(monkeypatch):
+    key, jwk = signing_key()
+    other, _ = signing_key("unknown")
+    mock_jwks(monkeypatch, [jwk], [jwk])
+    expired = token(key, exp=datetime.now(timezone.utc) - timedelta(minutes=1))
+    for value, detail in ((expired, "Token has expired."), (token(other, kid="unknown"), "Token is invalid.")):
+        with pytest.raises(HTTPException) as caught:
+            auth.get_current_user(credentials_for(value))
+        assert (caught.value.status_code, caught.value.detail) == (401, detail)

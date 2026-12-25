@@ -1,3 +1,4 @@
+import logging
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any
@@ -6,7 +7,9 @@ import jwt
 from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jwt import PyJWKClient
-from jwt.exceptions import ExpiredSignatureError, InvalidTokenError, PyJWKClientError
+from jwt.exceptions import (
+    ExpiredSignatureError, InvalidTokenError, PyJWKClientConnectionError, PyJWKClientError, PyJWKSetError,
+)
 
 try:
     from .config import SupabaseSettings, get_supabase_settings
@@ -14,6 +17,7 @@ except ImportError:
     from config import SupabaseSettings, get_supabase_settings
 
 
+logger = logging.getLogger(__name__)
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
@@ -26,21 +30,41 @@ class AuthenticatedUser:
 
 
 class AuthTokenError(Exception):
-    pass
+    """The token itself is not acceptable: expired, malformed or wrongly signed (401)."""
+
+
+class AuthProviderUnavailable(Exception):
+    """The token could not be checked: signing keys or configuration are unavailable (503).
+
+    Access is still denied, but the user's session may be perfectly valid, so
+    this must never be reported as an expired session.
+    """
 
 
 class SupabaseJWTVerifier:
     def __init__(self, settings: SupabaseSettings):
         if not settings.jwt_issuer or not settings.jwks_url:
-            raise AuthTokenError("Supabase authentication is not configured.")
+            raise AuthProviderUnavailable("Supabase authentication is not configured.")
 
         self.audience = settings.jwt_audience
         self.issuer = settings.jwt_issuer
         self.jwk_client = PyJWKClient(settings.jwks_url)
 
+    def _signing_key(self, token: str):
+        """The key for this token, separating a bad token from a failed key fetch.
+
+        A malformed token fails before any request, and an unknown key id stays a
+        token error. Only transport failures and unusable key responses are the
+        provider's.
+        """
+        try:
+            return self.jwk_client.get_signing_key_from_jwt(token)
+        except (PyJWKClientConnectionError, PyJWKSetError, OSError, ValueError) as exc:
+            raise AuthProviderUnavailable("Signing keys are unavailable.") from exc
+
     def verify(self, token: str) -> AuthenticatedUser:
         try:
-            signing_key = self.jwk_client.get_signing_key_from_jwt(token)
+            signing_key = self._signing_key(token)
             claims = jwt.decode(
                 token,
                 signing_key.key,
@@ -90,6 +114,13 @@ def _unauthorized(detail: str = "Invalid or missing authentication token.") -> H
     )
 
 
+def _verification_unavailable() -> HTTPException:
+    return HTTPException(
+        status_code=503,
+        detail="Sign-in verification is temporarily unavailable. Please try again.",
+    )
+
+
 def get_current_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
 ) -> AuthenticatedUser:
@@ -102,5 +133,9 @@ def get_current_user(
     try:
         verifier = get_supabase_jwt_verifier()
         return verifier.verify(credentials.credentials)
+    except AuthProviderUnavailable as exc:
+        # The cause is logged by type only: never the token or an upstream message.
+        logger.warning("Token verification unavailable cause=%s", type(exc.__cause__ or exc).__name__)
+        raise _verification_unavailable() from exc
     except AuthTokenError as exc:
         raise _unauthorized(str(exc)) from exc

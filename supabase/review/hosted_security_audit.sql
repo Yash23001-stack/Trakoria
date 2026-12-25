@@ -1,4 +1,6 @@
 -- Trakoria hosted security audit (BUG-002). READ-ONLY.
+-- Expects migrations 001, 002 and 004. Before 004 is applied, C02 shows REVIEW and
+-- C07 to C12 show FAIL because the category rules are not there yet.
 -- One SELECT over catalog metadata: no financial rows, no secrets, no writes,
 -- no extensions created. Safe to run in the Supabase SQL editor; the editor
 -- shows a single result table (check, expected, actual, result).
@@ -12,12 +14,13 @@ internal_fn(sig) as (values ('public.set_updated_at()'),
   ('public.ensure_owned_category_matches_transaction()'),
   ('public.ensure_owned_category_matches_budget()'),
   ('public.create_default_categories_for_user(uuid)'),
-  ('public.handle_new_auth_user()')),
+  ('public.handle_new_auth_user()'),
+  ('public.guard_own_categories()')),
 checks(id, check_name, expected, actual) as (
   select 'C01', 'Postgres major version (002 requires 17+)', '>= 17',
          (current_setting('server_version_num')::int / 10000)::text
   union all
-  select 'C02', 'Migration history recorded (supabase_migrations)', 'includes 001 and 002',
+  select 'C02', 'Migration history recorded (supabase_migrations)', 'includes 001, 002 and 004',
          case when to_regclass('supabase_migrations.schema_migrations') is null
               then 'no migration history table'
               else coalesce((xpath('/row/v/text()', query_to_xml(
@@ -50,40 +53,42 @@ checks(id, check_name, expected, actual) as (
           cross join (values ('SELECT'), ('INSERT'), ('UPDATE'), ('REFERENCES')) p(op)
           where n.nspname = 'public' and c.relname in ('categories', 'transactions', 'budgets')
             and has_column_privilege(r.name, c.oid, a.attnum, p.op) is distinct from
-              (r.name = 'authenticated' and (p.op = 'SELECT' or (c.relname <> 'categories' and p.op in ('INSERT', 'UPDATE')))))
+              (r.name = 'authenticated' and (p.op = 'SELECT' or (c.relname <> 'categories' and p.op in ('INSERT', 'UPDATE'))
+                or (c.relname = 'categories' and p.op = 'INSERT' and a.attname in ('user_id', 'name', 'type'))
+                or (c.relname = 'categories' and p.op = 'UPDATE' and a.attname in ('name', 'hidden')))))
   union all
-  select 'C08', 'Policies on financial tables', '9',
+  select 'C08', 'Policies on financial tables', '11',
          (select count(*)::text from pg_policies
           where schemaname = 'public' and tablename in ('categories', 'transactions', 'budgets'))
   union all
-  select 'C09', 'Policies limited to authenticated and auth.uid()', '9',
+  select 'C09', 'Policies limited to authenticated and auth.uid()', '11',
          (select count(*)::text from pg_policies
           where schemaname = 'public' and tablename in ('categories', 'transactions', 'budgets')
             and roles = array['authenticated']::name[] and permissive = 'PERMISSIVE'
-            and (tablename <> 'categories' or cmd = 'SELECT')
+            and (tablename <> 'categories' or cmd in ('SELECT', 'INSERT', 'UPDATE'))
             and ((cmd = 'INSERT' and qual is null) or qual = '(user_id = auth.uid())')
             and ((cmd in ('INSERT', 'UPDATE') and with_check = '(user_id = auth.uid())')
               or (cmd in ('SELECT', 'DELETE') and with_check is null)))
   union all
-  select 'C10', 'Policy list (table:command)', 'cat:SELECT; budgets and transactions: S,I,U,D',
+  select 'C10', 'Policy list (table:command)', 'categories: S,I,U; budgets and transactions: S,I,U,D',
          (select coalesce(string_agg(tablename || ':' || cmd, ', ' order by tablename, cmd), 'none') from pg_policies
           where schemaname = 'public' and tablename in ('categories', 'transactions', 'budgets'))
   union all
-  select 'C11', 'Internal functions: denied EXECUTE for anon/authenticated/authenticator/service_role', '20',
+  select 'C11', 'Internal functions: denied EXECUTE for anon/authenticated/authenticator/service_role', '24',
          (select count(*)::text from internal_fn
           cross join (values ('anon'), ('authenticated'), ('authenticator'), ('service_role')) r(name)
           where to_regprocedure(internal_fn.sig) is not null
             and not has_function_privilege(r.name, internal_fn.sig, 'EXECUTE'))
   union all
-  select 'C12', 'Internal function security settings correct', '5',
+  select 'C12', 'Internal function security settings correct', '6',
          (select count(*)::text from pg_proc p
           where p.oid in (select to_regprocedure(sig) from internal_fn)
             and p.prosecdef = (p.proname in ('create_default_categories_for_user', 'handle_new_auth_user'))
             and exists (select 1 from unnest(p.proconfig) cfg where cfg like 'search_path=%'))
   union all
-  select 'C13', 'Ownership and signup triggers present', '3',
+  select 'C13', 'Ownership, category and signup triggers present', '4',
          (select count(*)::text from pg_trigger t
-          where not t.tgisinternal and t.tgname in ('transactions_category_guard', 'budgets_category_guard',
+          where not t.tgisinternal and t.tgname in ('transactions_category_guard', 'budgets_category_guard', 'categories_own_guard',
                                                     'on_auth_user_created_create_default_categories'))
   union all
   select 'C14', 'Other public tables/views reachable by anon or authenticated', 'none',
@@ -110,7 +115,7 @@ checks(id, check_name, expected, actual) as (
 select id, check_name, expected, actual,
        case
          when id = 'C01' then case when actual::int >= 17 then 'PASS' else 'FAIL' end
-         when id = 'C02' then case when actual ~ '(^|, )001' and actual ~ '(^|, )002' then 'PASS'
+         when id = 'C02' then case when actual ~ '(^|, )001' and actual ~ '(^|, )002' and actual ~ '(^|, )004' then 'PASS'
                                    else 'REVIEW' end
          when id = 'C10' then 'INFO'
          when actual = expected then 'PASS'

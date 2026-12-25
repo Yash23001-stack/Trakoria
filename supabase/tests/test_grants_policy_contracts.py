@@ -21,7 +21,8 @@ def creation_contract_errors(sql, table):
         r"\bgrant ([^;]+?) on (?:table )?([^;]+?) to authenticated;", sql
     ):
         if f"public.{table}" in {name.strip() for name in names.split(",")}:
-            granted.update(op.strip() for op in privileges.split(","))
+            # A column list narrows a grant; the command still needs its policy.
+            granted.update(op.strip() for op in re.sub(r"\([^)]*\)", "", privileges).split(","))
     if not granted or not granted <= {"select", "insert", "update", "delete"}:
         errors.append("missing or excessive authenticated grants")
     if (f"alter table public.{table} enable row level security;" not in sql

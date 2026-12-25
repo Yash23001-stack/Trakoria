@@ -7,9 +7,9 @@ beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 it('uses a bounded configurable default timeout', () => {
-  expect(identityTimeoutMs(undefined)).toBe(15000);
+  expect(identityTimeoutMs(undefined)).toBe(45000);
   expect(identityTimeoutMs('25000')).toBe(25000);
-  for (const value of ['0', '-1', 'Infinity', 'no', '60001']) expect(identityTimeoutMs(value)).toBe(15000);
+  for (const value of ['0', '-1', 'Infinity', 'no', '60001']) expect(identityTimeoutMs(value)).toBe(45000);
 });
 
 it('times out and aborts a hanging fetch, without logging credentials', async () => {

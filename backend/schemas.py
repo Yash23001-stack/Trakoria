@@ -1,9 +1,10 @@
 import re
+import unicodedata
 from datetime import date as date_type
 from decimal import Decimal, InvalidOperation
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, BeforeValidator, Field
+from pydantic import UUID4, AfterValidator, BaseModel, BeforeValidator, Field, model_validator
 
 try:
     from .accounting.money import MAX_AMOUNT_RAW, MAX_AMOUNT_TEXT, validate_amount
@@ -43,7 +44,46 @@ def _to_exact_decimal(value):
 Money = Annotated[Decimal, BeforeValidator(_to_exact_decimal), AfterValidator(validate_amount)]
 
 
+MAX_CATEGORY_NAME = 30  # also enforced by the database (migration 004)
+
+
+def _category_name(value):
+    """One tidy spelling per name: composed characters and single spaces."""
+    if not isinstance(value, str) or len(value) > 200:
+        raise ValueError("Category name must be short text.")
+    name = " ".join(unicodedata.normalize("NFC", value).split())
+    if not 1 <= len(name) <= MAX_CATEGORY_NAME:
+        raise ValueError(f"Category name must have 1 to {MAX_CATEGORY_NAME} characters.")
+    kinds = [unicodedata.category(character) for character in name]
+    # Joiners (Cf) belong to Indian scripts and emoji, but a name needs something visible.
+    if any(kind in {"Cc", "Cs", "Co", "Cn"} for kind in kinds) or all(kind[0] in "CZM" for kind in kinds):
+        raise ValueError("Category name contains characters that cannot be shown.")
+    return name
+
+
+CategoryName = Annotated[str, BeforeValidator(_category_name)]
+
+
+class CategoryCreate(BaseModel):
+    name: CategoryName
+    type: Literal["income", "expense"]
+
+
+class CategoryUpdate(BaseModel):
+    name: CategoryName | None = None
+    hidden: bool | None = None
+
+    @model_validator(mode="after")
+    def _has_a_change(self):
+        if self.name is None and self.hidden is None:
+            raise ValueError("Nothing to change.")
+        return self
+
+
 class TransactionCreate(BaseModel):
+    # Chosen by the client once per entry and repeated if the user saves again, so
+    # an unclear outcome cannot create a second record. Optional for older clients.
+    id: UUID4 | None = None
     date: date_type
     category: str = Field(min_length=1)
     amount: Money

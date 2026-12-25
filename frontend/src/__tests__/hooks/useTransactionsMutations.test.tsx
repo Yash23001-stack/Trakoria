@@ -55,7 +55,7 @@ describe('mutations reload quietly', () => {
     const { result } = setup();
     await waitFor(() => expect(result.current.loading).toBe(false));
 
-    let pending!: Promise<void>;
+    let pending!: Promise<unknown>;
     act(() => { pending = run(result.current); });
     // The reload is in flight: the dashboard must stay mounted (no loading state).
     await waitFor(() => expect(fetchSecureDashboardData).toHaveBeenCalledTimes(2));

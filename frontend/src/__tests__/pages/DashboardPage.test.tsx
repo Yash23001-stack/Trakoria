@@ -79,7 +79,7 @@ describe('DashboardPage V2', () => {
     const user = userEvent.setup();
     const props = renderDashboard();
 
-    await user.click(screen.getByRole('button', { name: /^\+ add n$/i }));
+    await user.click(screen.getByRole('button', { name: /^\+ add$/i }));
     await user.type(screen.getByLabelText(/amount/i), '250');
     await user.click(screen.getByRole('button', { name: /^travel$/i }));
     await user.type(screen.getByLabelText(/note/i), 'Cab');
@@ -154,6 +154,7 @@ describe('DashboardPage V2', () => {
     await user.click(screen.getByRole('button', { name: /settings/i }));
     expect(screen.getByDisplayValue('user@example.com')).toBeInTheDocument();
 
+    await user.click(screen.getByRole('button', { name: /^password$/i }));
     await user.type(screen.getByLabelText(/^new password/i), 'weakpass');
     expect(screen.getByText(/add at least one number/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /update password/i })).toBeDisabled();
@@ -164,6 +165,7 @@ describe('DashboardPage V2', () => {
     await user.click(screen.getByRole('button', { name: /update password/i }));
 
     await waitFor(() => expect(props.onChangePassword).toHaveBeenCalledWith('strongpass1'));
+    await user.click(screen.getByRole('button', { name: /^session$/i }));
     await user.click(screen.getByRole('button', { name: /log out/i }));
     expect(props.onLogout).toHaveBeenCalled();
   });

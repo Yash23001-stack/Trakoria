@@ -3112,3 +3112,106 @@ Backend cwd: `C:/Yash Personal/Trakoria-worktrees/auth-p1`. Runner is a review a
 - Candidate `dev` at `6330df0` (16 commits over `main` `2790ae8`): BUG-009, BUG-019, BUG-023 to BUG-027. No migrations or dependency changes; new deploy file `frontend/public/_headers`; legacy env vars no longer read. Mixed old/new versions checked compatible in both directions.
 - QA on a clean `git archive`: backend 414 passed / 4 skipped; supabase 120 + 33 subtests; frontend 303 passed; lint, TypeScript, production build (with `_headers`, no keys) exit 0. Local stack on the candidate: isolation 42/42; timing at 95 ms RTT 228/236/299 ms for 50/1,000/10,000 rows. Network guard 0 blocked.
 - Release document `docs/release/2026-12-RC2.md`: verdict GO (conditional: owner confirms no Render worker runs `bot.py`, and is available for post-deploy checks). Nothing pushed or deployed.
+
+## 2026-12-24 - T-013 Phase 1: reliability (BUG-032 to BUG-035)
+
+Approved scope: safe read retries, preserved data, correct session errors, duplicate protection and regression tests. On `dev` over `44d421a`, uncommitted. No migration, dependency, hosting or production change.
+
+**Design changes**
+- `frontend/src/services/http.ts` (new) is the single place that turns a response or network error into a meaning: expired session (401 only), refused, conflict or unavailable. Every request has a 45 s limit. Host error pages carry no CORS headers, so a 429 or 502 often reaches the browser as a plain connection failure; both count as unavailable.
+- `frontend/src/services/retry.ts` (new) repeats reads only: steps of 1, 2, 4, 8 and 15 s with jitter between half and all of each step, within 90 s including requests. The identity check, dashboard and exports share it. This replaces the timeout-only retry of BUG-004; the identity time limit default moved from 15 s to 45 s because giving up early causes extra wake-up requests.
+- Transaction create accepts an optional client UUID (v4). The primary key decides, also for simultaneous requests. On a repeated id the API reads the row back under RLS: identical details succeed, anything else is 409. Clients that send no id behave as before.
+- A confirmed save returns after at most 3 s even if its reload is slow, so nobody re-enters a saved record while the form still says "Saving...".
+- Signing-key and auth-configuration failures return 503. Malformed, expired, wrongly signed and unknown-key tokens stay 401. Unique-constraint conflicts return 409 instead of 502.
+
+**Changed test expectations (intended):** `IdentityWake.test.tsx` (connection failures and 429/502/503/504 are now retried), `identity.test.ts` (default limit), `api.test.ts` (requests carry an abort signal), and the key-rotation outage test in `test_auth_jwks_cache.py` (provider failure instead of invalid token; access is still denied).
+
+**Evidence**
+- `python -m pytest backend/tests`: 443 passed, 4 skipped (opt-in local Supabase). `python -m pytest supabase/tests`: 120 passed, 33 subtests.
+- `npx vitest run` (two shards): 370 passed. ESLint, TypeScript, Vite build and `git diff --check`: exit 0.
+- Regression proof in a scratch copy: 13 separate removals of a fix each made tests fail (backend 4, frontend 9); unmodified controls passed.
+
+**Not run:** any test against a real database, a real sleeping host, a real browser or production. Duplicate protection was tested against a synthetic store that enforces unique ids.
+
+**Release note:** the interface promises that saving again is safe, which needs the new API. Both deploy from `main`; the API should be live first or at the same time. Rollback is a code revert with no data change, API and interface together.
+
+## 2026-12-24 - T-013 Phase 1.1: reliability corrections (BUG-033 to BUG-035)
+
+Approved scope: two findings from the Phase 1 self-review, the BUG-033 documentation, regression tests, and an isolated local database test. On `dev` over `e07fbd9`, uncommitted. No migration, dependency, hosting or production change.
+
+**Finding A: a genuine second purchase could be dropped.** The id of an unconfirmed save was reused with no end. The hook now records whether a later load showed the entry and whether the user closed its form; when both are true, the next entry gets a new id. When only the form was closed, the id is kept, and if the server already had the entry the user is told that nothing was added and the next save adds it. `POST /api/secure/transactions` returns `created`; a reply without it counts as created. Closing the form after an unconfirmed save clears the amount and note, so a saved entry is not offered again; a plain refusal keeps them.
+
+**Finding B: a lapsed token was called an expired session.** The API already distinguishes "Token has expired." from other 401s. The client now treats only that detail as a renewal in progress, because Supabase's library keeps the session through temporary failures and signs out by itself when a renewal is rejected. Any other or unreadable 401 is still a rejection. The same lapsed token is not retried; the renewed token reloads the data.
+
+**Isolated database test**
+- `STARTUP.md` forbids local Supabase, Docker and PostgreSQL containers for normal development. The owner approved an isolated exception for this test. The smallest option was used: the installed PostgreSQL 18.7 programs create a separate temporary server on a random loopback port, apply migrations 001 and 002 unchanged, use synthetic data and delete everything. The installed PostgreSQL service was not used. No `.env` value or credential is read. `STARTUP.md` was not changed.
+- Command (PowerShell, opt-in): `$env:TRAKORIA_RUN_LOCAL_POSTGRES_TESTS='1'; $env:TRAKORIA_PG_BIN='C:\Program Files\PostgreSQL\18\bin'; & 'C:\Yash Personal\Trakoria\backend\.venv\Scripts\python.exe' -m pytest -q -p no:cacheprovider backend/tests/test_transaction_idempotency_postgres.py`
+- Result: 8 passed in 20 s; no throwaway process remained.
+- Limits: the hosted project was recorded as PostgreSQL 17. The Supabase roles and `auth` schema are minimal stand-ins, and PostgREST is replaced by equivalent SQL under the same role and user claim.
+
+**Evidence**
+- `python -m pytest -q -p no:cacheprovider backend/tests`: 443 passed, 12 skipped (4 need local Supabase, 8 are the opt-in test above). `supabase/tests`: 120 passed, 33 subtests.
+- `npx vitest run` (two shards): 385 passed. An earlier run with seven heavy jobs at once had ten 5-second test time-outs; the shards pass when run one after the other. ESLint, TypeScript, Vite build and `git diff --check`: exit 0.
+- Regression proof in a scratch copy: 5 frontend removals and 2 backend removals (against the real PostgreSQL server) each made tests fail; the frontend control passed.
+
+**Not run:** PostgREST or a full local Supabase, the hosted database, a real sleeping host, a real browser, production.
+
+## 2026-12-25 - BUG-036: save failures after the form is closed
+
+Found in the Phase 1.1 audit. On `dev` over `a38e0e0`, uncommitted. Frontend only; no API, database, dependency or hosting change.
+
+- **Cause:** Phase 1.1 ignores an answer that arrives after its form was closed, so it cannot change what is typed next. That also discarded the failure.
+- **Fix:** `DashboardPage.tsx` passes such a failure to the page. `EntryFailureNotice.tsx` (new) shows it until dismissed. The text names the amount, category and note, and separates "was not saved" from "couldn't confirm". A failure while the form is open is still shown once, in the form.
+- **Hosted database:** the owner ran the read-only query for the `transactions` primary key; it returned `PRIMARY KEY (id)`. This closes that release check for BUG-034.
+- **Evidence:** `npx vitest run` in two shards, one after the other: 389 passed (137 + 252). One export test timed out at 5 s while other checks were running and passed when its shard was rerun alone. Backend 443 passed, 12 skipped (opt-in local databases); database contracts 120 passed. ESLint, TypeScript, Vite build and `git diff --check`: exit 0. With the committed `DashboardPage.tsx` 3 of the 4 new cases fail; the fourth guards the open-form behaviour.
+- **Not run:** a real browser, a real slow connection, production.
+
+## 2026-12-25 - Signed-in test of Phase 1 and 1.1
+
+Owner-approved. Committed code (`cd2ed12`) ran on this computer (site on port 5175, API on 8000) against the hosted Supabase project with the owner's test account; the owner signed in. A wrapper outside the repository could fake a lost reply, 502, 429, a refusal or a lapsed token. Only the public project address and publishable key were used.
+
+- **PASS:** normal save; two identical purchases kept; lost reply then saving again (one record, "Already saved"); lost reply, form closed, genuine second purchase (two records); 8 simultaneous saves with one id (one created); changed details (409); refused save after closing the form (message stays, nothing stored).
+- **PASS:** 502 while switching month (no false zeros, "Loading this month", figures kept for the loaded month, recovered by itself); 429 during page load ("Waking up the server", then recovered); lapsed token ("being renewed", figures kept).
+- **Clean-up:** 6 entries labelled "P1 test" were created and deleted through the app. The account's 14 December records matched their fingerprint from before the test.
+- **Not covered:** the deployed site and API, a real sleeping host, Google sign-in, a real phone.
+
+## 2026-12-25 - BUG-028, 029, 031 and the rest of BUG-033
+
+On `dev` over `cd2ed12`, uncommitted. No migration, dependency, hosting or production change.
+
+- **BUG-028:** `MoreScreens.tsx` (new) lists Insights and Data under More below the sidebar width.
+- **BUG-029:** three unreachable components and one test of them removed.
+- **BUG-033, identity change:** `useBackendIdentity` receives the Supabase user id. If the API verified the same user before, that identity stays in use while a new token is checked. The API still checks the token on every request. Sign-out, a different user or a rejected token clears it. `useTransactions` keeps data only for the same verified user and reloads quietly; a write that finishes after a renewal reloads with the new token.
+- **BUG-031:** tests only, on the throwaway PostgreSQL server. The draft backfill was not promoted and nothing was run on the hosted project.
+- **Evidence:** frontend 397 passed (152 + 245, shards one after the other); backend 443 passed, 14 skipped (4 need local Supabase, 10 are the opt-in PostgreSQL tests); those 10 passed on the throwaway server; database contracts 120 passed. ESLint, TypeScript, Vite build and `git diff --check`: exit 0. In a scratch copy, 7 separate removals of a fix or safeguard each made tests fail. A first attempt left two identity safeguards untested; one was a duplicate and was removed, the other got a test that inspects every render.
+
+## 2026-12-25 - Frontend improvements requested before mobile (BUG-037 to BUG-039)
+
+On `dev`, uncommitted. No migration, dependency, API, hosting or production change.
+
+- **Insights:** spending against the same days of the previous month, average per day, income kept, budgets at risk, spending by category and by day, the five largest expenses, and short factual notes. `utils/insights.ts` holds the calculations as pure functions on exact paise. The previous month is read once through the existing dashboard endpoint (`usePreviousMonth`); if that fails, only the comparison is missing. Entries dated later in the month are left out of the average and the comparison.
+- **Settings:** working sections (`pages/dashboard/SettingsScreen.tsx`). Display format is a React context (`utils/moneyFormat.ts`) stored in `localStorage` under `trakoria_display`; it contains no account or financial data.
+- **Look:** icons in the sidebar and bottom bar, previous and next month buttons, one card style including Budgets, dark native controls, one visible focus style, reduced-motion support, two figures per row on phones. Same colours and font as before.
+- **Structure:** Insights and Settings moved out of `DashboardPage.tsx`.
+- **Checked signed in** (local site and API, owner's test account, viewing only): every screen at 1280 px and 375 px, no sideways scrolling. Category totals equalled the month's spending.
+- **Evidence:** frontend 424 passed (165 + 259, shards one after the other); backend 443 passed, 15 skipped; opt-in PostgreSQL tests 11 passed; database contracts 120 passed. ESLint, TypeScript, Vite build and `git diff --check`: exit 0. Removing five safeguards one at a time in a scratch copy made tests fail each time; one of them first went unnoticed and got its own test. A new test in `TokenRenewal.test.tsx` waited only 1 s for the first full render and failed when run beside other files; its limit is now 4 s.
+- **Known limits:** the previous month costs one extra request when Insights opens. The build is 507 kB (142 kB compressed). The sign-in and account screens keep their older style.
+
+## 2026-12-25 - Users' own categories (charter D7)
+
+Approved by the owner. On `dev` over `d1bfb88`, uncommitted. Includes migration 004, **not applied to the hosted project**. No dependency or hosting change.
+
+- **Database (`004_user_categories.sql`):** column-level INSERT and UPDATE for `authenticated`, two owner policies, a guard trigger (50 own categories, defaults keep their names) and a name rule. A per-user lock keeps the limit exact under simultaneous requests. 003 stays reserved for the unused backfill draft. The hosted audit, the local pgTAP file and the grant contract tests describe the new rights.
+- **API (`backend/postgres/categories.py`):** list, add, rename and hide. The owner comes from the token. Adding a name that exists returns it, and shows it again if hidden, so repeating a request is safe. If the migration is missing, the list is served read-only instead of failing.
+- **Frontend:** `useCategories` holds the verified user's list; every form uses it through one context, with the defaults as fallback. "+ New" in the add form; a Categories section in Settings. A hidden category stays available when editing an entry or budget that uses it. Long forms now scroll inside the screen.
+- **Checked in a browser** with the real app and API on a throwaway PostgreSQL server and one synthetic user: add while entering an expense, budget on it, duplicate name refused, rename shown on old entries and budgets, hide, add again, the 50 limit, 375 px width.
+- **Evidence:** frontend 441 passed (172 + 269, shards one after the other); backend 472 passed, 38 skipped; opt-in PostgreSQL tests 34 passed; database contracts 121 passed, 36 subtests. ESLint, TypeScript, Vite build and `git diff --check`: exit 0. Removing seven safeguards one at a time in a scratch copy made tests fail each time. The first full run had two failures: a safety contract that still demanded that every category write be refused (now: only additions to the own account are allowed), and a 5 s time-out in `TokenRenewal.test.tsx` under load (limit now 15 s).
+- **Not run:** PostgREST and the hosted project with 004; `test_supabase_rls_integration.py` was updated for the new rights but needs a local Supabase.
+- **Known limits:** the JSON backup lists the categories that entries and budgets use, not unused ones. Text in CSV exports, such as notes and category names, is not protected against spreadsheet formulas; this was already true for notes.
+
+## 2026-12-25 - Migration 004 applied; signed-in category check; RC5 prepared
+
+- The owner applied migration 004 to the hosted project, recorded it, and ran the audit: 15 PASS, C10 INFO as expected.
+- **Signed-in check** (local site and API at `33184a9`, hosted Supabase, owner's test account), reversible actions only. PASS: list is editable with 14 categories; hiding a default; adding its name again shows it instead of duplicating it; blank name 422; renaming a default 422; no delete route (405). Directly against Supabase with the user's own token: adding for another user, changing the default flag and deleting were all refused (42501). The list ended as it began: 14 categories, none hidden.
+- **Not run:** adding a brand-new category on the hosted project, because it could not be removed afterwards.
+- Release notes: `docs/release/2026-12-RC5.md`. Nothing released.

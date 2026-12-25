@@ -29,3 +29,20 @@ export function monthKeysAround(now: Date = new Date()): string[] {
   const year = now.getFullYear();
   return [year - 1, year, year + 1].flatMap((y) => Array.from({ length: 12 }, (_, m) => `${y}-${pad2(m + 1)}`));
 }
+
+/** The YYYY-MM key a number of months away, e.g. ("2026-01", -1) -> "2025-12". */
+export function shiftMonthKey(monthKey: string, months: number): string {
+  const { year, month } = monthDateFromKey(monthKey);
+  return currentMonthKey(new Date(year, month + months, 1));
+}
+
+export function daysInMonth(monthKey: string): number {
+  const { year, month } = monthDateFromKey(monthKey);
+  return new Date(year, month + 1, 0).getDate();
+}
+
+/** "December" or, with short, "Dec". */
+export function monthName(monthKey: string, style: 'long' | 'short' = 'long'): string {
+  const { year, month } = monthDateFromKey(monthKey);
+  return new Date(year, month, 1).toLocaleString('en-IN', { month: style });
+}
