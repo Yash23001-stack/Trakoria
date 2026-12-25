@@ -3235,3 +3235,11 @@ Approved by the owner: icon A, Android, a plain offline screen, name "Trakoria".
 - **Checked in desktop Chrome** (temporary profile, 375 px, production headers, local build): no installability or manifest errors; offline page and "Try again"; offline notice; update notice without a reload; no caches; no sideways scrolling.
 - **Not run:** a real Android phone, both sign-ins from the installed app, signed-in screens with this build, Cloudflare's own headers for the new files, iPhone.
 - **Note:** the desktop app's built-in browser refuses service workers; use Chrome for these checks.
+
+## 2026-12-25 - T-014 step 1 released; Android phone check
+
+- The owner merged `dev` into `main` (pull request 8, `2f9b227`).
+- **Owner's Android phone, PASS (owner-reported):** installing the app and looking through it; the offline message in aeroplane mode.
+- **Checked from outside, PASS:** the live site serves the new build, service worker and manifest with the right types and `no-cache`; the API reports `2f9b227`, sends `no-store`, and refuses a request without a token (401).
+- **Not confirmed:** both sign-ins and entry changes inside the installed app.
+- Summary of the day: `docs/progress/2026-12-25-daily-progress.md`.
