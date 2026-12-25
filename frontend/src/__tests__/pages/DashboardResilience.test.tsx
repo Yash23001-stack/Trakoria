@@ -43,7 +43,7 @@ it.each([[null, /loading this month/i], ["We couldn't reach the server.", /could
     for (const name of [/overview/i, /transactions/i, /budgets/i, /insights/i]) {
       await open(name);
       expect(screen.getByText(title)).toBeInTheDocument();
-      for (const figure of screen.queryAllByText(/dinner|left to spend|entries analyzed|₹/i)) expect(figure).not.toBeVisible();
+      for (const figure of screen.queryAllByText(/dinner|left to spend|average per day|₹/i)) expect(figure).not.toBeVisible();
     }
     if (financialError) expect(screen.getByRole('alert')).not.toHaveTextContent(/out of date/i);
   });

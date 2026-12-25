@@ -1,8 +1,10 @@
-import { FormEvent, useMemo, useRef, useState, type ReactNode } from 'react';
+import { FormEvent, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import BudgetManager from '../components/BudgetManager';
 import { downloadBlob } from '../components/activity/download';
+import { MetricCard } from '../components/ui/Card';
 import EntryFailureNotice from '../components/ui/EntryFailureNotice';
 import MoreScreens from '../components/ui/MoreScreens';
+import NavIcon from '../components/ui/NavIcon';
 import SyncNotice from '../components/ui/SyncNotice';
 import { ApiRequestError, isUnconfirmedWrite } from '../services/http';
 import FilterDropdown, { type SelectOption } from '../components/ui/FilterDropdown';
@@ -16,15 +18,18 @@ import type {
   TransactionType,
   TransactionUpdateInput,
 } from '../types/transaction';
+import type { LoadMonth } from '../hooks/usePreviousMonth';
 import type { SaveResult } from '../hooks/useTransactions';
 import type { ExportKind } from '../services/api';
-import { currentMonthKey, monthDateFromKey, monthKeysAround, todayISO } from '../utils/date';
-import { formatPaise, parseMoneyInput, ratio, sumPaise, toPaise, type Paise } from '../utils/money';
-import { passwordFeedback, passwordMismatch } from '../utils/password';
+import { categoriesFor } from '../utils/categories';
+import { currentMonthKey, monthDateFromKey, monthKeysAround, monthName, shiftMonthKey, todayISO } from '../utils/date';
+import { compactPaise, parseMoneyInput, ratio, sumPaise, toPaise, type Paise } from '../utils/money';
+import { MoneyFormatContext, loadMoneyFormat, saveMoneyFormat, useMoney, type FormatMoney, type MoneyFormat } from '../utils/moneyFormat';
+import InsightsScreen from './dashboard/InsightsScreen';
+import SettingsScreen from './dashboard/SettingsScreen';
 
 type Screen = 'overview' | 'transactions' | 'budgets' | 'insights' | 'data' | 'settings';
 type DateFilter = 'month' | 'week' | 'today' | 'custom';
-type Grouping = 'indian' | 'international';
 const INVALID_AMOUNT = 'Enter an amount greater than 0 with at most two decimals (up to ₹99,99,99,999.99).';
 
 interface DashboardPageProps {
@@ -56,17 +61,17 @@ interface DashboardPageProps {
   onChangePassword: (password: string) => Promise<void>;
   /** Full account export (every transaction) from the server. */
   onExport?: (kind: ExportKind) => Promise<Blob>;
+  /** Reads another month, for comparison only. */
+  loadMonth?: LoadMonth;
 }
 
-const CATEGORIES = ['food', 'drink', 'petrol', 'travel', 'shopping', 'bills', 'rent', 'entertainment', 'health', 'other', 'salary'];
-const BUDGET_CATEGORIES = CATEGORIES.filter((category) => category !== 'salary');
-const NAV: { id: Screen; label: string; key: string }[] = [
-  { id: 'overview', label: 'Overview', key: 'G O' },
-  { id: 'transactions', label: 'Transactions', key: 'G T' },
-  { id: 'budgets', label: 'Budgets', key: 'G B' },
-  { id: 'insights', label: 'Insights', key: 'G I' },
-  { id: 'data', label: 'Data', key: 'G D' },
-  { id: 'settings', label: 'Settings', key: 'G S' },
+const NAV: { id: Screen; label: string }[] = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'transactions', label: 'Transactions' },
+  { id: 'budgets', label: 'Budgets' },
+  { id: 'insights', label: 'Insights' },
+  { id: 'data', label: 'Data' },
+  { id: 'settings', label: 'Settings' },
 ];
 
 function monthLabel(monthKey: string) {
@@ -80,13 +85,9 @@ function isSameMonth(date: string, monthKey: string) {
   return txnDate.getFullYear() === year && txnDate.getMonth() === month;
 }
 
-function displayAmount(transaction: Transaction, currency: string, grouping: Grouping = 'indian', decimals = true) {
-  const value = formatPaise(Math.abs(toPaise(transaction.amount)), currency, { grouping, decimals });
+function displayAmount(transaction: Transaction, money: FormatMoney) {
+  const value = money(Math.abs(toPaise(transaction.amount)), { decimals: true });
   return `${transaction.type.toLowerCase() === 'income' ? '+' : '-'}${value}`;
-}
-
-function money(currency: string, amount: Paise, grouping: Grouping = 'indian', decimals = false) {
-  return formatPaise(amount, currency, { grouping, decimals });
 }
 
 function monthProgress(monthKey: string) {
@@ -161,13 +162,13 @@ function Sidebar({
             key={item.id}
             type="button"
             onClick={() => onNavigate(item.id)}
+            aria-current={active === item.id ? 'page' : undefined}
             className={`flex h-11 items-center gap-3 rounded-md px-3 text-left text-[13px] uppercase tracking-[0.08em] transition-colors ${
-              active === item.id ? 'bg-[#1A1D22] text-[#ECEAE4]' : 'text-[#A3A8B0] hover:bg-[#111317] hover:text-white'
+              active === item.id ? 'bg-[#1A1D22] text-[#ECEAE4] shadow-[inset_2px_0_0_#4ADE80]' : 'text-[#A3A8B0] hover:bg-[#111317] hover:text-white'
             }`}
           >
-            <span className="h-2 w-2 rounded-full bg-current opacity-70" />
+            <NavIcon name={item.id} />
             <span className="flex-1">{item.label}</span>
-            <span className="text-[10px] text-[#858B95]">{item.key}</span>
           </button>
         ))}
       </nav>
@@ -199,22 +200,26 @@ function TopBar({
         <p className="mt-1 text-xs text-[#A3A8B0]">{new Date().toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short' })}</p>
       </div>
       <div className="flex items-center gap-2">
+        <div className="flex h-11 items-center rounded-md border border-[#353A42] bg-[#111317]">
+        <button type="button" onClick={() => onMonthChange(shiftMonthKey(selectedMonth, -1))} aria-label="Previous month" className="h-full px-3 text-lg text-[#A3A8B0] hover:text-white">‹</button>
         <select
           value={selectedMonth}
           onChange={(event) => onMonthChange(event.target.value)}
           aria-label="Change month"
-          className="h-11 rounded-md border border-[#353A42] bg-[#111317] px-3 text-xs font-bold uppercase tracking-[0.12em] text-[#ECEAE4]"
+          className="h-full appearance-none bg-[#111317] text-center text-xs font-bold uppercase tracking-[0.12em] text-[#ECEAE4]"
         >
           {Array.from(new Set([...monthKeysAround(), selectedMonth])).sort().map((key) => (
             <option key={key} value={key}>{monthLabel(key)}</option>
           ))}
         </select>
+        <button type="button" onClick={() => onMonthChange(shiftMonthKey(selectedMonth, 1))} aria-label="Next month" className="h-full px-3 text-lg text-[#A3A8B0] hover:text-white">›</button>
+        </div>
         <button
           type="button"
           onClick={onAdd}
           className="hidden h-11 items-center rounded-md bg-[#4ADE80] px-4 text-xs font-black uppercase tracking-[0.12em] text-[#06130A] md:flex"
         >
-          + Add <span className="ml-2 rounded border border-[#06130A]/50 px-1 text-[10px]">N</span>
+          + Add
         </button>
       </div>
     </header>
@@ -226,7 +231,7 @@ const UNDER_MORE: readonly Screen[] = ['settings', 'insights', 'data'];
 
 function MobileNav({ active, onNavigate, onAdd }: { active: Screen; onNavigate: (screen: Screen) => void; onAdd: () => void }) {
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-[#252930] bg-[#0B0D10] px-3 py-2 lg:hidden" aria-label="Mobile primary">
+    <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-[#252930] bg-[#0B0D10]/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur lg:hidden" aria-label="Mobile primary">
       {[
         ['overview', 'Home'],
         ['transactions', 'Txns'],
@@ -238,16 +243,17 @@ function MobileNav({ active, onNavigate, onAdd }: { active: Screen; onNavigate: 
           key={id}
           type="button"
           onClick={() => (id === 'add' ? onAdd() : onNavigate(id as Screen))}
-          className={`mx-auto flex h-12 min-w-12 items-center justify-center rounded-full px-3 text-[11px] font-bold uppercase tracking-[0.08em] ${
+          className={`mx-auto flex h-12 min-w-12 flex-col items-center justify-center gap-1 font-bold uppercase tracking-[0.06em] ${
             id === 'add'
-              ? 'bg-[#4ADE80] text-[#06130A]'
+              ? 'rounded-full bg-[#4ADE80] text-xl text-[#06130A]'
               : active === id || (id === 'settings' && UNDER_MORE.includes(active))
                 ? 'text-[#ECEAE4]'
                 : 'text-[#858B95]'
           }`}
           aria-label={id === 'add' ? 'Add transaction' : `Open ${label}`}
         >
-          {label}
+          {id !== 'add' && <NavIcon name={id as Screen} />}
+          <span className={id === 'add' ? undefined : 'text-[10px]'}>{label}</span>
         </button>
       ))}
     </nav>
@@ -255,8 +261,8 @@ function MobileNav({ active, onNavigate, onAdd }: { active: Screen; onNavigate: 
 }
 
 /** The form is gone, so name the entry and say whether it may exist. */
-function closedFormFailure(entry: TransactionInput, error: unknown): string {
-  const name = `${money('₹', toPaise(entry.amount), 'indian', true)} ${entry.category}${entry.note ? ` "${entry.note}"` : ''}`;
+function closedFormFailure(entry: TransactionInput, error: unknown, money: FormatMoney): string {
+  const name = `${money(toPaise(entry.amount), { decimals: true })} ${entry.category}${entry.note ? ` "${entry.note}"` : ''}`;
   if (isUnconfirmedWrite(error)) {
     return `We couldn't confirm that your last entry (${name}) was saved. Check the list before adding it again.`;
   }
@@ -277,6 +283,8 @@ function AddTransactionDialog({
   /** The save failed when this form was already closed and could not show it. */
   onFailedAfterClose: (message: string) => void;
 }) {
+  const money = useMoney();
+  const { currency } = useContext(MoneyFormatContext);
   const [type, setType] = useState<TransactionType>('expense');
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState('food');
@@ -333,7 +341,7 @@ function AddTransactionDialog({
       if (!keepOpen) close();
     } catch (saveError) {
       if (form.current !== thisForm) {
-        onFailedAfterClose(closedFormFailure(entry, saveError));
+        onFailedAfterClose(closedFormFailure(entry, saveError, money));
         return;
       }
       const settled = saveError instanceof ApiRequestError && saveError.failure === 'conflict';
@@ -355,7 +363,7 @@ function AddTransactionDialog({
                 type="button"
                 onClick={() => {
                   setType(option);
-                  setCategory(option === 'income' ? 'salary' : 'food');
+                  setCategory(categoriesFor(option)[0]);
                 }}
                 className={`rounded px-5 py-2 text-xs font-bold uppercase tracking-[0.12em] ${type === option ? 'bg-[#ECEAE4] text-[#111317]' : 'text-[#A3A8B0]'}`}
               >
@@ -370,7 +378,7 @@ function AddTransactionDialog({
           <label className="flex flex-col gap-2 text-[10px] uppercase tracking-[0.14em] text-[#A3A8B0]">
             Amount
             <span className="flex items-center rounded-md border border-[#353A42] bg-black px-3">
-              <span className="text-[#858B95]">₹</span>
+              <span className="text-[#858B95]">{currency.trim()}</span>
               <input value={amount} onChange={(event) => setAmount(event.target.value)} type="number" min="0" step="0.01" className="h-12 min-w-0 flex-1 bg-transparent px-2 text-lg text-white outline-none" autoFocus />
             </span>
           </label>
@@ -380,9 +388,9 @@ function AddTransactionDialog({
           </label>
         </div>
         <div className="mt-4">
-          <div className="mb-2 text-[10px] uppercase tracking-[0.14em] text-[#A3A8B0]">Category · press 1-9</div>
+          <div className="mb-2 text-[10px] uppercase tracking-[0.14em] text-[#A3A8B0]">Category</div>
           <div className="flex flex-wrap gap-2">
-            {(type === 'income' ? ['salary', 'other'] : BUDGET_CATEGORIES).map((option) => (
+            {categoriesFor(type).map((option) => (
               <button
                 key={option}
                 type="button"
@@ -396,8 +404,8 @@ function AddTransactionDialog({
           {matchingBudget && type === 'expense' && (
             <p className="mt-2 text-xs text-[#A3A8B0]">
               {matchingRemaining < 0
-                ? `${money('₹', -matchingRemaining)} over in ${matchingBudget.category} (${matchingBudget.period}).`
-                : `${money('₹', matchingRemaining)} left in ${matchingBudget.category} (${matchingBudget.period}).`}
+                ? `${money(-matchingRemaining)} over in ${matchingBudget.category} (${matchingBudget.period}).`
+                : `${money(matchingRemaining)} left in ${matchingBudget.category} (${matchingBudget.period}).`}
             </p>
           )}
         </div>
@@ -411,7 +419,7 @@ function AddTransactionDialog({
             Keep open to add another
           </label>
           <button disabled={saving} className="rounded-md bg-[#4ADE80] px-5 py-3 text-xs font-black uppercase tracking-[0.12em] text-[#06130A] disabled:opacity-60">
-            {saving ? 'Saving...' : 'Save Entry ↵'}
+            {saving ? 'Saving...' : 'Save Entry'}
           </button>
         </div>
         {error && <div role="alert" className="mt-4 text-xs uppercase tracking-[0.12em] text-[#FF7A6B]">{error}</div>}
@@ -433,7 +441,7 @@ function OverviewScreen({
   selectedMonth: string;
   onNavigate: (screen: Screen) => void;
 }) {
-  const currency = config.currency || '₹';
+  const money = useMoney();
   const expenses = txns.filter((txn) => txn.type.toLowerCase() === 'expense');
   const income = txns.filter((txn) => txn.type.toLowerCase() === 'income');
   const spent = sumPaise(expenses.map((txn) => txn.amount));
@@ -451,24 +459,26 @@ function OverviewScreen({
   const usedPct = ratio(budgetSpent, totalBudget) * 100;
   const progress = monthProgress(selectedMonth);
   const projected = progress > 0 ? Math.round(budgetSpent / progress) : budgetSpent;
-  const atRisk = activeBudgets.filter((budget) => budgetRisk(budget) >= progress + 0.1).sort((a, b) => budgetRisk(b) - budgetRisk(a));
+  const pace = remaining < 0 ? { label: 'Over budget', style: 'border-[#5A2320] bg-[#1A0F0E] text-[#FF7A6B]' }
+    : projected > totalBudget ? { label: 'Over pace', style: 'border-[#5A4718] bg-[#1C180E] text-[#F2B544]' }
+      : { label: 'On pace', style: 'border-[#1F5A35] bg-[#0E1611] text-[#4ADE80]' };
   const recent = [...txns].sort(byDateDesc).slice(0, 5);
 
   return (
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 xl:grid-cols-[1.05fr_1.35fr]">
-        <section className="rounded-lg border border-[#252930] bg-[#111317] p-6">
+        <section className="rounded-xl border border-[#252930] bg-[#111317] p-6">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-[11px] uppercase tracking-[0.16em] text-[#A3A8B0]">Left to spend</h2>
-            {totalBudget > 0 && <span className="rounded-full border border-[#5A4718] bg-[#1C180E] px-3 py-1 text-[11px] font-bold uppercase text-[#F2B544]">{remaining < 0 ? 'Over budget' : projected > totalBudget ? 'Over pace' : 'On pace'}</span>}
+            {totalBudget > 0 && <span className={`rounded-full border px-3 py-1 text-[11px] font-bold uppercase ${pace.style}`}>{pace.label}</span>}
           </div>
           <div className={`mt-5 text-5xl font-black ${remaining < 0 ? 'text-[#FF7A6B]' : 'text-[#ECEAE4]'}`}>
-            {totalBudget > 0 ? (remaining < 0 ? `Over by ${money(currency, -remaining)}` : money(currency, remaining)) : 'No budget'}
+            {totalBudget > 0 ? (remaining < 0 ? `Over by ${money(-remaining)}` : money(remaining)) : 'No budget'}
           </div>
           <p className="mt-2 text-sm text-[#A3A8B0]">
-            {totalBudget > 0 ? `of ${money(currency, totalBudget)} budgeted across ${monthlyBudgets.length} monthly ${monthlyBudgets.length === 1 ? 'budget' : 'budgets'}` : 'Create a monthly budget to start tracking monthly pace.'}
+            {totalBudget > 0 ? `of ${money(totalBudget)} budgeted across ${monthlyBudgets.length} monthly ${monthlyBudgets.length === 1 ? 'budget' : 'budgets'}` : 'Create a monthly budget to start tracking monthly pace.'}
           </p>
-          {outside > 0 && <p className="mt-1 text-xs text-[#A3A8B0]">{money(currency, outside)} spent outside budgets</p>}
+          {outside > 0 && <p className="mt-1 text-xs text-[#A3A8B0]">{money(outside)} spent outside budgets</p>}
           {overlapping.length > 0 && <p role="note" className="mt-1 text-xs text-[#F2B544]">Some categories have more than one monthly budget this month; their totals may be counted twice.</p>}
           {totalBudget > 0 && (
             <div className="mt-6">
@@ -483,26 +493,26 @@ function OverviewScreen({
             </div>
           )}
         </section>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <MetricCard label="Spent" value={money(currency, spent)} note={`${expenses.length} expenses this month`} />
-          <MetricCard label="Income" value={money(currency, earned)} note={`${income.length} income entries`} tone="income" />
-          <MetricCard label="Net cash flow" value={`${earned - spent >= 0 ? '+' : ''}${money(currency, earned - spent)}`} note="income - expenses" tone="good" />
-          <MetricCard label="Projected spend" value={totalBudget > 0 ? money(currency, projected) : 'Needs budget'} note={totalBudget > 0 ? `${money(currency, projected - totalBudget)} vs monthly budgets` : 'Projection appears after a monthly budget exists'} tone={projected > totalBudget ? 'bad' : 'muted'} />
+        <div className="grid grid-cols-2 gap-3 sm:gap-4">
+          <MetricCard label="Spent" value={money(spent)} note={`${expenses.length} ${expenses.length === 1 ? 'expense' : 'expenses'} this month`} />
+          <MetricCard label="Income" value={money(earned)} note={`${income.length} income ${income.length === 1 ? 'entry' : 'entries'}`} tone="income" />
+          <MetricCard label="Net cash flow" value={`${earned - spent >= 0 ? '+' : ''}${money(earned - spent)}`} note="income - expenses" tone={earned < spent ? 'bad' : 'good'} />
+          <MetricCard label="Projected spend" value={totalBudget > 0 ? money(projected) : 'Needs budget'} note={totalBudget > 0 ? `${money(projected - totalBudget)} vs monthly budgets` : 'Projection appears after a monthly budget exists'} tone={projected > totalBudget ? 'bad' : 'muted'} />
         </div>
       </div>
 
       <div className="grid gap-4 xl:grid-cols-2">
-        <section className="rounded-lg border border-[#252930] bg-[#111317] p-6">
+        <section className="rounded-xl border border-[#252930] bg-[#111317] p-6">
           <div className="flex items-center justify-between border-b border-[#252930] pb-4">
             <h2 className="text-[11px] uppercase tracking-[0.16em] text-[#A3A8B0]">Budgets · needs attention first</h2>
             <button onClick={() => onNavigate('budgets')} className="text-[11px] uppercase tracking-[0.12em] text-[#4ADE80]">Manage →</button>
           </div>
           <div className="mt-4 flex flex-col gap-4">
-            {(atRisk.length > 0 ? atRisk : activeBudgets.slice(0, 4)).map((budget) => <BudgetRiskRow key={budget.id} budget={budget} />)}
+            {[...activeBudgets].sort((a, b) => budgetRisk(b) - budgetRisk(a)).slice(0, 5).map((budget) => <BudgetRiskRow key={budget.id} budget={budget} />)}
             {budgets.length === 0 && <p className="text-sm text-[#A3A8B0]">No budgets yet. Add one to see pace and risk signals.</p>}
           </div>
         </section>
-        <section className="rounded-lg border border-[#252930] bg-[#111317] p-6">
+        <section className="rounded-xl border border-[#252930] bg-[#111317] p-6">
           <h2 className="border-b border-[#252930] pb-4 text-[11px] uppercase tracking-[0.16em] text-[#A3A8B0]">Recent</h2>
           <div className="mt-2 divide-y divide-[#1C1F25]">
             {recent.map((txn) => (
@@ -510,10 +520,10 @@ function OverviewScreen({
                 <span className="text-[11px] uppercase tracking-[0.08em] text-[#A3A8B0]">{txn.category}</span>
                 <span className="min-w-0">
                   <span className="block truncate text-[#ECEAE4]">{txn.note || txn.category}</span>
-                  <span className="text-[11px] text-[#858B95]">{txn.date} · manual</span>
+                  <span className="text-[11px] text-[#858B95]">{Number(txn.date.slice(8, 10))} {monthName(txn.date.slice(0, 7), 'short')}</span>
                 </span>
                 <span className={txn.type.toLowerCase() === 'income' ? 'font-bold text-[#7DD3FC]' : 'font-bold text-[#ECEAE4]'}>
-                  {displayAmount(txn, currency)}
+                  {displayAmount(txn, money)}
                 </span>
               </div>
             ))}
@@ -525,18 +535,8 @@ function OverviewScreen({
   );
 }
 
-function MetricCard({ label, value, note, tone = 'muted' }: { label: string; value: string; note: string; tone?: 'muted' | 'income' | 'good' | 'bad' }) {
-  const color = tone === 'income' ? 'text-[#7DD3FC]' : tone === 'good' ? 'text-[#4ADE80]' : tone === 'bad' ? 'text-[#FF7A6B]' : 'text-[#ECEAE4]';
-  return (
-    <section className="rounded-lg border border-[#252930] bg-[#111317] p-5">
-      <h2 className="text-[11px] uppercase tracking-[0.16em] text-[#A3A8B0]">{label}</h2>
-      <div className={`mt-4 text-2xl font-black ${color}`}>{value}</div>
-      <p className="mt-1 text-xs text-[#A3A8B0]">{note}</p>
-    </section>
-  );
-}
-
 function BudgetRiskRow({ budget }: { budget: Budget }) {
+  const money = useMoney();
   const spentPaise = toPaise(budget.spent);
   const remainingPaise = toPaise(budget.remaining);
   const used = budgetRisk(budget) * 100; // uncapped: over budget shows e.g. 135%
@@ -545,11 +545,11 @@ function BudgetRiskRow({ budget }: { budget: Budget }) {
     <div className="flex flex-col gap-2">
       <div className="flex justify-between gap-3 text-sm">
         <span className="uppercase tracking-[0.08em] text-[#ECEAE4]">{budget.category}</span>
-        <span><strong>{money('₹', spentPaise)}</strong><span className="text-[#858B95]"> / {money('₹', toPaise(budget.amount))} · {budget.period}</span></span>
+        <span><strong>{money(spentPaise)}</strong><span className="text-[#858B95]"> / {money(toPaise(budget.amount))} · {budget.period}</span></span>
       </div>
       <div className="h-2 rounded-full bg-[#1F232A]"><div className="h-2 rounded-full" style={{ width: `${Math.min(100, used)}%`, background: color }} /></div>
       <span className="text-xs" style={{ color }}>
-        {remainingPaise < 0 ? `${money('₹', -remainingPaise)} over` : `${money('₹', remainingPaise)} left`} · {Math.round(used)}% used
+        {remainingPaise < 0 ? `${money(-remainingPaise)} over` : `${money(remainingPaise)} left`} · {Math.round(used)}% used
       </span>
     </div>
   );
@@ -557,13 +557,11 @@ function BudgetRiskRow({ budget }: { budget: Budget }) {
 
 function TransactionsScreen({
   txns,
-  config,
   selectedMonth,
   onUpdate,
   onDelete,
 }: {
   txns: Transaction[];
-  config: AppConfig;
   selectedMonth: string;
   onUpdate: (id: string, transaction: TransactionUpdateInput) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
@@ -576,7 +574,7 @@ function TransactionsScreen({
   const [editing, setEditing] = useState<Transaction | null>(null);
   const [deleting, setDeleting] = useState<Transaction | null>(null);
   const [deleteError, setDeleteError] = useState('');
-  const currency = config.currency || '₹';
+  const money = useMoney();
 
   const categories = useMemo(() => Array.from(new Set(txns.map((txn) => txn.category))).sort(), [txns]);
   const typeOptions: SelectOption<'all' | TransactionType>[] = [
@@ -643,10 +641,10 @@ function TransactionsScreen({
 
   return (
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
-      <section className="rounded-lg border border-[#252930] bg-[#111317]">
+      <section className="rounded-xl border border-[#252930] bg-[#111317]">
         <div className="border-b border-[#252930] p-4">
-          <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_140px_170px_150px]">
-            <label className="flex items-center gap-2 rounded-md border border-[#353A42] bg-black px-3">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <label className="flex h-11 items-center gap-2 rounded-md border border-[#353A42] bg-black px-3 sm:col-span-3">
               <span className="font-bold text-[#4ADE80]">&gt;</span>
               <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search transactions, above 500" className="h-11 min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-[#858B95]" />
             </label>
@@ -677,7 +675,7 @@ function TransactionsScreen({
                   <div key={date}>
                     <div className="mb-2 flex items-center justify-between border-b border-[#252930] pb-2 text-[11px] uppercase tracking-[0.12em] text-[#A3A8B0]">
                       <span>{date}</span>
-                      <span>Spent {money(currency, dayExpense)} · Income {money(currency, dayIncome)}</span>
+                      <span>Spent {money(dayExpense)} · Income {money(dayIncome)}</span>
                     </div>
                     <div className="divide-y divide-[#1C1F25]">
                       {rows.map((txn) => (
@@ -687,10 +685,10 @@ function TransactionsScreen({
                               <span className="text-[11px] uppercase tracking-[0.12em] text-[#A3A8B0]">{txn.category}</span>
                               <span className="text-sm text-[#ECEAE4]">{txn.note || txn.category}</span>
                             </div>
-                            <div className="mt-1 text-xs text-[#858B95]">{txn.date} · manual · <span className="sr-only">{txn.type}</span>{txn.type}</div>
+                            <div className="mt-1 text-xs text-[#858B95]">{txn.type}</div>
                           </div>
                           <div className="flex items-center gap-3">
-                            <span className={txn.type.toLowerCase() === 'income' ? 'font-bold text-[#7DD3FC]' : 'font-bold text-[#ECEAE4]'}>{displayAmount(txn, currency)}</span>
+                            <span className={txn.type.toLowerCase() === 'income' ? 'font-bold text-[#7DD3FC]' : 'font-bold text-[#ECEAE4]'}>{displayAmount(txn, money)}</span>
                             <button onClick={() => setEditing(txn)} className="text-[11px] uppercase tracking-[0.1em] text-[#A3A8B0]">Edit</button>
                             <button onClick={() => setDeleting(txn)} className="text-[11px] uppercase tracking-[0.1em] text-[#FF7A6B]">Delete</button>
                           </div>
@@ -704,12 +702,12 @@ function TransactionsScreen({
           )}
         </div>
       </section>
-      <TransactionCalendar txns={txns.filter((txn) => isSameMonth(txn.date, selectedMonth))} selectedMonth={selectedMonth} selectedDay={selectedDay} onSelect={setSelectedDay} currency={currency} />
+      <TransactionCalendar txns={txns.filter((txn) => isSameMonth(txn.date, selectedMonth))} selectedMonth={selectedMonth} selectedDay={selectedDay} onSelect={setSelectedDay} />
       {editing && <EditTransactionDialog transaction={editing} onClose={() => setEditing(null)} onSave={async (next) => { await onUpdate(editing.id, next); setEditing(null); }} />}
       {deleting && (
         <ConfirmDialog
           title="Delete this transaction?"
-          body={`${deleting.note || deleting.category} · ${displayAmount(deleting, currency)}`}
+          body={`${deleting.note || deleting.category} · ${displayAmount(deleting, money)}`}
           error={deleteError}
           onCancel={() => setDeleting(null)}
           onConfirm={confirmDelete}
@@ -719,7 +717,9 @@ function TransactionsScreen({
   );
 }
 
-function TransactionCalendar({ txns, selectedMonth, selectedDay, onSelect, currency }: { txns: Transaction[]; selectedMonth: string; selectedDay: string; onSelect: (date: string) => void; currency: string }) {
+function TransactionCalendar({ txns, selectedMonth, selectedDay, onSelect }: { txns: Transaction[]; selectedMonth: string; selectedDay: string; onSelect: (date: string) => void }) {
+  const money = useMoney();
+  const { grouping } = useContext(MoneyFormatContext);
   const today = new Date();
   const { year, month } = monthDateFromKey(selectedMonth);
   const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -729,7 +729,7 @@ function TransactionCalendar({ txns, selectedMonth, selectedDay, onSelect, curre
     return acc;
   }, {});
   return (
-    <aside className="rounded-lg border border-[#252930] bg-[#111317] p-4">
+    <aside className="rounded-xl border border-[#252930] bg-[#111317] p-4">
       <h2 className="mb-4 text-[11px] uppercase tracking-[0.16em] text-[#A3A8B0]">Filter by day</h2>
       <div className="grid grid-cols-7 gap-1 text-center text-[10px] uppercase text-[#858B95]">
         {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((day, index) => <div key={`${day}-${index}`}>{day}</div>)}
@@ -746,11 +746,11 @@ function TransactionCalendar({ txns, selectedMonth, selectedDay, onSelect, curre
               type="button"
               disabled={upcoming}
               onClick={() => onSelect(selectedDay === date ? '' : date)}
-              aria-label={`${date}${total ? `, expenses ${money(currency, total)}` : ', no expenses'}${selectedDay === date ? ', selected' : ''}`}
+              aria-label={`${date}${total ? `, expenses ${money(total)}` : ', no expenses'}${selectedDay === date ? ', selected' : ''}`}
               className={`min-h-12 rounded border p-1 text-left text-[10px] transition-colors disabled:cursor-not-allowed disabled:opacity-30 ${selectedDay === date ? 'border-[#4ADE80] bg-[#0E1611]' : 'border-[#252930] hover:border-[#ECEAE4]'}`}
             >
               <span className="block text-[#ECEAE4]">{day}</span>
-              {total > 0 && <span className="block truncate text-right text-[#FFB4A8]">{formatPaise(total, currency)}</span>}
+              {total > 0 && <span className="block truncate text-right text-[#FFB4A8]">{compactPaise(total, grouping)}</span>}
             </button>
           );
         })}
@@ -791,7 +791,7 @@ function EditTransactionDialog({ transaction, onClose, onSave }: { transaction: 
         <div className="grid gap-3 md:grid-cols-2">
           <label className="text-[10px] uppercase tracking-[0.14em] text-[#A3A8B0]">Amount<input value={amount} onChange={(e) => setAmount(e.target.value)} type="number" min="0" step="0.01" className="mt-2 h-11 w-full rounded border border-[#353A42] bg-black px-3 text-white" /></label>
           <label className="text-[10px] uppercase tracking-[0.14em] text-[#A3A8B0]">Date<input value={date} onChange={(e) => setDate(e.target.value)} type="date" className="mt-2 h-11 w-full rounded border border-[#353A42] bg-black px-3 text-white" /></label>
-          <label className="text-[10px] uppercase tracking-[0.14em] text-[#A3A8B0]">Category<select value={category} onChange={(e) => setCategory(e.target.value)} className="mt-2 h-11 w-full rounded border border-[#353A42] bg-black px-3 text-white">{CATEGORIES.map((cat) => <option key={cat}>{cat}</option>)}</select></label>
+          <label className="text-[10px] uppercase tracking-[0.14em] text-[#A3A8B0]">Category<select value={category} onChange={(e) => setCategory(e.target.value)} className="mt-2 h-11 w-full rounded border border-[#353A42] bg-black px-3 text-white">{categoriesFor(transaction.type).map((cat) => <option key={cat}>{cat}</option>)}</select></label>
           <label className="text-[10px] uppercase tracking-[0.14em] text-[#A3A8B0]">Note<input value={note} onChange={(e) => setNote(e.target.value)} className="mt-2 h-11 w-full rounded border border-[#353A42] bg-black px-3 text-white" /></label>
         </div>
         {error && <div role="alert" className="mt-4 text-xs text-[#FF7A6B]">{error}</div>}
@@ -832,7 +832,7 @@ function StatePanel({ title, subtitle, action, onAction }: { title: string; subt
   );
 }
 
-function DataScreen({ accountEmail, identityVerified, currency, onExport }: { accountEmail?: string; identityVerified: boolean; currency: string; onExport?: (kind: ExportKind) => Promise<Blob> }) {
+function DataScreen({ accountEmail, identityVerified, onExport }: { accountEmail?: string; identityVerified: boolean; onExport?: (kind: ExportKind) => Promise<Blob> }) {
   // Exports come from the server and contain every transaction (BUG-009);
   // the dashboard itself only holds the viewed month.
   const [busy, setBusy] = useState<ExportKind | null>(null);
@@ -852,123 +852,16 @@ function DataScreen({ accountEmail, identityVerified, currency, onExport }: { ac
   };
   const disabled = !onExport || !identityVerified || busy !== null;
   return (
-    <section className="rounded-lg border border-[#252930] bg-[#111317] p-6">
+    <section className="rounded-xl border border-[#252930] bg-[#111317] p-6">
       <h2 className="text-[11px] uppercase tracking-[0.16em] text-[#A3A8B0]">Data operations</h2>
       <p className="mt-3 text-sm text-[#A3A8B0]">Exports include every transaction in {accountEmail || 'this account'}, not only the month on screen.</p>
       {exportError && <div role="alert" className="mt-3 text-xs text-[#FF7A6B]">{exportError}</div>}
       <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <button disabled={disabled} onClick={() => void runExport('csv')} className="rounded-md border border-[#353A42] p-4 text-left disabled:opacity-40"><span className="block text-sm font-bold text-white">{busy === 'csv' ? 'Exporting...' : 'CSV'}</span><span className="text-xs text-[#A3A8B0]">All transactions, spreadsheet-friendly</span></button>
         <button disabled={disabled} onClick={() => void runExport('json')} className="rounded-md border border-[#353A42] p-4 text-left disabled:opacity-40"><span className="block text-sm font-bold text-white">{busy === 'json' ? 'Exporting...' : 'JSON'}</span><span className="text-xs text-[#A3A8B0]">Full backup: transactions and budgets</span></button>
-        <div className="rounded-md border border-[#353A42] p-4"><span className="block text-sm font-bold text-white">Status</span><span className="text-xs text-[#A3A8B0]">{identityVerified ? `Authenticated · ${currency}` : 'Account access unavailable'}</span></div>
+        <div className="rounded-md border border-[#353A42] p-4"><span className="block text-sm font-bold text-white">Status</span><span className="text-xs text-[#A3A8B0]">{identityVerified ? 'Signed in and ready to export' : 'Account access unavailable'}</span></div>
       </div>
     </section>
-  );
-}
-
-function InsightsScreen({ txns, budgets, currency }: { txns: Transaction[]; budgets: Budget[]; currency: string }) {
-  const expenses = txns.filter((txn) => txn.type.toLowerCase() === 'expense');
-  const topCategory = Object.entries(expenses.reduce<Record<string, Paise>>((acc, txn) => {
-    acc[txn.category] = (acc[txn.category] || 0) + toPaise(txn.amount);
-    return acc;
-  }, {})).sort((a, b) => b[1] - a[1])[0];
-  return (
-    <div className="grid gap-4 lg:grid-cols-3">
-      <MetricCard label="Top category" value={topCategory ? topCategory[0] : 'No data'} note={topCategory ? money(currency, topCategory[1]) : 'Add expenses to unlock insights'} />
-      <MetricCard label="Budgets at risk" value={String(budgets.filter((budget) => budget.active !== false && budgetRisk(budget) >= 0.8).length)} note="80% or more used" />
-      <MetricCard label="Entries analyzed" value={String(txns.length)} note="Current selected month" />
-    </div>
-  );
-}
-
-function SettingsScreen({
-  email,
-  onLogout,
-  onChangePassword,
-  currency,
-  setCurrency,
-  grouping,
-  setGrouping,
-  decimals,
-  setDecimals,
-}: {
-  email?: string;
-  onLogout: () => void;
-  onChangePassword: (password: string) => Promise<void>;
-  currency: string;
-  setCurrency: (currency: string) => void;
-  grouping: Grouping;
-  setGrouping: (grouping: Grouping) => void;
-  decimals: boolean;
-  setDecimals: (value: boolean) => void;
-}) {
-  const [password, setPassword] = useState('');
-  const [confirmation, setConfirmation] = useState('');
-  const [show, setShow] = useState(false);
-  const [message, setMessage] = useState('');
-  const [error, setError] = useState('');
-  const feedback = passwordFeedback(password);
-  const mismatch = passwordMismatch(password, confirmation);
-  const canSubmit = feedback.isValid && !mismatch && confirmation.length > 0;
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!canSubmit) return;
-    setMessage('');
-    setError('');
-    try {
-      await onChangePassword(password);
-      setPassword('');
-      setConfirmation('');
-      setMessage('Password updated.');
-    } catch (updateError) {
-      setError(updateError instanceof Error ? updateError.message : 'Unable to update password.');
-    }
-  };
-  return (
-    <div className="grid gap-4 xl:grid-cols-[240px_minmax(0,1fr)]">
-      <aside className="rounded-lg border border-[#252930] bg-[#111317] p-4 text-[11px] uppercase tracking-[0.12em] text-[#A3A8B0]">
-        <div>Account</div><div className="mt-3">Password</div><div className="mt-3">Terminal lock</div><div className="mt-3">Currency & format</div><div className="mt-3">Session</div>
-      </aside>
-      <div className="flex flex-col gap-4">
-        <section className="rounded-lg border border-[#252930] bg-[#111317] p-5">
-          <h2 className="text-lg font-bold text-white">Account</h2>
-          <label className="mt-4 block text-[10px] uppercase tracking-[0.14em] text-[#A3A8B0]">Email<input readOnly value={email || ''} className="mt-2 h-11 w-full rounded border border-[#353A42] bg-black px-3 text-white" /></label>
-        </section>
-        <section className="rounded-lg border border-[#252930] bg-[#111317] p-5">
-          <h2 className="text-lg font-bold text-white">Change password</h2>
-          <form onSubmit={submit} className="mt-4 grid gap-3 md:grid-cols-2" noValidate>
-            <label className="text-[10px] uppercase tracking-[0.14em] text-[#A3A8B0]">New password<input type={show ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} className="mt-2 h-11 w-full rounded border border-[#353A42] bg-black px-3 text-white" /></label>
-            <label className="text-[10px] uppercase tracking-[0.14em] text-[#A3A8B0]">Confirm new password<input type={show ? 'text' : 'password'} value={confirmation} onChange={(e) => setConfirmation(e.target.value)} className="mt-2 h-11 w-full rounded border border-[#353A42] bg-black px-3 text-white" /></label>
-            <div className="md:col-span-2 text-xs text-[#A3A8B0]">Password strength: {feedback.label}. {feedback.message}</div>
-            {mismatch && <div role="alert" className="md:col-span-2 text-xs text-[#FF7A6B]">{mismatch}</div>}
-            {error && <div role="alert" className="md:col-span-2 text-xs text-[#FF7A6B]">{error}</div>}
-            {message && <div role="status" className="md:col-span-2 text-xs text-[#4ADE80]">{message}</div>}
-            <div className="md:col-span-2 flex justify-between gap-3">
-              <button type="button" onClick={() => setShow((value) => !value)} className="rounded border border-[#353A42] px-4 py-2 text-xs uppercase tracking-[0.12em] text-[#A3A8B0]">{show ? 'Hide' : 'Show'}</button>
-              <button disabled={!canSubmit} className="rounded bg-[#4ADE80] px-4 py-2 text-xs font-bold uppercase tracking-[0.12em] text-[#06130A] disabled:opacity-40">Update password</button>
-            </div>
-          </form>
-        </section>
-        <section className="rounded-lg border border-[#252930] bg-[#111317] p-5">
-          <h2 className="text-lg font-bold text-white">Terminal lock</h2>
-          <p className="mt-2 text-sm text-[#A3A8B0]">The legacy PIN lock is disabled for the authenticated V2 dashboard. Use Logout to end this device session.</p>
-        </section>
-        <section className="rounded-lg border border-[#252930] bg-[#111317] p-5">
-          <h2 className="text-lg font-bold text-white">Currency & format</h2>
-          <div className="mt-4 grid gap-3 md:grid-cols-3">
-            <label className="text-[10px] uppercase tracking-[0.14em] text-[#A3A8B0]">Currency<select value={currency} onChange={(e) => setCurrency(e.target.value)} className="mt-2 h-11 w-full rounded border border-[#353A42] bg-black px-3 text-white"><option value="₹">₹ Indian rupee</option><option value="$">$ US dollar</option><option value="€">€ Euro</option><option value="£">£ British pound</option><option value="AED ">AED UAE dirham</option></select></label>
-            <label className="text-[10px] uppercase tracking-[0.14em] text-[#A3A8B0]">Number grouping<select value={grouping} onChange={(e) => setGrouping(e.target.value as Grouping)} className="mt-2 h-11 w-full rounded border border-[#353A42] bg-black px-3 text-white"><option value="indian">Indian</option><option value="international">International</option></select></label>
-            <label className="flex items-end gap-2 text-xs text-[#A3A8B0]"><input type="checkbox" checked={decimals} onChange={(e) => setDecimals(e.target.checked)} /> Show paise / cents</label>
-          </div>
-          <div className="mt-4 rounded border border-[#353A42] bg-black p-4 text-sm text-[#ECEAE4]">Preview: {money(currency, 1234567.89, grouping, decimals)} · {new Date().toLocaleDateString('en-IN')}</div>
-          <p className="mt-3 text-xs text-[#F2B544]">Existing stored amounts will not be converted. Only switch if you track this account in the selected currency.</p>
-        </section>
-        <section className="rounded-lg border border-[#252930] bg-[#111317] p-5">
-          <h2 className="text-lg font-bold text-white">Session</h2>
-          <p className="mt-2 text-sm text-[#A3A8B0]">Logging out ends your session on this device. Your data stays in your account.</p>
-          <button onClick={onLogout} className="mt-4 rounded bg-[#FF7A6B] px-4 py-2 text-xs font-bold uppercase tracking-[0.12em] text-black">Log out</button>
-        </section>
-      </div>
-    </div>
   );
 }
 
@@ -995,6 +888,7 @@ export default function DashboardPage({
   onDeleteBudget,
   onChangePassword,
   onExport,
+  loadMonth,
 }: DashboardPageProps) {
   const [screen, setScreen] = useState<Screen>('overview');
   const [ownMonth, setOwnMonth] = useState(currentMonthKey);
@@ -1002,9 +896,11 @@ export default function DashboardPage({
   const setSelectedMonth = onMonthChange ?? setOwnMonth;
   const [addOpen, setAddOpen] = useState(false);
   const [entryFailure, setEntryFailure] = useState<string | null>(null);
-  const [currency, setCurrency] = useState(config.currency || '₹');
-  const [grouping, setGrouping] = useState<Grouping>('indian');
-  const [decimals, setDecimals] = useState(false);
+  const [format, setFormat] = useState<MoneyFormat>(loadMoneyFormat);
+  const changeFormat = (next: MoneyFormat) => {
+    setFormat(next);
+    saveMoneyFormat(next);
+  };
   const budgets = config.budgetItems || [];
   const monthTxns = useMemo(() => txns.filter((txn) => isSameMonth(txn.date, selectedMonth)), [selectedMonth, txns]);
 
@@ -1017,6 +913,7 @@ export default function DashboardPage({
   };
 
   return (
+    <MoneyFormatContext.Provider value={format}>
     <div className="min-h-screen bg-[#0B0D10] font-mono text-[#ECEAE4] selection:bg-[#4ADE80] selection:text-black">
       <div className="flex min-h-screen">
         <Sidebar active={screen} email={accountEmail} onNavigate={setScreen} />
@@ -1030,11 +927,10 @@ export default function DashboardPage({
               : <StatePanel title="Loading this month..." subtitle="Your figures will appear here in a moment." />)}
             {/* Hidden, not removed: filters and the selected day survive a month change. */}
             <div hidden={waitingForMonth}>
-            {screen === 'overview' && <OverviewScreen txns={monthTxns} budgets={budgets} config={{ ...config, currency }} selectedMonth={selectedMonth} onNavigate={setScreen} />}
+            {screen === 'overview' && <OverviewScreen txns={monthTxns} budgets={budgets} config={config} selectedMonth={selectedMonth} onNavigate={setScreen} />}
             {screen === 'transactions' && (
               <TransactionsScreen
                 txns={txns}
-                config={{ ...config, currency }}
                 selectedMonth={selectedMonth}
                 onUpdate={onUpdateTransaction}
                 onDelete={onDeleteTransaction}
@@ -1043,27 +939,22 @@ export default function DashboardPage({
             {screen === 'budgets' && (
               <BudgetManager
                 budgets={budgets}
-                currency={currency}
                 txns={monthTxns}
                 onAddBudget={onAddBudget}
                 onEditBudget={onEditBudget}
                 onDeleteBudget={onDeleteBudget}
               />
             )}
-            {screen === 'insights' && <InsightsScreen txns={monthTxns} budgets={budgets} currency={currency} />}
-            {screen === 'data' && <DataScreen accountEmail={accountEmail} identityVerified={identityVerified} currency={currency} onExport={onExport} />}
+            {screen === 'insights' && <InsightsScreen txns={monthTxns} budgets={budgets} selectedMonth={selectedMonth} loadMonth={loadMonth} />}
+            {screen === 'data' && <DataScreen accountEmail={accountEmail} identityVerified={identityVerified} onExport={onExport} />}
             {screen === 'settings' && <MoreScreens onOpen={setScreen} />}
             {screen === 'settings' && (
               <SettingsScreen
                 email={accountEmail}
                 onLogout={onLogout}
                 onChangePassword={onChangePassword}
-                currency={currency}
-                setCurrency={setCurrency}
-                grouping={grouping}
-                setGrouping={setGrouping}
-                decimals={decimals}
-                setDecimals={setDecimals}
+                format={format}
+                onFormatChange={changeFormat}
               />
             )}
             </div>
@@ -1074,5 +965,6 @@ export default function DashboardPage({
       <AddTransactionDialog open={addOpen} budgets={budgets} onClose={() => { setAddOpen(false); onCloseEntryForm?.(); }} onSave={addTransaction} onFailedAfterClose={setEntryFailure} />
       <AppToast message={toast} />
     </div>
+    </MoneyFormatContext.Provider>
   );
 }

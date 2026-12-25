@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { AuthProvider } from './auth/AuthProvider';
 import { useAuth } from './auth/useAuth';
 import AuthPanel from './components/auth/AuthPanel';
@@ -9,7 +9,7 @@ import PasswordRecoveryPage from './pages/PasswordRecoveryPage';
 import { useTransactions } from './hooks/useTransactions';
 import { useAuthNavigation } from './auth/useAuthNavigation';
 import { currentMonthKey, todayISO } from './utils/date';
-import { downloadSecureExport } from './services/api';
+import { downloadSecureExport, fetchSecureDashboardData } from './services/api';
 import { readWithRetry } from './services/retry';
 import NotFoundPage from './pages/NotFoundPage';
 import { resolveRoute } from './routes';
@@ -49,6 +49,11 @@ function AuthenticatedShell() {
     removeBudget,
     refresh,
   } = useTransactions(session?.access_token, backendIdentity?.user_id, period);
+
+  const accessToken = session?.access_token;
+  const loadMonth = useCallback(
+    (month: string) => readWithRetry(() => fetchSecureDashboardData(accessToken, { month, today })), [accessToken, today],
+  );
 
   const showNotification = (message: string) => {
     setToast(message);
@@ -128,6 +133,7 @@ function AuthenticatedShell() {
       onEditBudget={editBudget}
       onDeleteBudget={removeBudget}
       onChangePassword={updatePassword}
+      loadMonth={loadMonth}
       onExport={(kind) => readWithRetry(() => downloadSecureExport(session?.access_token, kind, period))}
     />
   );

@@ -83,6 +83,17 @@ export function formatPaise(
   return `${negative ? '-' : ''}${currency}${text}`;
 }
 
+/** Short text for tight spaces such as calendar cells: 850, 17K, 1.2L or 1.2M. Never use it where the exact amount matters. */
+export function compactPaise(paise: Paise, grouping: Grouping = 'indian'): string {
+  const rupees = Math.round(paise / 100);
+  if (rupees < 1_000) return String(rupees);
+  const [size, unit] = grouping === 'indian' && rupees >= 1_00_00_000 ? [1_00_00_000, 'Cr']
+    : grouping === 'indian' && rupees >= 1_00_000 ? [1_00_000, 'L']
+      : rupees >= 1_000_000 ? [1_000_000, 'M'] : [1_000, 'K'];
+  const value = Math.floor((rupees / size) * 10) / 10;
+  return `${value >= 10 ? Math.floor(value) : value}${unit}`;
+}
+
 /** Ratio for progress bars and risk (not money). 0 when the base is not positive. */
 export function ratio(part: Paise, whole: Paise): number {
   return whole > 0 && Number.isFinite(part) ? part / whole : 0;

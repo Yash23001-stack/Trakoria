@@ -12,7 +12,7 @@ function renderPage() {
     onRetryLoad={vi.fn()} onAddBudget={done} onEditBudget={done} onDeleteBudget={done} onChangePassword={done} onExport={vi.fn()} />);
 }
 
-it.each([['Data', /data operations/i], ['Insights', /entries analyzed/i]])(
+it.each([['Data', /data operations/i], ['Insights', /no entries in/i]])(
   'the bottom bar reaches %s through More, and More leads back', async (name, content) => {
     renderPage();
     const user = userEvent.setup();
