@@ -36,31 +36,34 @@ select is((select count(*)::integer from pg_class c
   where n.nspname = 'public' and c.relname in ('categories', 'transactions', 'budgets')
     and has_column_privilege(r.name, c.oid, a.attnum, p.operation) is distinct from
       (r.name = 'authenticated' and (p.operation = 'SELECT' or
-        (c.relname <> 'categories' and p.operation in ('INSERT', 'UPDATE'))))),
+        (c.relname <> 'categories' and p.operation in ('INSERT', 'UPDATE')) or
+        (c.relname = 'categories' and p.operation = 'INSERT' and a.attname in ('user_id', 'name', 'type')) or
+        (c.relname = 'categories' and p.operation = 'UPDATE' and a.attname in ('name', 'hidden'))))),
   0, 'No unexpected column rights');
 
 select is((select count(*)::integer from pg_policies
   where schemaname = 'public' and tablename in ('categories', 'transactions', 'budgets')),
-  9, 'Nine policies after hardening');
+  11, 'Eleven policies after user categories');
 
 select is((select count(*)::integer from pg_policies
   where schemaname = 'public' and tablename in ('categories', 'transactions', 'budgets')
     and roles = array['authenticated']::name[] and permissive = 'PERMISSIVE'
-    and (tablename <> 'categories' or cmd = 'SELECT')
+    and (tablename <> 'categories' or cmd in ('SELECT', 'INSERT', 'UPDATE'))
     and ((cmd = 'INSERT' and qual is null) or qual = '(user_id = auth.uid())')
     and ((cmd in ('INSERT', 'UPDATE') and with_check = '(user_id = auth.uid())')
       or (cmd in ('SELECT', 'DELETE') and with_check is null))),
-  9, 'Policies constrain reads and writes to auth.uid()');
+  11, 'Policies constrain reads and writes to auth.uid()');
 
 select is((select count(*)::integer
   from (values ('public.set_updated_at()'),
     ('public.ensure_owned_category_matches_transaction()'),
     ('public.ensure_owned_category_matches_budget()'),
     ('public.create_default_categories_for_user(uuid)'),
-    ('public.handle_new_auth_user()')) f(signature)
+    ('public.handle_new_auth_user()'),
+    ('public.guard_own_categories()')) f(signature)
   cross join (values ('anon'), ('authenticated'), ('authenticator'), ('service_role')) r(name)
   where not has_function_privilege(r.name, f.signature, 'EXECUTE')),
-  20, 'All five internal functions deny direct API/service-role execution');
+  24, 'All six internal functions deny direct API/service-role execution');
 
 select * from finish();
 rollback;
