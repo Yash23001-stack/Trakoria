@@ -1,6 +1,6 @@
 # Migration 004: users' own categories
 
-Status: written and tested, **not applied to the hosted project**. Applying it needs the owner.
+Status: **applied to the hosted project by the owner on 2026-12-25** and recorded in the migration history. The hosted audit returned PASS on every check, with C10 as INFO.
 
 | File | Use |
 |---|---|

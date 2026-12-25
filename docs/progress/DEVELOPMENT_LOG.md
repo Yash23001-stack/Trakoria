@@ -3208,3 +3208,10 @@ Approved by the owner. On `dev` over `d1bfb88`, uncommitted. Includes migration 
 - **Evidence:** frontend 441 passed (172 + 269, shards one after the other); backend 472 passed, 38 skipped; opt-in PostgreSQL tests 34 passed; database contracts 121 passed, 36 subtests. ESLint, TypeScript, Vite build and `git diff --check`: exit 0. Removing seven safeguards one at a time in a scratch copy made tests fail each time. The first full run had two failures: a safety contract that still demanded that every category write be refused (now: only additions to the own account are allowed), and a 5 s time-out in `TokenRenewal.test.tsx` under load (limit now 15 s).
 - **Not run:** PostgREST and the hosted project with 004; `test_supabase_rls_integration.py` was updated for the new rights but needs a local Supabase.
 - **Known limits:** the JSON backup lists the categories that entries and budgets use, not unused ones. Text in CSV exports, such as notes and category names, is not protected against spreadsheet formulas; this was already true for notes.
+
+## 2026-12-25 - Migration 004 applied; signed-in category check; RC5 prepared
+
+- The owner applied migration 004 to the hosted project, recorded it, and ran the audit: 15 PASS, C10 INFO as expected.
+- **Signed-in check** (local site and API at `33184a9`, hosted Supabase, owner's test account), reversible actions only. PASS: list is editable with 14 categories; hiding a default; adding its name again shows it instead of duplicating it; blank name 422; renaming a default 422; no delete route (405). Directly against Supabase with the user's own token: adding for another user, changing the default flag and deleting were all refused (42501). The list ended as it began: 14 categories, none hidden.
+- **Not run:** adding a brand-new category on the hosted project, because it could not be removed afterwards.
+- Release notes: `docs/release/2026-12-RC5.md`. Nothing released.
