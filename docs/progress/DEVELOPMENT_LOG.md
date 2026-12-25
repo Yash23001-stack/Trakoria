@@ -3243,3 +3243,15 @@ Approved by the owner: icon A, Android, a plain offline screen, name "Trakoria".
 - **Checked from outside, PASS:** the live site serves the new build, service worker and manifest with the right types and `no-cache`; the API reports `2f9b227`, sends `no-store`, and refuses a request without a token (401).
 - **Not confirmed:** both sign-ins and entry changes inside the installed app.
 - Summary of the day: `docs/progress/2026-12-25-daily-progress.md`.
+
+## 2026-12-25 - T-014 step 2, milestone 1: API host trial
+
+Approved by the owner. On `dev` over `ccb6387`, uncommitted. Local only, generated data; no deployment, account, database, DNS or production change. The current backend was not changed.
+
+- **Cloudflare Workers Free with the current Python code: rejected.** It runs behind a small adapter and answers correctly, but a normal dashboard needs 11 to 20 ms of processing against a limit of 10 ms.
+- **Recommended:** a TypeScript API on Supabase Edge Functions Free (limit 2 s; 1 to 4 ms measured locally in Deno). The same code also runs on Cloudflare Workers as the fallback.
+- **Built:** `trials/edge-api/`, read-only sign-in check and dashboard, with `check.py`.
+- **Evidence:** 373 comparisons with the current API, 0 unexpected differences, 2 known (BUG-042). Five deliberate mistakes were each detected. TypeScript strict check: PASS.
+- **Not run:** any real deployment, wake-up time, real network or database. Frontend and backend test suites were not rerun because their code did not change.
+- **Found:** BUG-041 and BUG-042 in the current API. Not fixed yet.
+- Details and milestones: `docs/T-014-STEP-2-API-HOST-TRIAL.md`.
