@@ -3165,3 +3165,34 @@ Found in the Phase 1.1 audit. On `dev` over `a38e0e0`, uncommitted. Frontend onl
 - **Hosted database:** the owner ran the read-only query for the `transactions` primary key; it returned `PRIMARY KEY (id)`. This closes that release check for BUG-034.
 - **Evidence:** `npx vitest run` in two shards, one after the other: 389 passed (137 + 252). One export test timed out at 5 s while other checks were running and passed when its shard was rerun alone. Backend 443 passed, 12 skipped (opt-in local databases); database contracts 120 passed. ESLint, TypeScript, Vite build and `git diff --check`: exit 0. With the committed `DashboardPage.tsx` 3 of the 4 new cases fail; the fourth guards the open-form behaviour.
 - **Not run:** a real browser, a real slow connection, production.
+
+## 2026-12-25 - Signed-in test of Phase 1 and 1.1
+
+Owner-approved. Committed code (`cd2ed12`) ran on this computer (site on port 5175, API on 8000) against the hosted Supabase project with the owner's test account; the owner signed in. A wrapper outside the repository could fake a lost reply, 502, 429, a refusal or a lapsed token. Only the public project address and publishable key were used.
+
+- **PASS:** normal save; two identical purchases kept; lost reply then saving again (one record, "Already saved"); lost reply, form closed, genuine second purchase (two records); 8 simultaneous saves with one id (one created); changed details (409); refused save after closing the form (message stays, nothing stored).
+- **PASS:** 502 while switching month (no false zeros, "Loading this month", figures kept for the loaded month, recovered by itself); 429 during page load ("Waking up the server", then recovered); lapsed token ("being renewed", figures kept).
+- **Clean-up:** 6 entries labelled "P1 test" were created and deleted through the app. The account's 14 December records matched their fingerprint from before the test.
+- **Not covered:** the deployed site and API, a real sleeping host, Google sign-in, a real phone.
+
+## 2026-12-25 - BUG-028, 029, 031 and the rest of BUG-033
+
+On `dev` over `cd2ed12`, uncommitted. No migration, dependency, hosting or production change.
+
+- **BUG-028:** `MoreScreens.tsx` (new) lists Insights and Data under More below the sidebar width.
+- **BUG-029:** three unreachable components and one test of them removed.
+- **BUG-033, identity change:** `useBackendIdentity` receives the Supabase user id. If the API verified the same user before, that identity stays in use while a new token is checked. The API still checks the token on every request. Sign-out, a different user or a rejected token clears it. `useTransactions` keeps data only for the same verified user and reloads quietly; a write that finishes after a renewal reloads with the new token.
+- **BUG-031:** tests only, on the throwaway PostgreSQL server. The draft backfill was not promoted and nothing was run on the hosted project.
+- **Evidence:** frontend 397 passed (152 + 245, shards one after the other); backend 443 passed, 14 skipped (4 need local Supabase, 10 are the opt-in PostgreSQL tests); those 10 passed on the throwaway server; database contracts 120 passed. ESLint, TypeScript, Vite build and `git diff --check`: exit 0. In a scratch copy, 7 separate removals of a fix or safeguard each made tests fail. A first attempt left two identity safeguards untested; one was a duplicate and was removed, the other got a test that inspects every render.
+
+## 2026-12-25 - Frontend improvements requested before mobile (BUG-037 to BUG-039)
+
+On `dev`, uncommitted. No migration, dependency, API, hosting or production change.
+
+- **Insights:** spending against the same days of the previous month, average per day, income kept, budgets at risk, spending by category and by day, the five largest expenses, and short factual notes. `utils/insights.ts` holds the calculations as pure functions on exact paise. The previous month is read once through the existing dashboard endpoint (`usePreviousMonth`); if that fails, only the comparison is missing. Entries dated later in the month are left out of the average and the comparison.
+- **Settings:** working sections (`pages/dashboard/SettingsScreen.tsx`). Display format is a React context (`utils/moneyFormat.ts`) stored in `localStorage` under `trakoria_display`; it contains no account or financial data.
+- **Look:** icons in the sidebar and bottom bar, previous and next month buttons, one card style including Budgets, dark native controls, one visible focus style, reduced-motion support, two figures per row on phones. Same colours and font as before.
+- **Structure:** Insights and Settings moved out of `DashboardPage.tsx`.
+- **Checked signed in** (local site and API, owner's test account, viewing only): every screen at 1280 px and 375 px, no sideways scrolling. Category totals equalled the month's spending.
+- **Evidence:** frontend 424 passed (165 + 259, shards one after the other); backend 443 passed, 15 skipped; opt-in PostgreSQL tests 11 passed; database contracts 120 passed. ESLint, TypeScript, Vite build and `git diff --check`: exit 0. Removing five safeguards one at a time in a scratch copy made tests fail each time; one of them first went unnoticed and got its own test. A new test in `TokenRenewal.test.tsx` waited only 1 s for the first full render and failed when run beside other files; its limit is now 4 s.
+- **Known limits:** the previous month costs one extra request when Insights opens. The build is 507 kB (142 kB compressed). The sign-in and account screens keep their older style.
