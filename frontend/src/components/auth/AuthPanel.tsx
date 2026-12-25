@@ -230,7 +230,7 @@ export default function AuthPanel() {
             setFormError('');
             setNotice('');
           }}
-          className="mt-4 text-[10px] uppercase tracking-widest text-zinc-400 hover:text-white"
+          className="mt-2 min-h-11 text-[10px] uppercase tracking-widest text-zinc-400 hover:text-white"
         >
           {isForgot ? 'Return To Sign In' : 'Forgot Password?'}
         </button>

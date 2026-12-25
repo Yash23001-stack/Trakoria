@@ -72,7 +72,7 @@ function AuthenticatedShell() {
   if (authLoading || loading) {
     return (
       <div className="min-h-screen bg-black text-white font-mono flex items-center justify-center uppercase tracking-widest text-xs">
-        {reconnecting ? 'Reconnecting to the server. This can take up to a minute...' : 'Authenticating Stream...'}
+        {reconnecting ? 'Reconnecting to the server. This can take up to a minute...' : 'Opening your account...'}
       </div>
     );
   }

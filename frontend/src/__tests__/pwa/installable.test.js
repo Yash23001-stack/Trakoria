@@ -25,4 +25,9 @@ describe('installable app', () => {
     }
     expect(readFileSync('public/app-icons/apple-touch-icon.png').readUInt32BE(16)).toBe(180);
   });
+
+  it('keeps field text at 16 px on touch screens, so iPhone Safari does not zoom (BUG-049)', () => {
+    expect(readFileSync('src/index.css', 'utf8')).toMatch(
+      /@media \(pointer: coarse\) \{\s*input:not\(\[type='checkbox'\]\),\s*select,\s*textarea \{\s*font-size: 16px;/);
+  });
 });

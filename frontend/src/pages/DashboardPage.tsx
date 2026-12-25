@@ -8,6 +8,7 @@ import NewCategory from '../components/ui/NewCategory';
 import NavIcon from '../components/ui/NavIcon';
 import SyncNotice from '../components/ui/SyncNotice';
 import { ApiRequestError, isUnconfirmedWrite } from '../services/http';
+import FirstSteps from '../components/ui/FirstSteps';
 import FilterDropdown, { type SelectOption } from '../components/ui/FilterDropdown';
 import { useEscapeToClose } from '../components/ui/useEscapeToClose';
 import type {
@@ -31,7 +32,7 @@ import InsightsScreen from './dashboard/InsightsScreen';
 import SettingsScreen from './dashboard/SettingsScreen';
 
 type Screen = 'overview' | 'transactions' | 'budgets' | 'insights' | 'data' | 'settings' | 'help';
-type DateFilter = 'month' | 'week' | 'today' | 'custom';
+type DateFilter = 'month' | 'week' | 'today';
 const INVALID_AMOUNT = 'Enter an amount greater than 0 with at most two decimals (up to ₹99,99,99,999.99).';
 
 interface DashboardPageProps {
@@ -210,7 +211,7 @@ function TopBar({
           value={selectedMonth}
           onChange={(event) => onMonthChange(event.target.value)}
           aria-label="Change month"
-          className="h-full appearance-none bg-[#111317] text-center text-xs font-bold uppercase tracking-[0.12em] text-[#ECEAE4]"
+          className="h-full appearance-none bg-[#111317] text-center text-xs font-bold uppercase text-[#ECEAE4] lg:tracking-[0.12em]"
         >
           {Array.from(new Set([...monthKeysAround(), selectedMonth])).sort().map((key) => (
             <option key={key} value={key}>{monthLabel(key)}</option>
@@ -382,7 +383,7 @@ function AddTransactionDialog({
               </button>
             ))}
           </div>
-          <button type="button" onClick={close} className="text-xs uppercase tracking-[0.12em] text-[#A3A8B0]">Cancel Esc</button>
+          <button type="button" onClick={close} className="min-h-11 px-2 text-xs uppercase tracking-[0.12em] text-[#A3A8B0]">Cancel<span className="hidden lg:inline"> Esc</span></button>
         </div>
         <h2 id="add-transaction-title" className="sr-only">Add transaction</h2>
         <div className="grid gap-4 md:grid-cols-2">
@@ -446,12 +447,14 @@ function OverviewScreen({
   budgets,
   config,
   selectedMonth,
+  onAdd,
   onNavigate,
 }: {
   txns: Transaction[];
   budgets: Budget[];
   config: AppConfig;
   selectedMonth: string;
+  onAdd: () => void;
   onNavigate: (screen: Screen) => void;
 }) {
   const money = useMoney();
@@ -479,6 +482,7 @@ function OverviewScreen({
 
   return (
     <div className="flex flex-col gap-4">
+      {budgets.length === 0 && <FirstSteps hasEntries={txns.length > 0} onAdd={onAdd} onOpen={onNavigate} />}
       <div className="grid gap-4 xl:grid-cols-[1.05fr_1.35fr]">
         <section className="rounded-xl border border-[#252930] bg-[#111317] p-6">
           <div className="flex items-center justify-between gap-3">
@@ -489,7 +493,7 @@ function OverviewScreen({
             {totalBudget > 0 ? (remaining < 0 ? `Over by ${money(-remaining)}` : money(remaining)) : 'No budget'}
           </div>
           <p className="mt-2 text-sm text-[#A3A8B0]">
-            {totalBudget > 0 ? `of ${money(totalBudget)} budgeted across ${monthlyBudgets.length} monthly ${monthlyBudgets.length === 1 ? 'budget' : 'budgets'}` : 'Create a monthly budget to start tracking monthly pace.'}
+            {totalBudget > 0 ? `of ${money(totalBudget)} budgeted across ${monthlyBudgets.length} monthly ${monthlyBudgets.length === 1 ? 'budget' : 'budgets'}` : 'Add a monthly budget to see what is left to spend.'}
           </p>
           {outside > 0 && <p className="mt-1 text-xs text-[#A3A8B0]">{money(outside)} spent outside budgets</p>}
           {overlapping.length > 0 && <p role="note" className="mt-1 text-xs text-[#F2B544]">Some categories have more than one monthly budget this month; their totals may be counted twice.</p>}
@@ -522,7 +526,7 @@ function OverviewScreen({
           </div>
           <div className="mt-4 flex flex-col gap-4">
             {[...activeBudgets].sort((a, b) => budgetRisk(b) - budgetRisk(a)).slice(0, 5).map((budget) => <BudgetRiskRow key={budget.id} budget={budget} />)}
-            {budgets.length === 0 && <p className="text-sm text-[#A3A8B0]">No budgets yet. Add one to see pace and risk signals.</p>}
+            {budgets.length === 0 && <p className="text-sm text-[#A3A8B0]">No budgets yet.</p>}
           </div>
         </section>
         <section className="rounded-xl border border-[#252930] bg-[#111317] p-6">
@@ -587,6 +591,9 @@ function TransactionsScreen({
   const [editing, setEditing] = useState<Transaction | null>(null);
   const [deleting, setDeleting] = useState<Transaction | null>(null);
   const [deleteError, setDeleteError] = useState('');
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  // Set at once, unlike state: a double tap arrives before the next render.
+  const deleteSent = useRef(false);
   const money = useMoney();
 
   const categories = useMemo(() => Array.from(new Set(txns.map((txn) => txn.category))).sort(), [txns]);
@@ -603,21 +610,19 @@ function TransactionsScreen({
     { value: 'month', label: 'Whole month' },
     { value: 'week', label: 'Last 7 days' },
     { value: 'today', label: 'Today' },
-    { value: 'custom', label: 'Custom range...' },
   ];
   const filtered = useMemo(() => {
+    const today = todayISO();
     const now = new Date();
+    const weekStart = todayISO(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6));
     return txns
       .filter((txn) => isSameMonth(txn.date, selectedMonth))
       .filter((txn) => type === 'all' || txn.type === type)
       .filter((txn) => category === 'all' || txn.category === category)
       .filter((txn) => !selectedDay || txn.date === selectedDay)
       .filter((txn) => {
-        if (dateFilter === 'today') return txn.date === todayISO();
-        if (dateFilter === 'week') {
-          const txnTime = new Date(`${txn.date}T00:00:00`).getTime();
-          return now.getTime() - txnTime <= 7 * 24 * 60 * 60 * 1000;
-        }
+        if (dateFilter === 'today') return txn.date === today;
+        if (dateFilter === 'week') return txn.date >= weekStart && txn.date <= today;
         return true;
       })
       .filter((txn) => parseSearch(search, txn))
@@ -629,7 +634,7 @@ function TransactionsScreen({
     type !== 'all' && type,
     category !== 'all' && category,
     selectedDay && selectedDay,
-    dateFilter !== 'month' && dateFilter,
+    dateFilter !== 'month' && dateOptions.find(({ value }) => value === dateFilter)?.label,
   ].filter((chip): chip is string => Boolean(chip));
   const groups = groupedByDay(filtered);
 
@@ -641,14 +646,24 @@ function TransactionsScreen({
     setSelectedDay('');
   };
 
+  const cancelDelete = () => {
+    if (deleteSent.current) return;
+    setDeleting(null);
+    setDeleteError('');
+  };
   const confirmDelete = async () => {
-    if (!deleting) return;
+    if (!deleting || deleteSent.current) return;
+    deleteSent.current = true;
+    setDeleteBusy(true);
     setDeleteError('');
     try {
       await onDelete(deleting.id);
       setDeleting(null);
     } catch (error) {
       setDeleteError(error instanceof Error ? error.message : 'Could not delete transaction.');
+    } finally {
+      deleteSent.current = false;
+      setDeleteBusy(false);
     }
   };
 
@@ -700,10 +715,12 @@ function TransactionsScreen({
                             </div>
                             <div className="mt-1 text-xs text-[#858B95]">{txn.type}</div>
                           </div>
-                          <div className="flex items-center gap-3">
+                          <div className="flex flex-col items-end sm:flex-row sm:items-center sm:gap-3">
                             <span className={txn.type.toLowerCase() === 'income' ? 'font-bold text-[#7DD3FC]' : 'font-bold text-[#ECEAE4]'}>{displayAmount(txn, money)}</span>
-                            <button onClick={() => setEditing(txn)} className="text-[11px] uppercase tracking-[0.1em] text-[#A3A8B0]">Edit</button>
-                            <button onClick={() => setDeleting(txn)} className="text-[11px] uppercase tracking-[0.1em] text-[#FF7A6B]">Delete</button>
+                            <span className="-mr-3 flex sm:mr-0">
+                              <button type="button" onClick={() => setEditing(txn)} className="min-h-11 px-3 text-[11px] uppercase tracking-[0.1em] text-[#A3A8B0]">Edit</button>
+                              <button type="button" onClick={() => { setDeleteError(''); setDeleting(txn); }} className="min-h-11 px-3 text-[11px] uppercase tracking-[0.1em] text-[#FF7A6B]">Delete</button>
+                            </span>
                           </div>
                         </div>
                       ))}
@@ -722,7 +739,8 @@ function TransactionsScreen({
           title="Delete this transaction?"
           body={`${deleting.note || deleting.category} · ${displayAmount(deleting, money)}`}
           error={deleteError}
-          onCancel={() => setDeleting(null)}
+          busy={deleteBusy}
+          onCancel={cancelDelete}
           onConfirm={confirmDelete}
         />
       )}
@@ -810,26 +828,26 @@ function EditTransactionDialog({ transaction, onClose, onSave }: { transaction: 
         </div>
         {error && <div role="alert" className="mt-4 text-xs text-[#FF7A6B]">{error}</div>}
         <div className="mt-5 flex justify-end gap-3">
-          <button type="button" onClick={onClose} className="rounded border border-[#353A42] px-4 py-2 text-xs uppercase tracking-[0.12em] text-[#A3A8B0]">Cancel Esc</button>
-          <button disabled={saving} className="rounded bg-[#4ADE80] px-4 py-2 text-xs font-bold uppercase tracking-[0.12em] text-[#06130A]">{saving ? 'Saving...' : 'Save changes'}</button>
+          <button type="button" onClick={onClose} className="min-h-11 rounded border border-[#353A42] px-4 text-xs uppercase tracking-[0.12em] text-[#A3A8B0]">Cancel<span className="hidden lg:inline"> Esc</span></button>
+          <button disabled={saving} className="min-h-11 rounded bg-[#4ADE80] px-4 py-2 text-xs font-bold uppercase tracking-[0.12em] text-[#06130A]">{saving ? 'Saving...' : 'Save changes'}</button>
         </div>
       </form>
     </div>
   );
 }
 
-function ConfirmDialog({ title, body, error, onCancel, onConfirm }: { title: string; body: string; error: string; onCancel: () => void; onConfirm: () => void }) {
+function ConfirmDialog({ title, body, error, busy, onCancel, onConfirm }: { title: string; body: string; error: string; busy: boolean; onCancel: () => void; onConfirm: () => void }) {
   useEscapeToClose(true, onCancel);
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
       <div className="w-full max-w-md rounded-lg border border-[#353A42] bg-[#111317] p-5">
         <h2 id="confirm-title" className="text-lg font-bold text-white">{title}</h2>
         <p className="mt-2 text-sm text-[#A3A8B0]">{body}</p>
-        <p className="mt-4 text-sm text-[#A3A8B0]">It will be removed from the ledger and from budget totals.</p>
+        <p className="mt-4 text-sm text-[#A3A8B0]">It will also be removed from your budget totals. This cannot be undone.</p>
         {error && <div role="alert" className="mt-4 text-xs text-[#FF7A6B]">{error}</div>}
         <div className="mt-5 flex justify-end gap-3">
-          <button onClick={onCancel} className="rounded border border-[#353A42] px-4 py-2 text-xs uppercase tracking-[0.12em] text-[#A3A8B0]">Cancel Esc</button>
-          <button onClick={onConfirm} className="rounded bg-[#FF7A6B] px-4 py-2 text-xs font-bold uppercase tracking-[0.12em] text-black">Delete</button>
+          <button type="button" disabled={busy} onClick={onCancel} className="min-h-11 rounded border border-[#353A42] px-4 text-xs uppercase tracking-[0.12em] text-[#A3A8B0]">Cancel<span className="hidden lg:inline"> Esc</span></button>
+          <button type="button" disabled={busy} onClick={onConfirm} className="min-h-11 rounded bg-[#FF7A6B] px-4 text-xs font-bold uppercase tracking-[0.12em] text-black disabled:opacity-60">{busy ? 'Deleting...' : 'Delete'}</button>
         </div>
       </div>
     </div>
@@ -943,7 +961,7 @@ export default function DashboardPage({
               : <StatePanel title="Loading this month..." subtitle="Your figures will appear here in a moment." />)}
             {/* Hidden, not removed: filters and the selected day survive a month change. */}
             <div hidden={waitingForMonth}>
-            {screen === 'overview' && <OverviewScreen txns={monthTxns} budgets={budgets} config={config} selectedMonth={selectedMonth} onNavigate={setScreen} />}
+            {screen === 'overview' && <OverviewScreen txns={monthTxns} budgets={budgets} config={config} selectedMonth={selectedMonth} onAdd={() => setAddOpen(true)} onNavigate={setScreen} />}
             {screen === 'transactions' && (
               <TransactionsScreen
                 txns={txns}

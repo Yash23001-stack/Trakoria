@@ -235,8 +235,8 @@ export default function BudgetManager({
                 <div className="flex items-center justify-between gap-2 mt-3 text-[10px] uppercase tracking-widest text-[#A3A8B0]">
                   <span className={used > 100 ? 'text-[#FF7A6B]' : undefined}>Spent {money(spent, { decimals: 'auto' })} · {Math.round(used)}%</span>
                   <div className="flex gap-2">
-                    <button type="button" onClick={() => startEditing(budget)} className="min-h-8 px-2 text-[#ECEAE4] hover:text-white">Edit</button>
-                    <button type="button" onClick={() => { setDeleteError(''); setDeleting(budget); }} className="min-h-8 px-2 text-[#FF7A6B]">Delete</button>
+                    <button type="button" onClick={() => startEditing(budget)} className="min-h-11 px-3 text-[#ECEAE4] hover:text-white">Edit</button>
+                    <button type="button" onClick={() => { setDeleteError(''); setDeleting(budget); }} className="min-h-11 px-3 text-[#FF7A6B]">Delete</button>
                   </div>
                 </div>
               </article>
@@ -254,7 +254,7 @@ export default function BudgetManager({
             <p className="mt-3 text-xs text-[#A3A8B0]">Your transactions are not affected; only this spending limit is removed.</p>
             {deleteError && <div role="alert" className="mt-3 text-[10px] uppercase tracking-widest text-[#FF7A6B]">{deleteError}</div>}
             <div className="mt-5 flex justify-end gap-3">
-              <button type="button" onClick={cancelDelete} disabled={deleteBusy} className="rounded-md border border-[#353A42] px-4 py-2 text-[10px] uppercase tracking-widest text-[#A3A8B0] hover:text-white">Cancel Esc</button>
+              <button type="button" onClick={cancelDelete} disabled={deleteBusy} className="rounded-md border border-[#353A42] px-4 py-2 text-[10px] uppercase tracking-widest text-[#A3A8B0] hover:text-white">Cancel<span className="hidden lg:inline"> Esc</span></button>
               <button type="button" onClick={() => void confirmDelete()} disabled={deleteBusy} className="rounded-md bg-[#FF7A6B] px-4 py-2 text-[10px] uppercase tracking-widest font-bold text-black disabled:opacity-60">
                 {deleteBusy ? 'Deleting...' : 'Delete budget'}
               </button>

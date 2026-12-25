@@ -82,7 +82,7 @@ describe('AuthCallbackPage', () => {
 
     renderCallback(session, redirectTo);
 
-    expect(screen.getByRole('heading', { name: /auth callback/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /signing you in/i })).toBeInTheDocument();
     await waitFor(() => expect(redirectTo).toHaveBeenCalledWith('/'));
   });
 
