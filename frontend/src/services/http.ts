@@ -79,7 +79,7 @@ async function failureFrom(response: Response, messages: RequestMessages): Promi
 type FetchOptions = NonNullable<Parameters<typeof fetch>[1]>;
 
 /**
- * One request, never repeated here. `read` consumes the body inside the time limit.
+ * One request, never repeated here and never kept in the browser cache. `read` consumes the body inside the time limit.
  * Host error pages carry no CORS headers, so the browser often reports a 429 or 502
  * as a plain network failure; both therefore become "unavailable".
  */
@@ -87,7 +87,7 @@ export async function requestApi<T>(
   url: string, init: FetchOptions, messages: RequestMessages, read: (response: Response) => Promise<T> | T,
 ): Promise<T> {
   try {
-    const response = await fetch(url, { ...init, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+    const response = await fetch(url, { ...init, cache: 'no-store', signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
     if (!response.ok) throw await failureFrom(response, messages);
     return await read(response);
   } catch (error) {

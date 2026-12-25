@@ -12,6 +12,7 @@ import { useAuthNavigation } from './auth/useAuthNavigation';
 import { currentMonthKey, todayISO } from './utils/date';
 import { downloadSecureExport, fetchSecureDashboardData } from './services/api';
 import { readWithRetry } from './services/retry';
+import AppStatus from './components/ui/AppStatus';
 import NotFoundPage from './pages/NotFoundPage';
 import { resolveRoute } from './routes';
 
@@ -163,8 +164,11 @@ function AppRoutes() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <AppRoutes />
-    </AuthProvider>
+    <>
+      <AppStatus />
+      <AuthProvider>
+        <AppRoutes />
+      </AuthProvider>
+    </>
   );
 }

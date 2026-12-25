@@ -58,6 +58,11 @@ describe('Cloudflare _headers', () => {
     expect(all['Cache-Control']).toBeUndefined();
   });
 
+  it('checks the service worker and manifest on every visit (T-014)', () => {
+    expect(rules['/sw.js']['Cache-Control']).toBe('no-cache');
+    expect(rules['/manifest.webmanifest']['Cache-Control']).toBe('no-cache');
+  });
+
   it('every built asset is under /assets/ (so index.html stays revalidated)', () => {
     expect(viteConfigText).not.toMatch(/assetsDir\s*:/);
   });
