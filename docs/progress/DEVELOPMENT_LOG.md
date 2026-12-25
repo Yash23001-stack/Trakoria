@@ -3222,3 +3222,16 @@ Approved by the owner. On `dev` over `d1bfb88`, uncommitted. Includes migration 
 - **Checked from outside, PASS:** the live site serves the new build with its security headers; both API services report `19a51b5`; requests without a token get 401, an invalid token gets 401, API docs are off (404); the API accepts the live site's address for the category routes.
 - **BLOCKED:** signed-in checks on the live site, because the test browser was signed out. The owner checks email and Google sign-in, a phone, and a first visit after 15 idle minutes.
 - Mobile work continues in a new chat: `docs/progress/handovers/2026-12-25-mobile/HANDOVER.md`.
+
+## 2026-12-25 - T-014 step 1: installable app (and BUG-040)
+
+Approved by the owner: icon A, Android, a plain offline screen, name "Trakoria". The owner started T-014 although T-013 is still on hold. On `dev` over `001e9f3`, uncommitted. No dependency, migration or hosting change.
+
+- **Install:** `manifest.webmanifest`, PNG icons for both Android shapes, an Apple icon, theme colour, and safe-area space for full-screen use. The old purple browser-tab icon is replaced.
+- **Offline:** `public/sw.js` only answers page loads that fail, with a page held in the worker itself. It uses no browser cache, so it cannot store figures and cannot serve an old release. A notice appears when the connection drops while the app is open.
+- **Updates:** when the app is shown again, at most every 5 minutes, it compares its built files with the published page and offers "Update". It never reloads by itself.
+- **BUG-040:** API answers are marked `no-store` by the API and requested that way by the site. The Supabase session stays in browser storage as before.
+- **Evidence:** frontend 454 passed (180 + 274, one after the other); backend 477 passed, 38 skipped; database contracts 121 passed. ESLint, TypeScript, Vite build and `git diff --check`: exit 0. Removing the `no-store` rules made 5 backend and 4 frontend tests fail.
+- **Checked in desktop Chrome** (temporary profile, 375 px, production headers, local build): no installability or manifest errors; offline page and "Try again"; offline notice; update notice without a reload; no caches; no sideways scrolling.
+- **Not run:** a real Android phone, both sign-ins from the installed app, signed-in screens with this build, Cloudflare's own headers for the new files, iPhone.
+- **Note:** the desktop app's built-in browser refuses service workers; use Chrome for these checks.
