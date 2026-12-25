@@ -3215,3 +3215,10 @@ Approved by the owner. On `dev` over `d1bfb88`, uncommitted. Includes migration 
 - **Signed-in check** (local site and API at `33184a9`, hosted Supabase, owner's test account), reversible actions only. PASS: list is editable with 14 categories; hiding a default; adding its name again shows it instead of duplicating it; blank name 422; renaming a default 422; no delete route (405). Directly against Supabase with the user's own token: adding for another user, changing the default flag and deleting were all refused (42501). The list ended as it began: 14 categories, none hidden.
 - **Not run:** adding a brand-new category on the hosted project, because it could not be removed afterwards.
 - Release notes: `docs/release/2026-12-RC5.md`. Nothing released.
+
+## 2026-12-25 - RC5 released by the owner; handover for mobile work
+
+- The owner merged `dev` into `main` (`19a51b5`; same files as `e2d2661`).
+- **Checked from outside, PASS:** the live site serves the new build with its security headers; both API services report `19a51b5`; requests without a token get 401, an invalid token gets 401, API docs are off (404); the API accepts the live site's address for the category routes.
+- **BLOCKED:** signed-in checks on the live site, because the test browser was signed out. The owner checks email and Google sign-in, a phone, and a first visit after 15 idle minutes.
+- Mobile work continues in a new chat: `docs/progress/handovers/2026-12-25-mobile/HANDOVER.md`.
