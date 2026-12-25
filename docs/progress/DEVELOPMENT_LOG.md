@@ -3282,3 +3282,8 @@ On `dev` over `a8dc6b9`, uncommitted. Frontend only. No dependency, API, databas
 - **Walkthrough** in Chrome at 375 px with touch, a synthetic new user and an amount near one crore: no sideways scrolling, no small buttons or fields, no page errors. It showed two flaws of this change, a wrapped month picker and uneven spacing; both were fixed and checked again.
 - **Not run:** a real phone, an iPhone, the live site.
 - Release notes: `docs/release/2026-12-RC6.md`. Nothing released.
+
+## 2026-12-25 - First backup of the hosted database
+
+- **PASS (owner-run):** `scripts/backup_database.py` copied the five tables from the hosted project over the session pooler and restored them in full into a temporary local server. The file is outside the repository.
+- **Not done:** a second copy away from this computer, and a restore into a hosted project.

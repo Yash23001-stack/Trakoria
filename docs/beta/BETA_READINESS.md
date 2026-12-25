@@ -11,7 +11,7 @@ Assessed on 2026-12-25 on `dev` over `d93cbcc`, by reading the code and walking 
 | # | Blocker | State |
 |---|---|---|
 | 1 | **Email sign-up does not work for testers unless a custom email sender is set up.** The live project requires confirmation by email, and Supabase's built-in sender only delivers to the project's own team, 2 messages an hour. Password reset has the same limit | Beta uses **Google sign-in only**. The app now explains what to do instead of showing nothing (BUG-043). **Owner check 1** |
-| 2 | **No backups.** Losing the database would lose everything | Tool built and tested locally. **Owner check 2** |
+| 2 | **No backups.** Losing the database would lose everything | **Done:** first backup of the hosted project made and test-restored on 2026-12-25. Repeat at least twice a week |
 | 3 | **New budgets ignored earlier spending this month.** A tester with ₹650 spent saw "4% used, on pace" (BUG-045) | Fixed on dev |
 | 4 | **No explanation of who can see the data, and no way to report a problem** | Built on dev: privacy facts before sign-in, and Help & feedback |
 

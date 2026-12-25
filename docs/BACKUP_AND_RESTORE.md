@@ -31,7 +31,7 @@ Never restore straight into the live project.
 
 ## Tested
 
-`backend/tests/test_backup_postgres.py`, on a throwaway PostgreSQL 18 server with generated data: complete copy and restore, special characters, damaged file, missing table, failed connection, folder inside a repository. **Not run against the hosted project yet.**
+`backend/tests/test_backup_postgres.py`, on a throwaway PostgreSQL 18 server with generated data: complete copy and restore, special characters, damaged file, missing table, failed connection, folder inside a repository. The owner made the first backup of the hosted project on 2026-12-25; it was test-restored in full.
 
 ## Delete a tester's account
 
