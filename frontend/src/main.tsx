@@ -2,6 +2,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
 import './index.css'
+import { registerServiceWorker } from './pwa/registerServiceWorker'
 
 const root = document.getElementById('root');
 
@@ -14,3 +15,6 @@ ReactDOM.createRoot(root).render(
     <App />
   </React.StrictMode>,
 )
+
+// Only for built releases: during development it would only get in the way.
+if (import.meta.env.PROD) void registerServiceWorker();
