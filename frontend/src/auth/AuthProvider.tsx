@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { isAuthRetryableFetchError, type AuthChangeEvent, type Session, type SupabaseClient } from '@supabase/supabase-js';
-import { AuthContext, type AuthContextValue } from './auth-context';
+import { AuthContext, type AuthContextValue, type SignUpResult } from './auth-context';
 import { createSupabaseBrowserClient } from '../services/supabase';
 import { useBackendIdentity } from './useBackendIdentity';
 
@@ -164,7 +164,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       && lastEvent.current.event === event && lastEvent.current.userId === userId)
   ), [isCurrentAction]);
 
-  const signUp = useCallback(async (email: string, password: string) => {
+  const signUp = useCallback(async (email: string, password: string): Promise<SignUpResult> => {
     const revision = ++authRevision.current;
     setError(null);
     const { data, error: signUpError } = await requireClient().auth.signUp({ email, password });
@@ -175,9 +175,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new Error(message);
     }
 
-    if (!canFinishAction(revision, 'SIGNED_IN', data.session?.user.id ?? null)) return;
+    const result: SignUpResult = data.session ? 'signed-in' : 'confirm-email';
+    if (!canFinishAction(revision, 'SIGNED_IN', data.session?.user.id ?? null)) return result;
     if (isCurrentAction(revision)) acceptSession(data.session);
     finishRecovery();
+    return result;
   }, [acceptSession, canFinishAction, finishRecovery, isCurrentAction, requireClient]);
 
   const signIn = useCallback(async (email: string, password: string) => {

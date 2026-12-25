@@ -1,7 +1,7 @@
 import { FormEvent, useMemo, useState } from 'react';
 import type { Budget, BudgetInput, BudgetPeriod, Transaction } from '../types/transaction';
 import { categoryNames, useCategoryStore } from '../utils/categories';
-import { todayISO } from '../utils/date';
+import { budgetStart } from '../utils/date';
 import { parseMoneyInput, ratio, toPaise } from '../utils/money';
 import { useMoney } from '../utils/moneyFormat';
 import FilterDropdown, { type SelectOption } from './ui/FilterDropdown';
@@ -59,7 +59,9 @@ export default function BudgetManager({
   const [chosen, setCategory] = useState('');
   const [amount, setAmount] = useState('');
   const [period, setPeriod] = useState<BudgetPeriod>('monthly');
-  const [startDate, setStartDate] = useState(todayISO());
+  // Until the user changes the date (null), the start follows the chosen period.
+  const [pickedStart, setStartDate] = useState<string | null>(null);
+  const startDate = pickedStart ?? budgetStart(period);
   const [endDate, setEndDate] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   // A budget being edited may use a hidden category: keep offering that one.
@@ -105,7 +107,7 @@ export default function BudgetManager({
     setCategory('');
     setAmount('');
     setPeriod('monthly');
-    setStartDate(todayISO());
+    setStartDate(null);
     setEndDate('');
     setError('');
   };
@@ -186,6 +188,7 @@ export default function BudgetManager({
             </button>
           )}
         </div>
+        <p className="text-xs text-[#A3A8B0] sm:col-span-2 lg:col-span-12">Expenses count from the start date. The end date is optional, except for a custom budget.</p>
         {error && <div role="alert" className="md:col-span-12 text-[10px] uppercase tracking-widest text-[#FF7A6B]">{error}</div>}
       </form>
 

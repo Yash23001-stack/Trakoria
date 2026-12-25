@@ -77,7 +77,7 @@ describe('T-012 auth action account ownership (safe-state assertions)', () => {
       const sdkAction = action === 'signIn' ? mock.client.auth.signInWithPassword
         : action === 'signUp' ? signUp : mock.client.auth.updateUser;
       sdkAction.mockReturnValue(pending.promise);
-      let completion!: Promise<void>;
+      let completion!: Promise<unknown>;
       act(() => {
         completion = action === 'updatePassword' ? latest.updatePassword('synthetic-password')
           : latest[action]('a@example.test', 'synthetic-password');
@@ -99,7 +99,7 @@ describe('T-012 auth action account ownership (safe-state assertions)', () => {
     await mount(null);
     const pending = deferred<{ data: { session: Session }; error: null }>();
     mock.client.auth.signInWithPassword.mockReturnValue(pending.promise);
-    let completion!: Promise<void>;
+    let completion!: Promise<unknown>;
     act(() => { completion = latest.signIn('a@example.test', 'synthetic-password'); });
     expect(mock.client.auth.signInWithPassword).toHaveBeenCalledOnce();
     await emitNewer(event);
@@ -115,7 +115,7 @@ describe('T-012 auth action account ownership (safe-state assertions)', () => {
     await mount(accountA);
     const pending = deferred<{ error: null }>();
     mock.client.auth.signOut.mockReturnValue(pending.promise);
-    let completion!: Promise<void>;
+    let completion!: Promise<unknown>;
     act(() => { completion = latest.signOut(); });
     act(() => mock.emit('SIGNED_OUT', null));
     await emitNewer('SIGNED_IN');
@@ -141,8 +141,8 @@ describe('T-012 auth action account ownership (safe-state assertions)', () => {
     const signOut = deferred<{ error: null }>();
     mock.client.auth.signInWithPassword.mockReturnValue(signIn.promise);
     mock.client.auth.signOut.mockReturnValue(signOut.promise);
-    let first!: Promise<void>;
-    let second!: Promise<void>;
+    let first!: Promise<unknown>;
+    let second!: Promise<unknown>;
     act(() => { first = latest.signIn('a@example.test', 'synthetic'); });
     act(() => { second = latest.signOut(); });
     await act(async () => { signIn.resolve({ data: { session: accountA }, error: null }); await first; });
@@ -167,7 +167,7 @@ describe('T-012 auth action account ownership (safe-state assertions)', () => {
       const pending = deferred<{ data: { session: Session; user: Session['user'] }; error: null }>();
       const sdkAction = action === 'signUp' ? signUp : mock.client.auth.updateUser;
       sdkAction.mockReturnValue(pending.promise);
-      let completion!: Promise<void>;
+      let completion!: Promise<unknown>;
       act(() => {
         completion = action === 'signUp' ? latest.signUp('a@example.test', 'synthetic')
           : latest.updatePassword('synthetic');
@@ -190,7 +190,7 @@ describe('T-012 auth action account ownership (safe-state assertions)', () => {
       const sdkAction = action === 'signIn' ? mock.client.auth.signInWithPassword
         : action === 'signUp' ? signUp : action === 'updatePassword' ? mock.client.auth.updateUser : mock.client.auth.signOut;
       sdkAction.mockReturnValue(pending.promise);
-      let settled!: Promise<void>;
+      let settled!: Promise<unknown>;
       act(() => {
         const completion = action === 'signOut' ? latest.signOut()
           : action === 'updatePassword' ? latest.updatePassword('synthetic')
@@ -217,7 +217,7 @@ describe('T-012 auth action account ownership (safe-state assertions)', () => {
     expect(screen.getByTestId('recovery')).toHaveTextContent('true');
     const pending = deferred<{ data: { user: Session['user'] }; error: null }>();
     mock.client.auth.updateUser.mockReturnValue(pending.promise);
-    let completion!: Promise<void>;
+    let completion!: Promise<unknown>;
     act(() => { completion = latest.updatePassword('synthetic'); });
     const refreshedA = { ...accountA, access_token: 'synthetic-refreshed-A' };
     act(() => { mock.emit('USER_UPDATED', accountA); mock.emit('TOKEN_REFRESHED', refreshedA); });

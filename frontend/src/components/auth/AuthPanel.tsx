@@ -1,5 +1,6 @@
 import { FormEvent, useState } from 'react';
 import { useAuth } from '../../auth/useAuth';
+import PrivacyFacts from '../ui/PrivacyFacts';
 import { MIN_PASSWORD_LENGTH, passwordFeedback, passwordMismatch } from '../../utils/password';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -72,7 +73,10 @@ export default function AuthPanel() {
         await resetPassword(email.trim());
         setNotice('If that email can sign in, a password reset link will be sent.');
       } else if (isSignup) {
-        await signUp(email.trim(), password);
+        if (await signUp(email.trim(), password) === 'confirm-email') {
+          // Supabase answers the same for a known address, so this must not claim an account was created.
+          setNotice('Check your email for a link to confirm your account, then sign in. Nothing after a few minutes? Use Continue with Google.');
+        }
       } else {
         await signIn(email.trim(), password);
       }
@@ -243,6 +247,11 @@ export default function AuthPanel() {
             Continue With Google
           </button>
         )}
+
+        <details className="mt-5 border-t border-zinc-800 pt-2 text-xs leading-5 text-zinc-400">
+          <summary className="py-2">Private beta: how your data is stored</summary>
+          <div className="mt-3"><PrivacyFacts /></div>
+        </details>
       </section>
     </div>
   );

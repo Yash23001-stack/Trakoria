@@ -26,10 +26,11 @@ import { CategoriesContext, DEFAULT_CATEGORY_STORE, categoryNames, useCategorySt
 import { currentMonthKey, monthDateFromKey, monthKeysAround, monthName, shiftMonthKey, todayISO } from '../utils/date';
 import { compactPaise, parseMoneyInput, ratio, sumPaise, toPaise, type Paise } from '../utils/money';
 import { MoneyFormatContext, loadMoneyFormat, saveMoneyFormat, useMoney, type FormatMoney, type MoneyFormat } from '../utils/moneyFormat';
+import HelpScreen from './dashboard/HelpScreen';
 import InsightsScreen from './dashboard/InsightsScreen';
 import SettingsScreen from './dashboard/SettingsScreen';
 
-type Screen = 'overview' | 'transactions' | 'budgets' | 'insights' | 'data' | 'settings';
+type Screen = 'overview' | 'transactions' | 'budgets' | 'insights' | 'data' | 'settings' | 'help';
 type DateFilter = 'month' | 'week' | 'today' | 'custom';
 const INVALID_AMOUNT = 'Enter an amount greater than 0 with at most two decimals (up to ₹99,99,99,999.99).';
 
@@ -74,6 +75,7 @@ const NAV: { id: Screen; label: string }[] = [
   { id: 'insights', label: 'Insights' },
   { id: 'data', label: 'Data' },
   { id: 'settings', label: 'Settings' },
+  { id: 'help', label: 'Help & feedback' },
 ];
 
 function monthLabel(monthKey: string) {
@@ -229,7 +231,7 @@ function TopBar({
 }
 
 // Reached through "More" on phones, so "More" stays highlighted for them.
-const UNDER_MORE: readonly Screen[] = ['settings', 'insights', 'data'];
+const UNDER_MORE: readonly Screen[] = ['settings', 'insights', 'data', 'help'];
 
 function MobileNav({ active, onNavigate, onAdd }: { active: Screen; onNavigate: (screen: Screen) => void; onAdd: () => void }) {
   return (
@@ -674,7 +676,7 @@ function TransactionsScreen({
 
         <div className="p-4">
           {txns.length === 0 ? (
-            <StatePanel title="No transactions in this month yet" subtitle="Use Add to log income or expenses. Have older records? Bring them in from Data." />
+            <StatePanel title="No transactions in this month yet" subtitle="Use Add to log income or expenses, or choose another month." />
           ) : filtered.length === 0 ? (
             <StatePanel title="No transactions match these filters" subtitle="Try another word, another day, or widen the date range." action="Clear filters" onAction={clearFilters} />
           ) : (
@@ -866,11 +868,11 @@ function DataScreen({ accountEmail, identityVerified, onExport }: { accountEmail
   return (
     <section className="rounded-xl border border-[#252930] bg-[#111317] p-6">
       <h2 className="text-[11px] uppercase tracking-[0.16em] text-[#A3A8B0]">Data operations</h2>
-      <p className="mt-3 text-sm text-[#A3A8B0]">Exports include every transaction in {accountEmail || 'this account'}, not only the month on screen.</p>
+      <p className="mt-3 text-sm text-[#A3A8B0]">Exports include every transaction in {accountEmail || 'this account'}, not only the month on screen. Keep them somewhere safe: they cannot be loaded back into Trakoria yet.</p>
       {exportError && <div role="alert" className="mt-3 text-xs text-[#FF7A6B]">{exportError}</div>}
       <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <button disabled={disabled} onClick={() => void runExport('csv')} className="rounded-md border border-[#353A42] p-4 text-left disabled:opacity-40"><span className="block text-sm font-bold text-white">{busy === 'csv' ? 'Exporting...' : 'CSV'}</span><span className="text-xs text-[#A3A8B0]">All transactions, spreadsheet-friendly</span></button>
-        <button disabled={disabled} onClick={() => void runExport('json')} className="rounded-md border border-[#353A42] p-4 text-left disabled:opacity-40"><span className="block text-sm font-bold text-white">{busy === 'json' ? 'Exporting...' : 'JSON'}</span><span className="text-xs text-[#A3A8B0]">Full backup: transactions and budgets</span></button>
+        <button disabled={disabled} onClick={() => void runExport('json')} className="rounded-md border border-[#353A42] p-4 text-left disabled:opacity-40"><span className="block text-sm font-bold text-white">{busy === 'json' ? 'Exporting...' : 'JSON'}</span><span className="text-xs text-[#A3A8B0]">All transactions and budgets</span></button>
         <div className="rounded-md border border-[#353A42] p-4"><span className="block text-sm font-bold text-white">Status</span><span className="text-xs text-[#A3A8B0]">{identityVerified ? 'Signed in and ready to export' : 'Account access unavailable'}</span></div>
       </div>
     </section>
@@ -917,8 +919,8 @@ export default function DashboardPage({
   const budgets = config.budgetItems || [];
   const monthTxns = useMemo(() => txns.filter((txn) => isSameMonth(txn.date, selectedMonth)), [selectedMonth, txns]);
 
-  // Never present missing data as zeros. Data and Settings do not show the month.
-  const waitingForMonth = !dataReady && screen !== 'data' && screen !== 'settings';
+  // Never present missing data as zeros. Data, Settings and Help do not show the month.
+  const waitingForMonth = !dataReady && !['data', 'settings', 'help'].includes(screen);
 
   const addTransaction = async (transaction: TransactionInput) => {
     const result = await onAddTransaction(transaction);
@@ -961,6 +963,7 @@ export default function DashboardPage({
             )}
             {screen === 'insights' && <InsightsScreen txns={monthTxns} budgets={budgets} selectedMonth={selectedMonth} loadMonth={loadMonth} />}
             {screen === 'data' && <DataScreen accountEmail={accountEmail} identityVerified={identityVerified} onExport={onExport} />}
+            {screen === 'help' && <HelpScreen onOpenData={() => setScreen('data')} />}
             {screen === 'settings' && <MoreScreens onOpen={setScreen} />}
             {screen === 'settings' && (
               <SettingsScreen
