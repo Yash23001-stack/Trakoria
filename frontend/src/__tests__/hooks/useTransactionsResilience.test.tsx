@@ -20,6 +20,7 @@ let reads: number;
 let nextWrites: Outcome[];
 let readOutcome: Outcome;
 
+let expiredToken: boolean;
 const response = (status: number, body: unknown = {}) => ({ ok: status < 300, status, json: async () => body });
 
 async function server(url: string, init: { method?: string; body?: unknown } = {}) {
@@ -27,6 +28,7 @@ async function server(url: string, init: { method?: string; body?: unknown } = {
     reads += 1;
     if (readOutcome === 'hang') return new Promise(() => {});
     if (readOutcome === 'never-arrived') throw new TypeError('Failed to fetch');
+    if (expiredToken) return response(401, { detail: 'Token has expired.' });
     if (typeof readOutcome === 'number') return response(readOutcome);
     const month = new URL(url).searchParams.get('month') ?? '';
     return response(200, {
@@ -37,15 +39,17 @@ async function server(url: string, init: { method?: string; body?: unknown } = {
   const outcome = nextWrites.shift() ?? 'ok';
   if (outcome === 'never-arrived') throw new TypeError('Failed to fetch');
   if (typeof outcome === 'number') return response(outcome);
+  let created = true;
   if (init.method === 'POST') {
     const body = JSON.parse(String(init.body)) as Entry;
     sent.push(body);
     const existing = stored.find((item) => item.id === body.id);
     if (existing && JSON.stringify(existing) !== JSON.stringify(body)) return response(409);
     if (!existing) stored.push(body);
+    created = !existing;
   }
   if (outcome === 'lost-reply') throw new TypeError('Failed to fetch');
-  return response(200, { status: 'success' });
+  return response(200, { status: 'success', created });
 }
 
 type Props = { token: string | null; user: string | null; period: typeof dec };
@@ -67,12 +71,18 @@ async function attempt(run: () => Promise<unknown>): Promise<Error | null> {
   return failure;
 }
 
+async function attemptResult<T>(run: () => Promise<T>): Promise<T> {
+  let pending!: Promise<T>;
+  await act(async () => { pending = run(); await vi.advanceTimersByTimeAsync(RELOAD_WAIT_MS); await pending; });
+  return pending;
+}
+
 beforeEach(() => {
   vi.useFakeTimers();
   vi.spyOn(Math, 'random').mockReturnValue(1);
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
   stored = [{ ...entry, id: 'existing', note: 'Already here' }];
-  sent = []; reads = 0; nextWrites = []; readOutcome = 'ok';
+  sent = []; reads = 0; nextWrites = []; readOutcome = 'ok'; expiredToken = false;
   vi.stubGlobal('fetch', vi.fn(server));
 });
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
@@ -106,6 +116,26 @@ describe('loading through temporary failures', () => {
     expect(result.current.error).toMatch(/session has expired/i);
     await advance(RETRY_WINDOW_MS);
     expect(reads).toBe(1);
+  });
+});
+
+describe('a lapsed access token while Supabase cannot renew it', () => {
+  it('is a pending renewal, keeps the data, and recovers with the renewed token', async () => {
+    const { result, rerender } = await setup();
+    expiredToken = true;
+    act(() => { void result.current.refresh(); });
+    await advance(0);
+    expect(result.current.error).toMatch(/sign-in is being renewed/i);
+    expect(result.current.error).not.toMatch(/expired|sign in again/i);
+    expect(result.current.txns).toHaveLength(1);
+    const count = reads;
+    await advance(RETRY_WINDOW_MS); // repeating the same lapsed token cannot help
+    expect(reads).toBe(count);
+
+    expiredToken = false;
+    rerender({ ...accountA, token: 'synthetic-a-renewed' });
+    await advance(0);
+    expect(result.current).toMatchObject({ error: null, dataReady: true });
   });
 });
 
@@ -214,6 +244,46 @@ describe('saving an entry', () => {
     expect(lunches().map((item) => item.amount)).toEqual(['120.50']);
     expect(await attempt(() => result.current.addTransaction(changed))).toBeNull();
     expect(lunches().map((item) => item.amount)).toEqual(['120.50', '130.00']);
+  });
+
+  // Finding A of the Phase 1 review: the old id was reused for a genuine second purchase.
+  it('a second identical purchase is added once the first is confirmed and its form closed', async () => {
+    const { result } = await setup();
+    nextWrites = ['lost-reply'];
+    await attempt(() => result.current.addTransaction(entry)); // the reload shows it was saved
+    act(() => result.current.closeEntryForm());
+    await expect(attemptResult(() => result.current.addTransaction(entry))).resolves.toBe('added');
+    expect(sent[1].id).not.toBe(sent[0].id);
+    expect(lunches()).toHaveLength(2);
+  });
+
+  it('is never dropped silently when the first save could not be confirmed before closing', async () => {
+    const { result } = await setup();
+    nextWrites = ['lost-reply'];
+    readOutcome = 502; // no reload can confirm it
+    await attempt(() => result.current.addTransaction(entry));
+    act(() => result.current.closeEntryForm());
+    expect((await attempt(() => result.current.addTransaction(entry)))?.message).toMatch(/already saved, so nothing was added/i);
+    expect(lunches()).toHaveLength(1);
+    await expect(attemptResult(() => result.current.addTransaction(entry))).resolves.toBe('added');
+    expect(lunches()).toHaveLength(2);
+  });
+
+  it('closing the form after a request that never arrived still stores the next entry once', async () => {
+    const { result } = await setup();
+    nextWrites = ['never-arrived'];
+    await attempt(() => result.current.addTransaction(entry));
+    act(() => result.current.closeEntryForm());
+    await expect(attemptResult(() => result.current.addTransaction(entry))).resolves.toBe('added');
+    expect(lunches()).toHaveLength(1);
+  });
+
+  it('saving again in the same form reports that nothing was added twice', async () => {
+    const { result } = await setup();
+    nextWrites = ['lost-reply'];
+    await attempt(() => result.current.addTransaction(entry));
+    await expect(attemptResult(() => result.current.addTransaction(entry))).resolves.toBe('already-saved');
+    expect(lunches()).toHaveLength(1);
   });
 
   it('two deliberate identical entries are both kept', async () => {

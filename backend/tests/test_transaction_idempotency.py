@@ -76,8 +76,8 @@ def save(client, **changes):
 def test_saving_again_after_a_lost_reply_creates_one_record(client, store, failure):
     store.lose_next_reply = failure
     assert save(client).status_code == 502  # stored, but the caller cannot know
-    assert save(client).status_code == 200
-    assert save(client).status_code == 200
+    assert save(client).json() == {"status": "success", "created": False}
+    assert save(client).json() == {"status": "success", "created": False}
     assert [row["id"] for row in store.rows] == [ID]
 
 
@@ -90,8 +90,9 @@ def test_equal_amount_text_and_empty_note_count_as_the_same_entry(client, store)
 
 def test_simultaneous_identical_saves_create_one_record(client, store):
     with ThreadPoolExecutor(max_workers=8) as pool:
-        codes = list(pool.map(lambda _: save(client).status_code, range(8)))
-    assert codes == [200] * 8
+        replies = list(pool.map(lambda _: save(client), range(8)))
+    assert [reply.status_code for reply in replies] == [200] * 8
+    assert [reply.json()["created"] for reply in replies].count(True) == 1
     assert len(store.rows) == 1
 
 
@@ -117,8 +118,8 @@ def test_another_users_id_is_refused_without_revealing_or_changing_it(client, st
 
 
 def test_two_deliberate_identical_purchases_are_both_kept(client, store):
-    assert save(client).status_code == 200
-    assert save(client, id=OTHER_ID).status_code == 200
+    assert save(client).json() == {"status": "success", "created": True}
+    assert save(client, id=OTHER_ID).json() == {"status": "success", "created": True}
     assert len(store.rows) == 2
 
 

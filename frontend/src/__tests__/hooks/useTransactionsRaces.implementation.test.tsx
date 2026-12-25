@@ -88,17 +88,17 @@ describe('financial request ownership', () => {
   });
 
   it('does not start an old mutation refresh after switching accounts', async () => {
-    const mutation = deferred<void>();
+    const mutation = deferred<boolean>();
     vi.mocked(createSecureTransaction).mockReturnValue(mutation.promise);
     vi.mocked(fetchSecureDashboardData).mockResolvedValueOnce(data('a')).mockResolvedValueOnce(data('b'));
     const { result, rerender } = setup();
     await waitFor(() => expect(result.current.config.currency).toBe('a'));
-    let completion!: Promise<void>;
+    let completion!: Promise<unknown>;
     act(() => { completion = result.current.addTransaction({ type: 'expense', category: 'Synthetic',
       amount: 1, date: '2026-10-21', note: '' }); });
     rerender(b);
     await waitFor(() => expect(result.current.config.currency).toBe('b'));
-    await act(async () => { mutation.resolve(); await completion; });
+    await act(async () => { mutation.resolve(true); await completion; });
     expect(fetchSecureDashboardData).toHaveBeenCalledTimes(2);
     expect(result.current.config.currency).toBe('b');
   });

@@ -1,10 +1,12 @@
 /**
  * What went wrong with an API request, in terms the interface can act on.
- * - session-expired: the API judged the session itself invalid (401 only)
+ * - session-expired: the API rejected the session itself (401)
+ * - renewal-pending: only the short-lived access token has lapsed (401). Supabase
+ *   renews it while the sign-in is valid, and signs out by itself if it is not
  * - unavailable: no usable answer. The host, network or provider failed, so the
  *   session may be fine and a write may or may not have been stored
  */
-export type ApiFailure = 'session-expired' | 'forbidden' | 'not-found' | 'conflict' | 'rejected' | 'unavailable';
+export type ApiFailure = 'session-expired' | 'renewal-pending' | 'forbidden' | 'not-found' | 'conflict' | 'rejected' | 'unavailable';
 
 export class ApiRequestError extends Error {
   constructor(
@@ -41,7 +43,25 @@ export type RequestMessages = {
   conflict?: string;
 };
 
-function failureFrom(status: number, messages: RequestMessages): ApiRequestError {
+/** Sent by backend/auth.py when a genuine token is merely past its expiry. */
+const LAPSED_TOKEN_DETAIL = 'Token has expired.';
+
+/**
+ * True when a 401 means only that the access token lapsed. While the app still holds
+ * a session, that is a renewal that has not finished (for example during a Supabase
+ * outage), not a rejected sign-in. Anything unreadable counts as a rejection.
+ */
+export async function isLapsedToken(response: Response): Promise<boolean> {
+  if (response.status !== 401) return false;
+  const body: unknown = await Promise.resolve().then(() => response.json()).catch(() => null);
+  return typeof body === 'object' && body !== null && (body as { detail?: unknown }).detail === LAPSED_TOKEN_DETAIL;
+}
+
+async function failureFrom(response: Response, messages: RequestMessages): Promise<ApiRequestError> {
+  const { status } = response;
+  if (await isLapsedToken(response)) {
+    return new ApiRequestError('renewal-pending', 'Your sign-in is being renewed. Please try again in a minute.', status);
+  }
   if (status === 401) {
     return new ApiRequestError('session-expired', 'Your session has expired. Please sign in again.', status);
   }
@@ -68,7 +88,7 @@ export async function requestApi<T>(
 ): Promise<T> {
   try {
     const response = await fetch(url, { ...init, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
-    if (!response.ok) throw failureFrom(response.status, messages);
+    if (!response.ok) throw await failureFrom(response, messages);
     return await read(response);
   } catch (error) {
     if (error instanceof ApiRequestError) throw error;

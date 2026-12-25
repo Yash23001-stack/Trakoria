@@ -82,6 +82,11 @@ function secureRequest<T>(
 const json = <T>(response: Response) => response.json() as Promise<T>;
 const nothing = () => undefined;
 
+/** A success status already confirms the save; an API without this detail counts as created. */
+const wasCreated = (response: Response): Promise<boolean> => Promise.resolve()
+  .then(() => json<{ created?: boolean }>(response))
+  .then((body) => body?.created !== false, () => true);
+
 export const UNCONFIRMED_CHANGE = "We couldn't confirm this change. Check the refreshed list before trying again.";
 
 export async function fetchSecureDashboardData(
@@ -110,16 +115,19 @@ export async function downloadSecureExport(
   }, (response) => response.blob());
 }
 
-/** `id` identifies this entry: sending the same id again can never add it twice. */
+/**
+ * `id` identifies this entry: sending the same id again can never add it twice.
+ * Resolves to false when the entry was already stored, so nothing new was added.
+ */
 export async function createSecureTransaction(
   accessToken: string | null | undefined,
   transaction: TransactionInput & { id?: string },
-): Promise<void> {
+): Promise<boolean> {
   return secureRequest(accessToken, '/api/secure/transactions', {
     failed: 'Unable to add transaction',
     unavailable: "We couldn't confirm this was saved. Save again to finish: it won't be added twice.",
     conflict: 'Your earlier entry was already saved. To add this as a separate entry, save again.',
-  }, nothing, 'POST', transaction);
+  }, wasCreated, 'POST', transaction);
 }
 
 export async function deleteSecureTransaction(

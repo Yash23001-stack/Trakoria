@@ -1,4 +1,4 @@
-import { REQUEST_TIMEOUT_MS, TEMPORARY_STATUSES } from './http';
+import { REQUEST_TIMEOUT_MS, TEMPORARY_STATUSES, isLapsedToken } from './http';
 
 export type BackendIdentity = { user_id: string; email: string | null };
 export type IdentityRequestOptions = { signal?: AbortSignal; timeoutMs?: number };
@@ -61,8 +61,10 @@ export async function requestIdentity(
         headers: { Authorization: `Bearer ${token}` }, signal: controller.signal,
       });
       if (!response.ok) {
-        throw new IdentityRequestError(response.status === 401 ? 'invalid-session' : 'unavailable',
-          response.status === 401 ? 'Supabase session is expired or invalid.' :
+        // A lapsed token is waiting for Supabase to renew it; only other 401s reject the session.
+        const rejected = response.status === 401 && !await isLapsedToken(response);
+        throw new IdentityRequestError(rejected ? 'invalid-session' : 'unavailable',
+          rejected ? 'Supabase session is expired or invalid.' :
             'Account verification is temporarily unavailable. Please retry.', 'response', response.status);
       }
       return await response.json() as BackendIdentity;

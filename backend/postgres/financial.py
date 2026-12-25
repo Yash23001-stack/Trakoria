@@ -612,11 +612,12 @@ def _confirm_already_saved(client: SupabaseRestClient, payload: dict[str, Any]) 
         raise HTTPException(status_code=409, detail=TRANSACTION_ID_CONFLICT_DETAIL)
 
 
-def create_transaction(client: SupabaseRestClient, transaction: TransactionCreate) -> dict[str, str]:
+def create_transaction(client: SupabaseRestClient, transaction: TransactionCreate) -> dict[str, Any]:
     """Add one transaction. With a client id, repeating the request is safe.
 
     The primary key decides: the database accepts an id once, also when two
-    identical requests race, so no lock or extra table is needed.
+    identical requests race, so no lock or extra table is needed. `created` is
+    false when this id was already stored, so the caller can say nothing was added.
     """
     category = _find_category(client, transaction.category, transaction.type)
     payload = {
@@ -640,7 +641,8 @@ def create_transaction(client: SupabaseRestClient, transaction: TransactionCreat
         if transaction.id is None:
             raise
         _confirm_already_saved(client, payload)
-    return {"status": "success"}
+        return {"status": "success", "created": False}
+    return {"status": "success", "created": True}
 
 
 def create_budget(client: SupabaseRestClient, budget: BudgetCreate) -> dict[str, Any]:

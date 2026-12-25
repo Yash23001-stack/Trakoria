@@ -5,6 +5,7 @@ import {
   fetchSecureDashboardData, updateSecureBudget, updateSecureTransaction,
 } from '../../services/api';
 import { isTemporaryFailure, isUnconfirmedWrite } from '../../services/http';
+import { isTemporaryIdentityFailure, requestIdentity } from '../../services/identity';
 
 const entry = { type: 'expense' as const, category: 'food', amount: '1.00', date: '2026-12-24', note: '' };
 const budget = { category: 'food', amount: '1.00', period: 'monthly' as const, start_date: '2026-12-01' };
@@ -72,5 +73,35 @@ describe('writes', () => {
 
   it('names a duplicate budget instead of reporting an outage', async () => {
     expect((await failureOf(writes[3][1], reply(409))).message).toMatch(/budget .* already exists/i);
+  });
+});
+
+// Finding B of the Phase 1 review: a lapsed access token is not a rejected sign-in.
+describe('HTTP 401 meanings', () => {
+  const unauthorized = (json: () => Promise<unknown>) => vi.fn().mockResolvedValue({ ok: false, status: 401, json });
+  const lapsed = () => unauthorized(async () => ({ detail: 'Token has expired.' }));
+  const identity = () => requestIdentity('http://127.0.0.1:8000/api/auth/me', 'synthetic');
+
+  it('a lapsed token is a pending renewal for reads, writes and the account check', async () => {
+    for (const run of [load, () => createSecureTransaction('synthetic-token', entry)]) {
+      const error = await failureOf(run, lapsed());
+      expect(error).toMatchObject({ failure: 'renewal-pending', status: 401 });
+      expect(error.message).toMatch(/being renewed/i);
+      expect(error.message).not.toMatch(/expired|sign in again/i);
+      expect(isUnconfirmedWrite(error)).toBe(false); // the API refused it, so nothing was stored
+    }
+    const error = await failureOf(identity, lapsed());
+    expect(error.kind).toBe('unavailable');
+    expect(isTemporaryIdentityFailure(error)).toBe(false); // the same token is not worth repeating
+  });
+
+  it.each([
+    ['a rejected token', async () => ({ detail: 'Token is invalid.' })],
+    ['a missing token', async () => ({ detail: 'Missing bearer authentication token.' })],
+    ['an unreadable answer', async () => { throw new SyntaxError('synthetic'); }],
+    ['an empty answer', async () => null],
+  ])('%s is still an actual rejection', async (_label, json) => {
+    expect(await failureOf(load, unauthorized(json))).toMatchObject({ failure: 'session-expired' });
+    expect(await failureOf(identity, unauthorized(json))).toMatchObject({ kind: 'invalid-session' });
   });
 });

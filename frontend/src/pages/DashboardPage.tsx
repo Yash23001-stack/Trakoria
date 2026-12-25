@@ -1,7 +1,8 @@
-import { FormEvent, useMemo, useState, type ReactNode } from 'react';
+import { FormEvent, useMemo, useRef, useState, type ReactNode } from 'react';
 import BudgetManager from '../components/BudgetManager';
 import { downloadBlob } from '../components/activity/download';
 import SyncNotice from '../components/ui/SyncNotice';
+import { ApiRequestError, isUnconfirmedWrite } from '../services/http';
 import FilterDropdown, { type SelectOption } from '../components/ui/FilterDropdown';
 import { useEscapeToClose } from '../components/ui/useEscapeToClose';
 import type {
@@ -13,6 +14,7 @@ import type {
   TransactionType,
   TransactionUpdateInput,
 } from '../types/transaction';
+import type { SaveResult } from '../hooks/useTransactions';
 import type { ExportKind } from '../services/api';
 import { currentMonthKey, monthDateFromKey, monthKeysAround, todayISO } from '../utils/date';
 import { formatPaise, parseMoneyInput, ratio, sumPaise, toPaise, type Paise } from '../utils/money';
@@ -40,7 +42,9 @@ interface DashboardPageProps {
   toast: string | null;
   onLogout: () => void;
   onNotify: (message: string) => void;
-  onAddTransaction: (transaction: TransactionInput) => Promise<void>;
+  onAddTransaction: (transaction: TransactionInput) => Promise<SaveResult | void>;
+  /** The user closed the add form, so a later entry may be a new one. */
+  onCloseEntryForm?: () => void;
   onUpdateTransaction: (transactionId: string, transaction: TransactionUpdateInput) => Promise<void>;
   onDeleteTransaction: (transactionId: string) => Promise<void>;
   onRetryLoad: () => void | Promise<unknown>;
@@ -264,10 +268,25 @@ function AddTransactionDialog({
   const [keepOpen, setKeepOpen] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  // Changes when the form is closed, so a late answer cannot touch what is typed next.
+  const form = useRef(0);
+  // A save was sent and has not been confirmed: the entry may already exist.
+  const unresolved = useRef(false);
   const categoryBudgets = budgets.filter((budget) => budget.category === category && budget.active !== false);
   const matchingBudget = categoryBudgets.find((budget) => budget.period === 'monthly') ?? categoryBudgets[0];
   const matchingRemaining = matchingBudget ? toPaise(matchingBudget.remaining) : 0;
-  useEscapeToClose(open, onClose);
+  const close = () => {
+    form.current += 1;
+    if (unresolved.current) {
+      // Do not offer a possibly saved entry again as if it were a fresh one.
+      unresolved.current = false;
+      setAmount('');
+      setNote('');
+      setError('');
+    }
+    onClose();
+  };
+  useEscapeToClose(open, close);
 
   if (!open) return null;
 
@@ -282,14 +301,22 @@ function AddTransactionDialog({
       setError('Choose a date.');
       return;
     }
+    const thisForm = form.current;
     setSaving(true);
     setError('');
+    const wasUnresolved = unresolved.current;
+    unresolved.current = true; // until an answer arrives, closing must assume it was saved
     try {
       await onSave({ type, amount: parsedAmount, category, date, note: note.trim() });
+      if (form.current !== thisForm) return;
+      unresolved.current = false;
       setAmount('');
       setNote('');
-      if (!keepOpen) onClose();
+      if (!keepOpen) close();
     } catch (saveError) {
+      if (form.current !== thisForm) return;
+      const settled = saveError instanceof ApiRequestError && saveError.failure === 'conflict';
+      unresolved.current = !settled && (wasUnresolved || isUnconfirmedWrite(saveError));
       setError(saveError instanceof Error ? saveError.message : 'Could not add transaction.');
     } finally {
       setSaving(false);
@@ -315,7 +342,7 @@ function AddTransactionDialog({
               </button>
             ))}
           </div>
-          <button type="button" onClick={onClose} className="text-xs uppercase tracking-[0.12em] text-[#A3A8B0]">Cancel Esc</button>
+          <button type="button" onClick={close} className="text-xs uppercase tracking-[0.12em] text-[#A3A8B0]">Cancel Esc</button>
         </div>
         <h2 id="add-transaction-title" className="sr-only">Add transaction</h2>
         <div className="grid gap-4 md:grid-cols-2">
@@ -938,6 +965,7 @@ export default function DashboardPage({
   onLogout,
   onNotify,
   onAddTransaction,
+  onCloseEntryForm,
   onUpdateTransaction,
   onDeleteTransaction,
   onRetryLoad,
@@ -962,8 +990,8 @@ export default function DashboardPage({
   const waitingForMonth = !dataReady && screen !== 'data' && screen !== 'settings';
 
   const addTransaction = async (transaction: TransactionInput) => {
-    await onAddTransaction(transaction);
-    onNotify('Transaction added');
+    const result = await onAddTransaction(transaction);
+    onNotify(result === 'already-saved' ? 'Already saved. Nothing was added twice.' : 'Transaction added');
   };
 
   return (
@@ -1019,7 +1047,7 @@ export default function DashboardPage({
         </main>
       </div>
       <MobileNav active={screen} onNavigate={setScreen} onAdd={() => setAddOpen(true)} />
-      <AddTransactionDialog open={addOpen} budgets={budgets} onClose={() => setAddOpen(false)} onSave={addTransaction} />
+      <AddTransactionDialog open={addOpen} budgets={budgets} onClose={() => { setAddOpen(false); onCloseEntryForm?.(); }} onSave={addTransaction} />
       <AppToast message={toast} />
     </div>
   );

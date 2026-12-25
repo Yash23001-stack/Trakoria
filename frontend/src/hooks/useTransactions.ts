@@ -14,6 +14,20 @@ import type { AppConfig, BudgetInput, FinancialPeriod, Transaction, TransactionI
 
 const DEFAULT_CONFIG: AppConfig = { currency: '₹', monthlyBudget: '0.00', budgets: {} };
 
+export type SaveResult = 'added' | 'already-saved';
+
+/** An entry whose save was not confirmed. Reusing its id makes saving again safe. */
+type UnconfirmedEntry = {
+  user: string;
+  id: string;
+  /** A later load showed that the server has it. */
+  stored: boolean;
+  /** The user closed its form, so what they enter next may be something new. */
+  closed: boolean;
+};
+
+const ALREADY_LISTED = 'This exact entry was already saved, so nothing was added. Save again only if you want a second one.';
+
 /** A confirmed save returns after at most this long; its reload continues behind the screen. */
 export const RELOAD_WAIT_MS = 3_000;
 
@@ -44,8 +58,7 @@ export function useTransactions(
   const [loadedMonth, setLoadedMonth] = useState<string | null>(null);
   const loadedMonthRef = useRef<string | null>(null);
   const activeLoad = useRef<AbortController | null>(null);
-  // The id of an entry whose save has not been confirmed. Reusing it makes saving again safe.
-  const unconfirmedEntry = useRef<{ user: string; id: string } | null>(null);
+  const unconfirmedEntry = useRef<UnconfirmedEntry | null>(null);
   const owner = useMemo(() => ({ accessToken, identityKey }), [accessToken, identityKey]);
   const activeOwner = useRef<typeof owner | null>(null);
   const requestRevision = useRef(0);
@@ -94,6 +107,8 @@ export function useTransactions(
       });
       if (!isCurrent()) return false;
       setTxns(rawData.transactions || []);
+      const entry = unconfirmedEntry.current;
+      if (entry && entry.user === identityKey && rawData.transactions?.some((txn) => txn.id === entry.id)) entry.stored = true;
       setConfig(rawData.config || DEFAULT_CONFIG);
       markLoaded(month);
       setError(null);
@@ -119,9 +134,10 @@ export function useTransactions(
   // someone who gives up on "Saving..." would enter the same record again.
   const reloadAfterChange = useCallback(() => waitAtMost(load(true), RELOAD_WAIT_MS), [load]);
 
-  const change = useCallback(async (write: () => Promise<unknown>) => {
+  const change = useCallback(async <T,>(write: () => Promise<T>): Promise<T> => {
+    let result: T;
     try {
-      await write();
+      result = await write();
     } catch (error) {
       // Writes are never repeated automatically. Show what the server now holds.
       const settledElsewhere = error instanceof ApiRequestError && (error.failure === 'conflict' || error.failure === 'not-found');
@@ -129,18 +145,28 @@ export function useTransactions(
       throw error;
     }
     await reloadAfterChange();
+    return result;
   }, [load, reloadAfterChange]);
 
-  const addTransaction = useCallback((transaction: TransactionInput) => {
+  const addTransaction = useCallback((transaction: TransactionInput): Promise<SaveResult> => {
     const user = identityKey ?? '';
-    const entry = unconfirmedEntry.current?.user === user
-      ? unconfirmedEntry.current : { user, id: crypto.randomUUID() };
+    const previous = unconfirmedEntry.current;
+    // Known to be saved and its form is closed: that entry is finished, so this is a new one.
+    const finished = previous !== null && previous.stored && previous.closed;
+    const entry: UnconfirmedEntry = previous !== null && previous.user === user && !finished
+      ? previous : { user, id: crypto.randomUUID(), stored: false, closed: false };
     unconfirmedEntry.current = entry;
+    const fromClosedForm = entry.closed;
     const settle = () => { if (unconfirmedEntry.current === entry) unconfirmedEntry.current = null; };
     return change(async () => {
       try {
-        await createSecureTransaction(accessToken, { ...transaction, id: entry.id });
+        const created = await createSecureTransaction(accessToken, { ...transaction, id: entry.id });
         settle();
+        if (created !== false) return 'added';
+        // From an earlier, closed form this may be a genuine second purchase. Never
+        // drop it silently: say so, and let the next save add it.
+        if (fromClosedForm) throw new ApiRequestError('conflict', ALREADY_LISTED);
+        return 'already-saved';
       } catch (error) {
         // Already stored with other details: the next save is a separate entry.
         if (error instanceof ApiRequestError && error.failure === 'conflict') settle();
@@ -148,6 +174,10 @@ export function useTransactions(
       }
     });
   }, [accessToken, change, identityKey]);
+
+  const closeEntryForm = useCallback(() => {
+    if (unconfirmedEntry.current) unconfirmedEntry.current.closed = true;
+  }, []);
 
   const removeTransaction = useCallback((transactionId: string) => (
     change(() => deleteSecureTransaction(accessToken, transactionId))
@@ -158,11 +188,11 @@ export function useTransactions(
   ), [accessToken, change]);
 
   const addBudget = useCallback((budget: BudgetInput) => (
-    change(() => createSecureBudget(accessToken, budget))
+    change<void>(async () => { await createSecureBudget(accessToken, budget); })
   ), [accessToken, change]);
 
   const editBudget = useCallback((budgetId: string, budget: BudgetInput) => (
-    change(() => updateSecureBudget(accessToken, budgetId, budget))
+    change<void>(async () => { await updateSecureBudget(accessToken, budgetId, budget); })
   ), [accessToken, change]);
 
   const removeBudget = useCallback((budgetId: string) => (
@@ -206,6 +236,7 @@ export function useTransactions(
     reconnecting,
     refresh,
     addTransaction,
+    closeEntryForm,
     editTransaction,
     removeTransaction,
     addBudget,

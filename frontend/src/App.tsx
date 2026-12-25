@@ -41,6 +41,7 @@ function AuthenticatedShell() {
     dataReady,
     reconnecting,
     addTransaction,
+    closeEntryForm,
     editTransaction,
     removeTransaction,
     addBudget,
@@ -119,6 +120,7 @@ function AuthenticatedShell() {
       onLogout={handleLogout}
       onNotify={showNotification}
       onAddTransaction={addTransaction}
+      onCloseEntryForm={closeEntryForm}
       onUpdateTransaction={editTransaction}
       onDeleteTransaction={removeTransaction}
       onRetryLoad={refresh}
