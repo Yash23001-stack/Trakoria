@@ -3155,3 +3155,13 @@ Approved scope: two findings from the Phase 1 self-review, the BUG-033 documenta
 - Regression proof in a scratch copy: 5 frontend removals and 2 backend removals (against the real PostgreSQL server) each made tests fail; the frontend control passed.
 
 **Not run:** PostgREST or a full local Supabase, the hosted database, a real sleeping host, a real browser, production.
+
+## 2026-12-25 - BUG-036: save failures after the form is closed
+
+Found in the Phase 1.1 audit. On `dev` over `a38e0e0`, uncommitted. Frontend only; no API, database, dependency or hosting change.
+
+- **Cause:** Phase 1.1 ignores an answer that arrives after its form was closed, so it cannot change what is typed next. That also discarded the failure.
+- **Fix:** `DashboardPage.tsx` passes such a failure to the page. `EntryFailureNotice.tsx` (new) shows it until dismissed. The text names the amount, category and note, and separates "was not saved" from "couldn't confirm". A failure while the form is open is still shown once, in the form.
+- **Hosted database:** the owner ran the read-only query for the `transactions` primary key; it returned `PRIMARY KEY (id)`. This closes that release check for BUG-034.
+- **Evidence:** `npx vitest run` in two shards, one after the other: 389 passed (137 + 252). One export test timed out at 5 s while other checks were running and passed when its shard was rerun alone. Backend 443 passed, 12 skipped (opt-in local databases); database contracts 120 passed. ESLint, TypeScript, Vite build and `git diff --check`: exit 0. With the committed `DashboardPage.tsx` 3 of the 4 new cases fail; the fourth guards the open-form behaviour.
+- **Not run:** a real browser, a real slow connection, production.
