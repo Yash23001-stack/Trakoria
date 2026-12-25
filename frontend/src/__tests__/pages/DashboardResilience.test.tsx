@@ -103,3 +103,27 @@ it.each([['added', 'Transaction added'], ['already-saved', 'Already saved. Nothi
     const props = await submit(vi.fn().mockResolvedValue(result));
     expect(props.onNotify).toHaveBeenCalledWith(message);
   });
+
+// BUG-036: a save that failed after its form was closed left no trace.
+it.each([
+  ['was refused', new ApiRequestError('rejected', 'Synthetic refusal', 422), /₹10\.00 food\) was not saved\. synthetic refusal/i],
+  ['needs a renewed sign-in', new ApiRequestError('renewal-pending', 'Synthetic renewal', 401), /was not saved\. synthetic renewal/i],
+  ['could not be confirmed', new ApiRequestError('unavailable', 'Synthetic unconfirmed'), /couldn't confirm .*₹10\.00 food.* check the list/i],
+])('says so when a save %s after its form was closed', async (_label, failure, message) => {
+  let fail!: (error: Error) => void;
+  await submit(vi.fn().mockReturnValue(new Promise((_resolve, reject) => { fail = reject; })));
+  await userEvent.setup().keyboard('{Escape}');
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument(); // still in progress
+  await act(async () => { fail(failure); });
+  expect(screen.getByRole('alert')).toHaveTextContent(message);
+  await open(/^add/i); // a new entry neither hides nor inherits it
+  expect(amount()).toHaveValue(null);
+  expect(screen.getAllByRole('alert')).toHaveLength(1);
+  await open(/dismiss/i);
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+
+it('shows a failure once, in the form, while the form is still open', async () => {
+  await submit(vi.fn().mockRejectedValue(new ApiRequestError('rejected', 'Synthetic refusal', 422)));
+  expect(await screen.findByRole('alert')).toHaveTextContent(/^synthetic refusal$/i);
+});

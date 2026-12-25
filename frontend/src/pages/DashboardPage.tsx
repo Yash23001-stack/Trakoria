@@ -1,6 +1,7 @@
 import { FormEvent, useMemo, useRef, useState, type ReactNode } from 'react';
 import BudgetManager from '../components/BudgetManager';
 import { downloadBlob } from '../components/activity/download';
+import EntryFailureNotice from '../components/ui/EntryFailureNotice';
 import SyncNotice from '../components/ui/SyncNotice';
 import { ApiRequestError, isUnconfirmedWrite } from '../services/http';
 import FilterDropdown, { type SelectOption } from '../components/ui/FilterDropdown';
@@ -249,16 +250,28 @@ function MobileNav({ active, onNavigate, onAdd }: { active: Screen; onNavigate: 
   );
 }
 
+/** The form is gone, so name the entry and say whether it may exist. */
+function closedFormFailure(entry: TransactionInput, error: unknown): string {
+  const name = `${money('₹', toPaise(entry.amount), 'indian', true)} ${entry.category}${entry.note ? ` "${entry.note}"` : ''}`;
+  if (isUnconfirmedWrite(error)) {
+    return `We couldn't confirm that your last entry (${name}) was saved. Check the list before adding it again.`;
+  }
+  return `Your last entry (${name}) was not saved. ${error instanceof Error ? error.message : 'Please add it again.'}`;
+}
+
 function AddTransactionDialog({
   open,
   budgets,
   onClose,
   onSave,
+  onFailedAfterClose,
 }: {
   open: boolean;
   budgets: Budget[];
   onClose: () => void;
   onSave: (transaction: TransactionInput) => Promise<void>;
+  /** The save failed when this form was already closed and could not show it. */
+  onFailedAfterClose: (message: string) => void;
 }) {
   const [type, setType] = useState<TransactionType>('expense');
   const [amount, setAmount] = useState('');
@@ -302,19 +315,23 @@ function AddTransactionDialog({
       return;
     }
     const thisForm = form.current;
+    const entry: TransactionInput = { type, amount: parsedAmount, category, date, note: note.trim() };
     setSaving(true);
     setError('');
     const wasUnresolved = unresolved.current;
     unresolved.current = true; // until an answer arrives, closing must assume it was saved
     try {
-      await onSave({ type, amount: parsedAmount, category, date, note: note.trim() });
+      await onSave(entry);
       if (form.current !== thisForm) return;
       unresolved.current = false;
       setAmount('');
       setNote('');
       if (!keepOpen) close();
     } catch (saveError) {
-      if (form.current !== thisForm) return;
+      if (form.current !== thisForm) {
+        onFailedAfterClose(closedFormFailure(entry, saveError));
+        return;
+      }
       const settled = saveError instanceof ApiRequestError && saveError.failure === 'conflict';
       unresolved.current = !settled && (wasUnresolved || isUnconfirmedWrite(saveError));
       setError(saveError instanceof Error ? saveError.message : 'Could not add transaction.');
@@ -980,6 +997,7 @@ export default function DashboardPage({
   const selectedMonth = selectedMonthProp ?? ownMonth;
   const setSelectedMonth = onMonthChange ?? setOwnMonth;
   const [addOpen, setAddOpen] = useState(false);
+  const [entryFailure, setEntryFailure] = useState<string | null>(null);
   const [currency, setCurrency] = useState(config.currency || '₹');
   const [grouping, setGrouping] = useState<Grouping>('indian');
   const [decimals, setDecimals] = useState(false);
@@ -1001,6 +1019,7 @@ export default function DashboardPage({
         <main className="min-w-0 flex-1 px-4 pb-28 pt-5 md:px-8 lg:pb-10">
           <TopBar screen={screen} selectedMonth={selectedMonth} onMonthChange={setSelectedMonth} onAdd={() => setAddOpen(true)} />
           <SyncNotice error={financialError} reconnecting={reconnecting} showingData={dataReady} onRetry={() => void onRetryLoad()} />
+          <EntryFailureNotice message={entryFailure} onDismiss={() => setEntryFailure(null)} />
           <div className="mt-5">
             {waitingForMonth && (financialError
               ? <StatePanel title="Couldn't load this month" subtitle="Nothing was changed. Check your connection and try again." />
@@ -1047,7 +1066,7 @@ export default function DashboardPage({
         </main>
       </div>
       <MobileNav active={screen} onNavigate={setScreen} onAdd={() => setAddOpen(true)} />
-      <AddTransactionDialog open={addOpen} budgets={budgets} onClose={() => { setAddOpen(false); onCloseEntryForm?.(); }} onSave={addTransaction} />
+      <AddTransactionDialog open={addOpen} budgets={budgets} onClose={() => { setAddOpen(false); onCloseEntryForm?.(); }} onSave={addTransaction} onFailedAfterClose={setEntryFailure} />
       <AppToast message={toast} />
     </div>
   );
