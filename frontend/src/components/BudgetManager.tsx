@@ -1,7 +1,7 @@
 import { FormEvent, useMemo, useState } from 'react';
 import type { Budget, BudgetInput, BudgetPeriod, Transaction } from '../types/transaction';
 import { categoryNames, useCategoryStore } from '../utils/categories';
-import { todayISO } from '../utils/date';
+import { budgetStart } from '../utils/date';
 import { parseMoneyInput, ratio, toPaise } from '../utils/money';
 import { useMoney } from '../utils/moneyFormat';
 import FilterDropdown, { type SelectOption } from './ui/FilterDropdown';
@@ -59,7 +59,9 @@ export default function BudgetManager({
   const [chosen, setCategory] = useState('');
   const [amount, setAmount] = useState('');
   const [period, setPeriod] = useState<BudgetPeriod>('monthly');
-  const [startDate, setStartDate] = useState(todayISO());
+  // Until the user changes the date (null), the start follows the chosen period.
+  const [pickedStart, setStartDate] = useState<string | null>(null);
+  const startDate = pickedStart ?? budgetStart(period);
   const [endDate, setEndDate] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   // A budget being edited may use a hidden category: keep offering that one.
@@ -105,7 +107,7 @@ export default function BudgetManager({
     setCategory('');
     setAmount('');
     setPeriod('monthly');
-    setStartDate(todayISO());
+    setStartDate(null);
     setEndDate('');
     setError('');
   };
@@ -186,6 +188,7 @@ export default function BudgetManager({
             </button>
           )}
         </div>
+        <p className="text-xs text-[#A3A8B0] sm:col-span-2 lg:col-span-12">Expenses count from the start date. The end date is optional, except for a custom budget.</p>
         {error && <div role="alert" className="md:col-span-12 text-[10px] uppercase tracking-widest text-[#FF7A6B]">{error}</div>}
       </form>
 
@@ -232,8 +235,8 @@ export default function BudgetManager({
                 <div className="flex items-center justify-between gap-2 mt-3 text-[10px] uppercase tracking-widest text-[#A3A8B0]">
                   <span className={used > 100 ? 'text-[#FF7A6B]' : undefined}>Spent {money(spent, { decimals: 'auto' })} · {Math.round(used)}%</span>
                   <div className="flex gap-2">
-                    <button type="button" onClick={() => startEditing(budget)} className="min-h-8 px-2 text-[#ECEAE4] hover:text-white">Edit</button>
-                    <button type="button" onClick={() => { setDeleteError(''); setDeleting(budget); }} className="min-h-8 px-2 text-[#FF7A6B]">Delete</button>
+                    <button type="button" onClick={() => startEditing(budget)} className="min-h-11 px-3 text-[#ECEAE4] hover:text-white">Edit</button>
+                    <button type="button" onClick={() => { setDeleteError(''); setDeleting(budget); }} className="min-h-11 px-3 text-[#FF7A6B]">Delete</button>
                   </div>
                 </div>
               </article>
@@ -251,7 +254,7 @@ export default function BudgetManager({
             <p className="mt-3 text-xs text-[#A3A8B0]">Your transactions are not affected; only this spending limit is removed.</p>
             {deleteError && <div role="alert" className="mt-3 text-[10px] uppercase tracking-widest text-[#FF7A6B]">{deleteError}</div>}
             <div className="mt-5 flex justify-end gap-3">
-              <button type="button" onClick={cancelDelete} disabled={deleteBusy} className="rounded-md border border-[#353A42] px-4 py-2 text-[10px] uppercase tracking-widest text-[#A3A8B0] hover:text-white">Cancel Esc</button>
+              <button type="button" onClick={cancelDelete} disabled={deleteBusy} className="rounded-md border border-[#353A42] px-4 py-2 text-[10px] uppercase tracking-widest text-[#A3A8B0] hover:text-white">Cancel<span className="hidden lg:inline"> Esc</span></button>
               <button type="button" onClick={() => void confirmDelete()} disabled={deleteBusy} className="rounded-md bg-[#FF7A6B] px-4 py-2 text-[10px] uppercase tracking-widest font-bold text-black disabled:opacity-60">
                 {deleteBusy ? 'Deleting...' : 'Delete budget'}
               </button>

@@ -7,6 +7,15 @@ export function todayISO(now: Date = new Date()): string {
   return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
 }
 
+/** First day of the period around a date, so a new budget counts what was already spent in it. */
+export function budgetStart(period: 'weekly' | 'monthly' | 'yearly' | 'custom', now: Date = new Date()): string {
+  const [year, month, day] = [now.getFullYear(), now.getMonth(), now.getDate()];
+  if (period === 'weekly') return todayISO(new Date(year, month, day - ((now.getDay() + 6) % 7)));
+  if (period === 'monthly') return todayISO(new Date(year, month, 1));
+  if (period === 'yearly') return todayISO(new Date(year, 0, 1));
+  return todayISO(now);
+}
+
 /** Local calendar month as YYYY-MM (1-based month), the same format the API uses. */
 export function currentMonthKey(now: Date = new Date()): string {
   return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}`;

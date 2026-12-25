@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import BudgetManager from '../../components/BudgetManager';
+import { budgetStart } from '../../utils/date';
 
 const budgets = [{
   id: 'budget-a',
@@ -196,5 +197,28 @@ describe('BudgetManager', () => {
       start_date: '2026-10-05',
       end_date: '2026-10-31',
     })));
+  });
+
+  it('starts a new budget at the beginning of its period, unless a date is chosen (BUG-045)', async () => {
+    const user = userEvent.setup();
+    const onAddBudget = vi.fn().mockResolvedValue(undefined);
+    render(<BudgetManager budgets={[]} txns={[]} onAddBudget={onAddBudget} onEditBudget={vi.fn()} onDeleteBudget={vi.fn()} />);
+    const start = screen.getByLabelText(/start date/i);
+    const choose = async (period: RegExp) => {
+      await user.click(screen.getByRole('button', { name: /budget period/i }));
+      await user.click(screen.getByRole('option', { name: period }));
+    };
+    expect(start).toHaveValue(budgetStart('monthly'));
+    await choose(/yearly/i);
+    expect(start).toHaveValue(budgetStart('yearly'));
+    await user.clear(start);
+    expect(start).toHaveValue('');
+    await user.type(start, '2026-10-15');
+    await choose(/monthly/i);
+    expect(start).toHaveValue('2026-10-15');
+    await user.type(screen.getByLabelText(/amount/i), '500');
+    await user.click(screen.getByRole('button', { name: /add budget/i }));
+    await waitFor(() => expect(onAddBudget).toHaveBeenCalledWith(expect.objectContaining({ start_date: '2026-10-15' })));
+    await waitFor(() => expect(start).toHaveValue(budgetStart('monthly')));
   });
 });

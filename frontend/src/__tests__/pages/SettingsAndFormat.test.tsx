@@ -26,7 +26,7 @@ afterEach(() => { vi.useRealTimers(); localStorage.clear(); });
 
 it('shows no shortcut hints that do nothing', async () => {
   const { user } = page();
-  expect(primary().getAllByRole('button').map((button) => button.textContent)).toEqual(['Overview', 'Transactions', 'Budgets', 'Insights', 'Data', 'Settings']);
+  expect(primary().getAllByRole('button').map((button) => button.textContent)).toEqual(['Overview', 'Transactions', 'Budgets', 'Insights', 'Data', 'Settings', 'Help & feedback']);
   await user.click(screen.getByRole('button', { name: '+ Add' }));
   expect(screen.getByRole('dialog')).not.toHaveTextContent(/press 1-9|↵/i);
 });

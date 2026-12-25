@@ -544,3 +544,32 @@ def test_secure_writes_reject_inexact_or_out_of_range_amounts(client, monkeypatc
     assert txn.status_code == 422
     assert budget.status_code == 422
     assert calls == []
+
+
+CUSTOM = {"category": "food", "amount": "10", "period": "custom", "start_date": "2026-12-01"}
+
+
+@pytest.mark.parametrize("method, path, body", [
+    ("post", "/api/secure/budgets", CUSTOM),
+    ("post", "/api/secure/budgets", {**CUSTOM, "end_date": None}),
+    ("patch", "/api/secure/budgets/budget-a", {"period": "custom", "end_date": None}),
+])
+def test_a_custom_budget_needs_an_end_date(client, monkeypatch, method, path, body):
+    """BUG-041: such a budget broke the account's dashboard."""
+    calls = configure(client, monkeypatch, user("user-a", "a@example.com", "token-a"), [])
+    assert getattr(client, method)(path, json=body).status_code == 422
+    assert calls == []
+
+
+@pytest.mark.parametrize("body, sent", [
+    ({"end_date": None, "period": "monthly"}, {"period": "monthly", "end_date": None}),
+    ({"end_date": "2026-12-31"}, {"end_date": "2026-12-31"}),
+    ({"amount": "20"}, {"amount": "20.00"}),
+])
+def test_an_end_date_can_be_removed_and_is_otherwise_left_alone(client, monkeypatch, body, sent):
+    """BUG-044: a cleared end date was ignored, so the budget still stopped on that day."""
+    row = {"id": "budget-a", "amount": "20", "period": "monthly", "start_date": "2026-12-01", "end_date": None,
+           "categories": {"id": "cat-food", "name": "Food", "type": "expense"}}
+    calls = configure(client, monkeypatch, user("user-a", "a@example.com", "token-a"), [MockResponse(data=[row])])
+    assert client.patch("/api/secure/budgets/budget-a", json=body).status_code == 200
+    assert calls[0].kwargs["json"] == sent

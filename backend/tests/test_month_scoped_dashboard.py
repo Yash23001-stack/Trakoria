@@ -192,3 +192,19 @@ def test_export_and_backup_still_contain_every_transaction(storage):
     backup = financial.backup_json(client, context)
     assert len(backup["transactions"]) == len(transactions)
     assert backup["config"] == full_history_reference(transactions, budgets, context)["config"]
+
+
+@pytest.mark.parametrize("end_date", [None, "2099-12-31"])
+def test_a_stored_budget_without_an_end_still_loads(monkeypatch, end_date):
+    """BUG-041: reading month by month ran past the last calendar year and failed."""
+    days = [date(2026, 11, 30), date(2026, 12, 5), date(2027, 3, 1), date(2045, 6, 1)]
+    transactions = [{"id": f"t{i}", "transaction_date": day.isoformat(), "amount": "10", "note": "", "type": "expense",
+                     "categories": CATEGORIES[0], "category_id": "cat-food"} for i, day in enumerate(days)]
+    budget = {"id": "b", "amount": "100", "period": "custom", "start_date": "2026-12-01", "end_date": end_date, "categories": CATEGORIES[0]}
+    store = FakePostgrest(transactions, [budget])
+    monkeypatch.setattr(financial, "_send", store)
+    monkeypatch.setenv("SUPABASE_URL", "http://127.0.0.1:56000")
+    monkeypatch.setenv("SUPABASE_ANON_KEY", "synthetic-anon-key")
+    result = financial.dashboard_data(financial.get_financial_client(USER), parse_context("2026-12", "2026-12-25"))
+    assert result["config"]["budgetItems"][0]["spent"] == "30.00"
+    assert len(store.calls) == 3

@@ -3,6 +3,8 @@ import type { Session, User } from '@supabase/supabase-js';
 import type { BackendIdentity } from '../services/api';
 import type { IdentityStatus } from '../services/identity';
 
+export type SignUpResult = 'signed-in' | 'confirm-email';
+
 export type AuthContextValue = {
   session: Session | null;
   user: User | null;
@@ -17,7 +19,8 @@ export type AuthContextValue = {
   retryBackendIdentity: () => void;
   isPasswordRecovery: boolean;
   error: string | null;
-  signUp: (email: string, password: string) => Promise<void>;
+  /** Resolves to 'confirm-email' when the account must be confirmed from an email before signing in. */
+  signUp: (email: string, password: string) => Promise<SignUpResult>;
   signIn: (email: string, password: string) => Promise<void>;
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;

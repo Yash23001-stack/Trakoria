@@ -181,4 +181,23 @@ describe('AuthPanel', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/smtp provider is not configured/i);
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
+
+  it('tells a new user to confirm by email when no session is returned (BUG-043)', async () => {
+    const client = createClientMock();
+    client.auth.signUp.mockResolvedValue({ data: { session: null }, error: null });
+    renderAuthPanel(client);
+    const user = userEvent.setup();
+    await waitFor(() => expect(screen.getByRole('tab', { name: /sign up/i })).toBeEnabled());
+    await user.click(screen.getByRole('tab', { name: /sign up/i }));
+    await user.type(screen.getByLabelText(/^email/i), 'new@example.com');
+    await user.type(screen.getByLabelText(/^password/i), 'synthetic-pass-1');
+    await user.type(screen.getByLabelText(/confirm password/i), 'synthetic-pass-1');
+    await user.click(screen.getByRole('button', { name: /create account/i }));
+    expect(await screen.findByRole('status')).toHaveTextContent(/check your email.*continue with google/i);
+  });
+
+  it('explains data storage before anyone signs up', () => {
+    renderAuthPanel();
+    expect(screen.getByText(/could technically read it/i)).toBeInTheDocument();
+  });
 });

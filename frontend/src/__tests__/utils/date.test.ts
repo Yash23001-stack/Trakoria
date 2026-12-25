@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { currentMonthKey, monthDateFromKey, monthKeysAround, todayISO } from '../../utils/date';
+import { budgetStart, currentMonthKey, monthDateFromKey, monthKeysAround, todayISO } from '../../utils/date';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -37,5 +37,13 @@ describe('date utilities', () => {
     expect(keys.at(-1)).toBe('2029-12');
     expect(keys).toHaveLength(36);
     expect(keys).toContain('2028-06');
+  });
+
+  it.each([
+    ['monthly', new Date(2026, 11, 25), '2026-12-01'], ['yearly', new Date(2026, 11, 25), '2026-01-01'],
+    ['custom', new Date(2026, 11, 25), '2026-12-25'], ['weekly', new Date(2026, 11, 25), '2026-12-21'],
+    ['weekly', new Date(2026, 11, 27), '2026-12-21'], ['weekly', new Date(2027, 0, 1), '2026-12-28'],
+  ] as const)('starts a %s budget at the beginning of its period', (period, day, expected) => {
+    expect(budgetStart(period, day)).toBe(expected);
   });
 });

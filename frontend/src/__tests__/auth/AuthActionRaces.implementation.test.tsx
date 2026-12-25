@@ -59,7 +59,7 @@ describe('auth action ordering', () => {
       const method = { signIn: auth.signInWithPassword, signUp: auth.signUp,
         updatePassword: auth.updateUser, signOut: auth.signOut }[action];
       method.mockReturnValue(pending.promise);
-      let completion!: Promise<void>;
+      let completion!: Promise<unknown>;
       act(() => {
         completion = action === 'signIn' || action === 'signUp'
           ? result.current[action]('a@example.test', 'synthetic-password')
@@ -83,7 +83,7 @@ describe('auth action ordering', () => {
       const method = { signIn: auth.signInWithPassword, signUp: auth.signUp,
         updatePassword: auth.updateUser }[action];
       method.mockReturnValue(pending.promise);
-      let completion!: Promise<void>;
+      let completion!: Promise<unknown>;
       act(() => {
         completion = action === 'updatePassword' ? result.current.updatePassword('synthetic-password')
           : result.current[action]('a@example.test', 'synthetic-password');
@@ -102,7 +102,7 @@ describe('auth action ordering', () => {
     const first = deferred<never>();
     auth.signInWithPassword.mockReturnValueOnce(first.promise)
       .mockResolvedValueOnce({ data: { session: b }, error: null });
-    let old!: Promise<void>;
+    let old!: Promise<unknown>;
     act(() => { old = result.current.signIn('a@example.test', 'synthetic-password'); });
     await act(async () => { await result.current.signIn('b@example.test', 'synthetic-password'); });
     await act(async () => { first.resolve({ data: { session: a }, error: null } as never); await old; });
@@ -113,7 +113,7 @@ describe('auth action ordering', () => {
     const { result, auth, emit } = await setup();
     const pending = deferred<never>();
     auth.updateUser.mockReturnValue(pending.promise);
-    let completion!: Promise<void>;
+    let completion!: Promise<unknown>;
     act(() => { completion = result.current.updatePassword('synthetic-password'); });
     const refreshed = session('a', 'synthetic-refreshed');
     emit('TOKEN_REFRESHED', refreshed);
@@ -145,7 +145,7 @@ describe('auth action ordering', () => {
     const { result, auth, emit } = await setup();
     const pending = deferred<never>();
     auth.signInWithPassword.mockReturnValue(pending.promise);
-    let completion!: Promise<void>;
+    let completion!: Promise<unknown>;
     act(() => { completion = result.current.signIn('a@example.test', 'synthetic-password'); });
     const rejected = expect(completion).rejects.toThrow('Synthetic failure');
     emit('SIGNED_IN', b);

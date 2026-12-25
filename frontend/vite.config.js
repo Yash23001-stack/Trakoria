@@ -1,8 +1,13 @@
+import process from 'node:process'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
 export default defineConfig({
   plugins: [react()],
+  // Cloudflare Pages provides the commit; testers' reports name it.
+  define: {
+    'import.meta.env.VITE_APP_VERSION': JSON.stringify((process.env.CF_PAGES_COMMIT_SHA ?? '').slice(0, 7) || 'local'),
+  },
   server: {
     port: 5175,
     strictPort: true

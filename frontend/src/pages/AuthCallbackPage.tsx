@@ -48,7 +48,7 @@ export default function AuthCallbackPage({ redirectTo }: AuthCallbackPageProps) 
     <div className="min-h-screen bg-black text-white font-mono flex flex-col items-center justify-center p-4">
       <section aria-labelledby="callback-heading" className="w-full max-w-sm border border-zinc-800 bg-[#0a0a0a] p-8">
         <h1 id="callback-heading" className="text-xl tracking-[0.2em] uppercase font-bold mb-3">
-          Auth Callback
+          Signing you in
         </h1>
         {message ? (
           <>
@@ -61,7 +61,7 @@ export default function AuthCallbackPage({ redirectTo }: AuthCallbackPageProps) 
           </>
         ) : (
           <p className="text-zinc-400 text-xs uppercase tracking-widest">
-            {loading ? 'Restoring session...' : 'Session restored. Redirecting...'}
+            {loading ? 'One moment...' : 'Done. Opening your account...'}
           </p>
         )}
       </section>

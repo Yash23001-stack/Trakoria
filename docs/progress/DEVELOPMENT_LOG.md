@@ -3235,3 +3235,55 @@ Approved by the owner: icon A, Android, a plain offline screen, name "Trakoria".
 - **Checked in desktop Chrome** (temporary profile, 375 px, production headers, local build): no installability or manifest errors; offline page and "Try again"; offline notice; update notice without a reload; no caches; no sideways scrolling.
 - **Not run:** a real Android phone, both sign-ins from the installed app, signed-in screens with this build, Cloudflare's own headers for the new files, iPhone.
 - **Note:** the desktop app's built-in browser refuses service workers; use Chrome for these checks.
+
+## 2026-12-25 - T-014 step 1 released; Android phone check
+
+- The owner merged `dev` into `main` (pull request 8, `2f9b227`).
+- **Owner's Android phone, PASS (owner-reported):** installing the app and looking through it; the offline message in aeroplane mode.
+- **Checked from outside, PASS:** the live site serves the new build, service worker and manifest with the right types and `no-cache`; the API reports `2f9b227`, sends `no-store`, and refuses a request without a token (401).
+- **Not confirmed:** both sign-ins and entry changes inside the installed app.
+- Summary of the day: `docs/progress/2026-12-25-daily-progress.md`.
+
+## 2026-12-25 - T-014 step 2, milestone 1: API host trial
+
+Approved by the owner. On `dev` over `ccb6387`, uncommitted. Local only, generated data; no deployment, account, database, DNS or production change. The current backend was not changed.
+
+- **Cloudflare Workers Free with the current Python code: rejected.** It runs behind a small adapter and answers correctly, but a normal dashboard needs 11 to 20 ms of processing against a limit of 10 ms.
+- **Recommended:** a TypeScript API on Supabase Edge Functions Free (limit 2 s; 1 to 4 ms measured locally in Deno). The same code also runs on Cloudflare Workers as the fallback.
+- **Built:** `trials/edge-api/`, read-only sign-in check and dashboard, with `check.py`.
+- **Evidence:** 373 comparisons with the current API, 0 unexpected differences, 2 known (BUG-042). Five deliberate mistakes were each detected. TypeScript strict check: PASS.
+- **Not run:** any real deployment, wake-up time, real network or database. Frontend and backend test suites were not rerun because their code did not change.
+- **Found:** BUG-041 and BUG-042 in the current API. Not fixed yet.
+- Details and milestones: `docs/T-014-STEP-2-API-HOST-TRIAL.md`.
+
+## 2026-12-25 - Private beta, milestone 1
+
+The owner paused the hosting migration and asked for a beta with 5 to 10 testers. On `dev` over `d93cbcc`, uncommitted. No migration, dependency, hosting, DNS or production data change. The live project was only asked for its public sign-in settings.
+
+- **Assessment, blockers and plan:** `docs/beta/BETA_READINESS.md`. Tester guide and feedback form are beside it.
+- **Help & feedback** (`HelpScreen.tsx`, `FeedbackForm.tsx`, `utils/feedback.ts`): short explanations, privacy facts, and a report the tester shares or copies. It adds version, screen size and browser, shows everything first, and sends nothing by itself. `VITE_FEEDBACK_EMAIL` (optional, public) adds an email button. The version is the commit Cloudflare Pages builds.
+- **Privacy facts before sign-in** (`PrivacyFacts.tsx`).
+- **Fixed:** BUG-041, BUG-043, BUG-044, BUG-045. The Transactions screen no longer promises an import that does not exist, and exports are no longer called a full backup.
+- **Backup tool** (`scripts/backup_database.py`, `docs/BACKUP_AND_RESTORE.md`): copies accounts and financial data, then proves the copy by restoring it into a temporary local server.
+- **Isolation between users:** `test_user_isolation_postgres.py` covers transactions and budgets on a real local PostgreSQL server.
+- **Evidence:** frontend 469 passed (181 + 288, one after the other); backend 485 passed, 49 skipped; opt-in PostgreSQL tests 45 passed; database contracts 121 passed. ESLint, TypeScript and Vite build: exit 0. The new tests for BUG-041 and BUG-043 to BUG-045 fail without their fixes. Walkthrough in Chrome at 375 px with a synthetic new user: no sideways scrolling, no page errors.
+- **During testing,** a safety copy failed and two deliberate breaks stayed in the working files for a few minutes. They were reversed, the diff was read, and all frontend checks were repeated afterwards.
+- **Not run:** the backup against the hosted project, a new tester's Google sign-in, an iPhone, sharing from a real phone, email delivery.
+- **Open for milestone 2:** BUG-046 to BUG-049.
+
+## 2026-12-25 - Private beta, milestone 2: easier first day
+
+On `dev` over `a8dc6b9`, uncommitted. Frontend only. No dependency, API, database or hosting change.
+
+- **First steps** (`FirstSteps.tsx`): add an entry, set a budget. Shown on Overview while the account has no budget; can be hidden (`trakoria_first_steps_hidden` in browser storage, no personal data).
+- **BUG-046 to BUG-049:** the date filter that did nothing is gone and "Last 7 days" ends today; one delete per tap; Edit and Delete are 44 px high; fields use 16 px text on touch screens.
+- **Words:** "Opening your account...", "Signing you in", and "Cancel" without "Esc" on phones. The delete dialog says it cannot be undone.
+- **Evidence:** frontend 476 passed (187 + 289, one after the other). ESLint, TypeScript, Vite build and `git diff --check`: exit 0. Backend unchanged since its last full run (485 passed). With the fixes removed, the matching tests failed.
+- **Walkthrough** in Chrome at 375 px with touch, a synthetic new user and an amount near one crore: no sideways scrolling, no small buttons or fields, no page errors. It showed two flaws of this change, a wrapped month picker and uneven spacing; both were fixed and checked again.
+- **Not run:** a real phone, an iPhone, the live site.
+- Release notes: `docs/release/2026-12-RC6.md`. Nothing released.
+
+## 2026-12-25 - First backup of the hosted database
+
+- **PASS (owner-run):** `scripts/backup_database.py` copied the five tables from the hosted project over the session pooler and restored them in full into a temporary local server. The file is outside the repository.
+- **Not done:** a second copy away from this computer, and a restore into a hosted project.
