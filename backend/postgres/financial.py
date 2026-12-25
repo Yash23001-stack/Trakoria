@@ -152,7 +152,7 @@ class SupabaseRestClient:
                 reason="http_error",
                 response=response,
             )
-            raise _storage_error()
+            raise StorageRejected(_upstream_code(response))
 
         return response
 
@@ -171,6 +171,14 @@ def _upstream_code(response) -> str | None:
         return None
     code = payload.get("code") if isinstance(payload, dict) else None
     return code if isinstance(code, str) else None
+
+
+class StorageRejected(HTTPException):
+    """Storage answered with an error. The code is for callers here, never for clients."""
+
+    def __init__(self, upstream_code: str | None):
+        super().__init__(status_code=502, detail=STORAGE_ERROR_DETAIL)
+        self.upstream_code = upstream_code
 
 
 def _storage_error() -> HTTPException:
