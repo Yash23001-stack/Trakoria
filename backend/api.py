@@ -55,6 +55,14 @@ app.add_middleware(
 )
 
 
+@app.middleware("http")
+async def forbid_storing_responses(request, call_next):
+    """Responses hold personal financial data: browsers and proxies must not keep copies."""
+    response = await call_next(request)
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 @app.get("/healthz")
 def healthz():
     revision = deployed_revision()

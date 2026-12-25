@@ -58,7 +58,7 @@ export async function requestIdentity(
     const request = async () => {
       if (controller.signal.aborted) return aborted;
       const response = await fetch(url, {
-        headers: { Authorization: `Bearer ${token}` }, signal: controller.signal,
+        headers: { Authorization: `Bearer ${token}` }, cache: 'no-store', signal: controller.signal,
       });
       if (!response.ok) {
         // A lapsed token is waiting for Supabase to renew it; only other 401s reject the session.
