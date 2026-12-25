@@ -3134,3 +3134,24 @@ Approved scope: safe read retries, preserved data, correct session errors, dupli
 **Not run:** any test against a real database, a real sleeping host, a real browser or production. Duplicate protection was tested against a synthetic store that enforces unique ids.
 
 **Release note:** the interface promises that saving again is safe, which needs the new API. Both deploy from `main`; the API should be live first or at the same time. Rollback is a code revert with no data change, API and interface together.
+
+## 2026-12-24 - T-013 Phase 1.1: reliability corrections (BUG-033 to BUG-035)
+
+Approved scope: two findings from the Phase 1 self-review, the BUG-033 documentation, regression tests, and an isolated local database test. On `dev` over `e07fbd9`, uncommitted. No migration, dependency, hosting or production change.
+
+**Finding A: a genuine second purchase could be dropped.** The id of an unconfirmed save was reused with no end. The hook now records whether a later load showed the entry and whether the user closed its form; when both are true, the next entry gets a new id. When only the form was closed, the id is kept, and if the server already had the entry the user is told that nothing was added and the next save adds it. `POST /api/secure/transactions` returns `created`; a reply without it counts as created. Closing the form after an unconfirmed save clears the amount and note, so a saved entry is not offered again; a plain refusal keeps them.
+
+**Finding B: a lapsed token was called an expired session.** The API already distinguishes "Token has expired." from other 401s. The client now treats only that detail as a renewal in progress, because Supabase's library keeps the session through temporary failures and signs out by itself when a renewal is rejected. Any other or unreadable 401 is still a rejection. The same lapsed token is not retried; the renewed token reloads the data.
+
+**Isolated database test**
+- `STARTUP.md` forbids local Supabase, Docker and PostgreSQL containers for normal development. The owner approved an isolated exception for this test. The smallest option was used: the installed PostgreSQL 18.7 programs create a separate temporary server on a random loopback port, apply migrations 001 and 002 unchanged, use synthetic data and delete everything. The installed PostgreSQL service was not used. No `.env` value or credential is read. `STARTUP.md` was not changed.
+- Command (PowerShell, opt-in): `$env:TRAKORIA_RUN_LOCAL_POSTGRES_TESTS='1'; $env:TRAKORIA_PG_BIN='C:\Program Files\PostgreSQL\18\bin'; & 'C:\Yash Personal\Trakoria\backend\.venv\Scripts\python.exe' -m pytest -q -p no:cacheprovider backend/tests/test_transaction_idempotency_postgres.py`
+- Result: 8 passed in 20 s; no throwaway process remained.
+- Limits: the hosted project was recorded as PostgreSQL 17. The Supabase roles and `auth` schema are minimal stand-ins, and PostgREST is replaced by equivalent SQL under the same role and user claim.
+
+**Evidence**
+- `python -m pytest -q -p no:cacheprovider backend/tests`: 443 passed, 12 skipped (4 need local Supabase, 8 are the opt-in test above). `supabase/tests`: 120 passed, 33 subtests.
+- `npx vitest run` (two shards): 385 passed. An earlier run with seven heavy jobs at once had ten 5-second test time-outs; the shards pass when run one after the other. ESLint, TypeScript, Vite build and `git diff --check`: exit 0.
+- Regression proof in a scratch copy: 5 frontend removals and 2 backend removals (against the real PostgreSQL server) each made tests fail; the frontend control passed.
+
+**Not run:** PostgREST or a full local Supabase, the hosted database, a real sleeping host, a real browser, production.
