@@ -15,10 +15,18 @@ type Result = {
   owner?: object; identity: BackendIdentity | null; status: IdentityStatus; error: string | null; waking?: boolean;
 };
 
-export function useBackendIdentity(token: string | undefined) {
+/**
+ * Verifies each access token with the API. Supabase replaces the token regularly;
+ * when `userId` shows the new one belongs to the user the API last verified, that
+ * identity stays in use while the new token is checked, so the dashboard is not
+ * taken away. The API still checks the token on every request, and a rejected token
+ * ends the identity at once. Signing out or changing user always starts from nothing.
+ */
+export function useBackendIdentity(token: string | undefined, userId?: string) {
   // Bind results to this token lifetime without copying a token into state.
   const owner = useMemo(() => ({ present: Boolean(token) }), [token]);
   const [result, setResult] = useState<Result>({ identity: null, status: 'idle', error: null });
+  const [lastVerified, setLastVerified] = useState<BackendIdentity | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [slowOwner, setSlowOwner] = useState<object | null>(null);
   const inFlight = useRef<{ owner: object; controller: AbortController; promise: Promise<BackendIdentity> | null } | null>(null);
@@ -43,14 +51,17 @@ export function useBackendIdentity(token: string | undefined) {
       .then(identity => {
         if (inFlight.current === request && !controller.signal.aborted) {
           setResult({ owner, identity, status: 'verified', error: null });
+          setLastVerified(identity);
         }
         return identity;
       })
       .catch(error => {
         if (inFlight.current !== request || controller.signal.aborted) throw error;
+        const rejected = error instanceof IdentityRequestError && error.kind === 'invalid-session';
+        if (rejected) setLastVerified(null);
         setResult({
           owner, identity: null,
-          status: error instanceof IdentityRequestError && error.kind === 'invalid-session' ? 'invalid-session' : 'unavailable',
+          status: rejected ? 'invalid-session' : 'unavailable',
           error: error instanceof Error ? error.message : 'Account verification is temporarily unavailable.',
         });
         throw error;
@@ -58,6 +69,11 @@ export function useBackendIdentity(token: string | undefined) {
       .finally(() => { if (inFlight.current === request) inFlight.current = null; });
     return request.promise;
   }, [token, owner]);
+
+  // Never carry an identity past a sign-out or into another user's session.
+  useEffect(() => {
+    setLastVerified(previous => (token && previous?.user_id === userId ? previous : null));
+  }, [token, userId]);
 
   // A new token lifetime starts with no slow notice.
   useEffect(() => { setSlowOwner(null); }, [owner]);
@@ -77,8 +93,11 @@ export function useBackendIdentity(token: string | undefined) {
     };
   }, [token, attempt, owner, verifyBackendIdentity]);
 
-  // Never expose a previous token's identity while the new effect is starting.
-  const current = token && result.owner === owner ? result : null;
+  // Never expose a previous token's result while the new effect is starting.
+  const checked = token && result.owner === owner ? result : null;
+  const renewing = Boolean(token) && checked?.status !== 'verified'
+    && lastVerified !== null && lastVerified.user_id === userId;
+  const current: Result | null = renewing ? { identity: lastVerified, status: 'verified', error: null } : checked;
   return {
     backendIdentity: current?.identity ?? null,
     identityStatus: current?.status ?? (token ? 'verifying' : 'idle') as IdentityStatus,

@@ -45,7 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const lastEvent = useRef<{ revision: number; event: AuthChangeEvent; userId: string | null } | null>(null);
   const recoveryFinished = useRef(false);
   const pendingPasswordUpdate = useRef<{ revision: number; userId: string | null; sawUserUpdated: boolean } | null>(null);
-  const identity = useBackendIdentity(session?.access_token);
+  const identity = useBackendIdentity(session?.access_token, session?.user.id);
 
   const acceptSession = useCallback((next: Session | null) => {
     authRevision.current += 1;

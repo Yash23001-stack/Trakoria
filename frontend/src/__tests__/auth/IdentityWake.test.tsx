@@ -133,6 +133,29 @@ describe('identity verification while the API host wakes up', () => {
   });
 });
 
+describe('carrying an identity across a token renewal', () => {
+  beforeEach(() => { vi.mocked(fetchAuthenticatedIdentity).mockReset(); });
+
+  it('never pairs one user with another user\'s token or an anonymous state, not even for one render', async () => {
+    vi.mocked(fetchAuthenticatedIdentity).mockResolvedValueOnce(identity('a')).mockReturnValue(new Promise(() => {}));
+    const renders: [string | undefined, string | undefined][] = [];
+    const { rerender } = renderHook(({ token, user }: { token?: string; user?: string }) => {
+      const state = useBackendIdentity(token, user);
+      renders.push([user, state.backendIdentity?.user_id]);
+      return state;
+    }, { initialProps: { token: 'token-a', user: 'a' } as { token?: string; user?: string } });
+    await flush();
+    expect(renders.at(-1)).toEqual(['a', 'a']);
+    rerender({ token: 'token-a-renewed', user: 'a' });
+    expect(renders.at(-1)).toEqual(['a', 'a']); // the same user keeps it
+    rerender({ token: 'token-b', user: 'b' });
+    rerender({ token: undefined, user: undefined });
+    rerender({ token: 'token-a-again', user: 'a' });
+    expect(renders.filter(([user, shown]) => shown !== undefined && shown !== user)).toEqual([]);
+    expect(renders.at(-1)).toEqual(['a', undefined]); // after leaving, it starts from nothing
+  });
+});
+
 describe('failure classification', () => {
   afterEach(() => vi.unstubAllGlobals());
 

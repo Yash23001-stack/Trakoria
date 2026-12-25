@@ -61,6 +61,8 @@ export function useTransactions(
   const unconfirmedEntry = useRef<UnconfirmedEntry | null>(null);
   const owner = useMemo(() => ({ accessToken, identityKey }), [accessToken, identityKey]);
   const activeOwner = useRef<typeof owner | null>(null);
+  // The user whose data is held, across renewals of that user's access token.
+  const shownUser = useRef<string | null>(null);
   const requestRevision = useRef(0);
   const periodKey = periodKeyOf(period);
   const periodRef = useRef(period);
@@ -127,12 +129,18 @@ export function useTransactions(
   }, [accessToken, clearData, identityKey, markLoaded, owner]);
 
   const refresh = useCallback(() => load(false), [load]);
+  // A write can outlast its access token. Reload with the current one, for the same user only.
+  const latestLoad = useRef(load);
+  useLayoutEffect(() => { latestLoad.current = load; });
+  const reloadForSameUser = useCallback(() => (
+    activeOwner.current?.identityKey === identityKey ? latestLoad.current(true) : Promise.resolve(false)
+  ), [identityKey]);
   // After a save or delete, reload quietly: the dashboard stays mounted, so the
   // user keeps their screen, filters and selected day (BUG-026). The visible
   // loading state is only for the first load, account changes and "Try again".
   // The change is already confirmed here, so a slow reload must not hold the form:
   // someone who gives up on "Saving..." would enter the same record again.
-  const reloadAfterChange = useCallback(() => waitAtMost(load(true), RELOAD_WAIT_MS), [load]);
+  const reloadAfterChange = useCallback(() => waitAtMost(reloadForSameUser(), RELOAD_WAIT_MS), [reloadForSameUser]);
 
   const change = useCallback(async <T,>(write: () => Promise<T>): Promise<T> => {
     let result: T;
@@ -141,12 +149,12 @@ export function useTransactions(
     } catch (error) {
       // Writes are never repeated automatically. Show what the server now holds.
       const settledElsewhere = error instanceof ApiRequestError && (error.failure === 'conflict' || error.failure === 'not-found');
-      if (settledElsewhere || isUnconfirmedWrite(error)) void load(true);
+      if (settledElsewhere || isUnconfirmedWrite(error)) void reloadForSameUser();
       throw error;
     }
     await reloadAfterChange();
     return result;
-  }, [load, reloadAfterChange]);
+  }, [reloadAfterChange, reloadForSameUser]);
 
   const addTransaction = useCallback((transaction: TransactionInput): Promise<SaveResult> => {
     const user = identityKey ?? '';
@@ -210,14 +218,18 @@ export function useTransactions(
   useLayoutEffect(() => {
     activeOwner.current = owner;
     loadedPeriodKey.current = periodKeyOf(periodRef.current);
-    clearData();
-    void refresh();
+    // A renewed token for the same user keeps the data and reloads quietly. Anyone
+    // else, including nobody, starts from nothing.
+    const sameUser = Boolean(accessToken && identityKey) && shownUser.current === identityKey;
+    shownUser.current = accessToken && identityKey ? identityKey : null;
+    if (!sameUser) clearData();
+    void load(sameUser);
     return () => {
       activeOwner.current = null;
       requestRevision.current += 1;
       activeLoad.current?.abort();
     };
-  }, [clearData, owner, refresh]);
+  }, [accessToken, clearData, identityKey, load, owner]);
 
   // Viewed month or local date changed for the same owner: reload quietly.
   // The revision guard discards any response for the previous period.
