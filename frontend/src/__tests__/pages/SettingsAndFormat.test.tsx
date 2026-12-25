@@ -34,7 +34,7 @@ it('shows no shortcut hints that do nothing', async () => {
 it('each settings entry opens its own section, without a terminal lock, and keeps a half-typed password', async () => {
   const { user } = page();
   await user.click(primary().getByRole('button', { name: 'Settings' }));
-  expect(sections().getAllByRole('button').map((button) => button.textContent)).toEqual(['Account', 'Password', 'Currency & format', 'Session']);
+  expect(sections().getAllByRole('button').map((button) => button.textContent)).toEqual(['Account', 'Password', 'Categories', 'Currency & format', 'Session']);
   expect(screen.queryByText(/terminal lock/i)).not.toBeInTheDocument();
   await user.click(sections().getByRole('button', { name: 'Password' }));
   await user.type(screen.getByLabelText(/^new password/i), 'half');

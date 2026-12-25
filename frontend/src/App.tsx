@@ -6,6 +6,7 @@ import AccountBoard from './components/auth/AccountBoard';
 import DashboardPage from './pages/DashboardPage';
 import AuthCallbackPage from './pages/AuthCallbackPage';
 import PasswordRecoveryPage from './pages/PasswordRecoveryPage';
+import { useCategories } from './hooks/useCategories';
 import { useTransactions } from './hooks/useTransactions';
 import { useAuthNavigation } from './auth/useAuthNavigation';
 import { currentMonthKey, todayISO } from './utils/date';
@@ -51,6 +52,8 @@ function AuthenticatedShell() {
   } = useTransactions(session?.access_token, backendIdentity?.user_id, period);
 
   const accessToken = session?.access_token;
+  const refreshNames = useCallback(() => { void refresh(); }, [refresh]);
+  const categories = useCategories(accessToken, backendIdentity?.user_id, refreshNames);
   const loadMonth = useCallback(
     (month: string) => readWithRetry(() => fetchSecureDashboardData(accessToken, { month, today })), [accessToken, today],
   );
@@ -134,6 +137,7 @@ function AuthenticatedShell() {
       onDeleteBudget={removeBudget}
       onChangePassword={updatePassword}
       loadMonth={loadMonth}
+      categories={categories}
       onExport={(kind) => readWithRetry(() => downloadSecureExport(session?.access_token, kind, period))}
     />
   );

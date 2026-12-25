@@ -1,11 +1,13 @@
 import { FormEvent, useState } from 'react';
 import { Card } from '../../components/ui/Card';
 import { CURRENCIES, useMoney, type MoneyFormat } from '../../utils/moneyFormat';
+import CategorySettings from './CategorySettings';
 import { passwordFeedback, passwordMismatch } from '../../utils/password';
 
 const SECTIONS = [
   { id: 'account', label: 'Account' },
   { id: 'password', label: 'Password' },
+  { id: 'categories', label: 'Categories' },
   { id: 'format', label: 'Currency & format' },
   { id: 'session', label: 'Session' },
 ] as const;
@@ -89,7 +91,7 @@ export default function SettingsScreen({ email, onLogout, onChangePassword, form
   const [section, setSection] = useState<Section>('account');
   return (
     <div className="grid items-start gap-4 xl:grid-cols-[220px_minmax(0,1fr)]">
-      <nav aria-label="Settings sections" className="grid grid-cols-2 gap-1 rounded-xl border border-[#252930] bg-[#111317] p-2 sm:grid-cols-4 xl:grid-cols-1">
+      <nav aria-label="Settings sections" className="grid grid-cols-2 gap-1 rounded-xl border border-[#252930] bg-[#111317] p-2 sm:grid-cols-5 xl:grid-cols-1">
         {SECTIONS.map(({ id, label }) => (
           <button
             key={id} type="button" onClick={() => setSection(id)} aria-current={section === id ? 'true' : undefined}
@@ -107,6 +109,7 @@ export default function SettingsScreen({ email, onLogout, onChangePassword, form
         </Card>
       </div>
       <div hidden={section !== 'password'}><Card title="Change password"><PasswordForm onChangePassword={onChangePassword} /></Card></div>
+      <div hidden={section !== 'categories'}><Card title="Categories"><CategorySettings /></Card></div>
       <div hidden={section !== 'format'}><Card title="Currency & format"><FormatForm format={format} onChange={onFormatChange} /></Card></div>
       <div hidden={section !== 'session'}>
         <Card title="Session">

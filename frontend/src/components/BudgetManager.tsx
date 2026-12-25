@@ -1,6 +1,6 @@
 import { FormEvent, useMemo, useState } from 'react';
 import type { Budget, BudgetInput, BudgetPeriod, Transaction } from '../types/transaction';
-import { EXPENSE_CATEGORIES } from '../utils/categories';
+import { categoryNames, useCategoryStore } from '../utils/categories';
 import { todayISO } from '../utils/date';
 import { parseMoneyInput, ratio, toPaise } from '../utils/money';
 import { useMoney } from '../utils/moneyFormat';
@@ -15,7 +15,6 @@ interface BudgetManagerProps {
   onDeleteBudget: (budgetId: string) => Promise<void>;
 }
 
-const CATEGORY_SELECT_OPTIONS: SelectOption<string>[] = EXPENSE_CATEGORIES.map((option) => ({ value: option, label: option }));
 const PERIOD_SELECT_OPTIONS: SelectOption<BudgetPeriod>[] = [
   { value: 'weekly', label: 'Weekly' },
   { value: 'monthly', label: 'Monthly' },
@@ -57,12 +56,16 @@ export default function BudgetManager({
   onDeleteBudget,
 }: BudgetManagerProps) {
   const money = useMoney();
-  const [category, setCategory] = useState(EXPENSE_CATEGORIES[0]);
+  const [chosen, setCategory] = useState('');
   const [amount, setAmount] = useState('');
   const [period, setPeriod] = useState<BudgetPeriod>('monthly');
   const [startDate, setStartDate] = useState(todayISO());
   const [endDate, setEndDate] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
+  // A budget being edited may use a hidden category: keep offering that one.
+  const edited = budgets.find((budget) => budget.id === editingId)?.category;
+  const options = categoryNames(useCategoryStore().categories, 'expense', edited);
+  const category = options.includes(chosen) ? chosen : options[0] ?? '';
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   // BUG-027: deleting a budget asks first, like deleting a transaction.
@@ -99,7 +102,7 @@ export default function BudgetManager({
 
   const resetForm = () => {
     setEditingId(null);
-    setCategory(EXPENSE_CATEGORIES[0]);
+    setCategory('');
     setAmount('');
     setPeriod('monthly');
     setStartDate(todayISO());
@@ -155,7 +158,7 @@ export default function BudgetManager({
       <form onSubmit={handleSubmit} noValidate className="grid grid-cols-1 gap-3 mb-4 sm:grid-cols-2 lg:grid-cols-12">
         <label className="md:col-span-2 flex flex-col gap-1 text-[10px] uppercase tracking-widest text-[#A3A8B0]">
           Category
-          <FilterDropdown label="Budget category" value={category} options={CATEGORY_SELECT_OPTIONS} onChange={setCategory} />
+          <FilterDropdown label="Budget category" value={category} options={options.length > 0 ? options.map((option) => ({ value: option, label: option })) : [{ value: '', label: 'All hidden' }]} onChange={setCategory} />
         </label>
         <label className="md:col-span-2 flex flex-col gap-1 text-[10px] uppercase tracking-widest text-[#A3A8B0]">
           Amount

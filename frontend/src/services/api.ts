@@ -1,4 +1,5 @@
 import type { Budget, BudgetInput, DashboardData, FinancialPeriod, TransactionInput, TransactionUpdateInput } from '../types/transaction';
+import type { Category } from '../utils/categories';
 import { requestApi, type RequestMessages } from './http';
 import { requestIdentity, type BackendIdentity, type IdentityRequestOptions } from './identity';
 export type { BackendIdentity } from './identity';
@@ -96,6 +97,35 @@ export async function fetchSecureDashboardData(
   return secureRequest(accessToken, `/api/secure/data${periodQuery(period)}`, {
     failed: 'Unable to load dashboard data', unavailable: "We couldn't reach the server.",
   }, json<DashboardData>);
+}
+
+export async function fetchSecureCategories(
+  accessToken: string | null | undefined,
+): Promise<{ categories: Category[]; editable: boolean }> {
+  return secureRequest(accessToken, '/api/secure/categories', { failed: 'Unable to load categories' }, json<{ categories: Category[]; editable: boolean }>);
+}
+
+const readCategory = async (response: Response) => (await json<{ category: Category }>(response)).category;
+
+/** Safe to repeat: a name the user already has is returned, not added twice. */
+export async function createSecureCategory(
+  accessToken: string | null | undefined, name: string, type: Category['type'],
+): Promise<Category> {
+  return secureRequest(accessToken, '/api/secure/categories', {
+    failed: 'This name cannot be used. Try 1 to 30 letters or numbers.',
+    unavailable: "We couldn't confirm this was added. Try again: it won't be added twice.",
+    conflict: 'You already have 50 categories of your own, which is the most allowed.',
+  }, readCategory, 'POST', { name, type });
+}
+
+export async function updateSecureCategory(
+  accessToken: string | null | undefined, id: string, changes: { name?: string; hidden?: boolean },
+): Promise<Category> {
+  return secureRequest(accessToken, `/api/secure/categories/${id}`, {
+    failed: 'This change was not accepted. Names need 1 to 30 letters or numbers.',
+    unavailable: "We couldn't confirm this change. Try again.",
+    conflict: 'You already have a category with this name.',
+  }, readCategory, 'PATCH', changes);
 }
 
 export type ExportKind = 'csv' | 'json';

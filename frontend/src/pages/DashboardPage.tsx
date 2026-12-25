@@ -4,6 +4,7 @@ import { downloadBlob } from '../components/activity/download';
 import { MetricCard } from '../components/ui/Card';
 import EntryFailureNotice from '../components/ui/EntryFailureNotice';
 import MoreScreens from '../components/ui/MoreScreens';
+import NewCategory from '../components/ui/NewCategory';
 import NavIcon from '../components/ui/NavIcon';
 import SyncNotice from '../components/ui/SyncNotice';
 import { ApiRequestError, isUnconfirmedWrite } from '../services/http';
@@ -21,7 +22,7 @@ import type {
 import type { LoadMonth } from '../hooks/usePreviousMonth';
 import type { SaveResult } from '../hooks/useTransactions';
 import type { ExportKind } from '../services/api';
-import { categoriesFor } from '../utils/categories';
+import { CategoriesContext, DEFAULT_CATEGORY_STORE, categoryNames, useCategoryStore, type CategoryStore } from '../utils/categories';
 import { currentMonthKey, monthDateFromKey, monthKeysAround, monthName, shiftMonthKey, todayISO } from '../utils/date';
 import { compactPaise, parseMoneyInput, ratio, sumPaise, toPaise, type Paise } from '../utils/money';
 import { MoneyFormatContext, loadMoneyFormat, saveMoneyFormat, useMoney, type FormatMoney, type MoneyFormat } from '../utils/moneyFormat';
@@ -63,6 +64,7 @@ interface DashboardPageProps {
   onExport?: (kind: ExportKind) => Promise<Blob>;
   /** Reads another month, for comparison only. */
   loadMonth?: LoadMonth;
+  categories?: CategoryStore;
 }
 
 const NAV: { id: Screen; label: string }[] = [
@@ -287,7 +289,7 @@ function AddTransactionDialog({
   const { currency } = useContext(MoneyFormatContext);
   const [type, setType] = useState<TransactionType>('expense');
   const [amount, setAmount] = useState('');
-  const [category, setCategory] = useState('food');
+  const [chosen, setCategory] = useState('');
   const [date, setDate] = useState(todayISO());
   const [note, setNote] = useState('');
   const [keepOpen, setKeepOpen] = useState(false);
@@ -297,6 +299,9 @@ function AddTransactionDialog({
   const form = useRef(0);
   // A save was sent and has not been confirmed: the entry may already exist.
   const unresolved = useRef(false);
+  // The choice may have been hidden meanwhile, or belong to the other type.
+  const options = categoryNames(useCategoryStore().categories, type);
+  const category = options.includes(chosen) ? chosen : options[0] ?? '';
   const categoryBudgets = budgets.filter((budget) => budget.category === category && budget.active !== false);
   const matchingBudget = categoryBudgets.find((budget) => budget.period === 'monthly') ?? categoryBudgets[0];
   const matchingRemaining = matchingBudget ? toPaise(matchingBudget.remaining) : 0;
@@ -324,6 +329,10 @@ function AddTransactionDialog({
     }
     if (!date) {
       setError('Choose a date.');
+      return;
+    }
+    if (!category) {
+      setError('Choose or add a category.');
       return;
     }
     const thisForm = form.current;
@@ -354,7 +363,7 @@ function AddTransactionDialog({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="add-transaction-title">
-      <form onSubmit={save} className="w-full max-w-xl rounded-lg border border-[#353A42] bg-[#111317] p-5 shadow-2xl" noValidate>
+      <form onSubmit={save} className="max-h-full w-full max-w-xl overflow-y-auto rounded-lg border border-[#353A42] bg-[#111317] p-5 shadow-2xl" noValidate>
         <div className="mb-5 flex items-center justify-between">
           <div className="grid grid-cols-2 rounded-md border border-[#353A42] p-1">
             {(['expense', 'income'] as TransactionType[]).map((option) => (
@@ -363,7 +372,7 @@ function AddTransactionDialog({
                 type="button"
                 onClick={() => {
                   setType(option);
-                  setCategory(categoriesFor(option)[0]);
+                  setCategory('');
                 }}
                 className={`rounded px-5 py-2 text-xs font-bold uppercase tracking-[0.12em] ${type === option ? 'bg-[#ECEAE4] text-[#111317]' : 'text-[#A3A8B0]'}`}
               >
@@ -390,7 +399,7 @@ function AddTransactionDialog({
         <div className="mt-4">
           <div className="mb-2 text-[10px] uppercase tracking-[0.14em] text-[#A3A8B0]">Category</div>
           <div className="flex flex-wrap gap-2">
-            {categoriesFor(type).map((option) => (
+            {options.map((option) => (
               <button
                 key={option}
                 type="button"
@@ -400,7 +409,9 @@ function AddTransactionDialog({
                 {option}
               </button>
             ))}
+            <NewCategory key={type} type={type} onAdded={setCategory} />
           </div>
+          {options.length === 0 && <p className="mt-2 text-xs text-[#F2B544]">Every {type} category is hidden. Show one in Settings, or add a new one.</p>}
           {matchingBudget && type === 'expense' && (
             <p className="mt-2 text-xs text-[#A3A8B0]">
               {matchingRemaining < 0
@@ -762,6 +773,7 @@ function TransactionCalendar({ txns, selectedMonth, selectedDay, onSelect }: { t
 function EditTransactionDialog({ transaction, onClose, onSave }: { transaction: Transaction; onClose: () => void; onSave: (transaction: TransactionUpdateInput) => Promise<void> }) {
   const [amount, setAmount] = useState(String(transaction.amount));
   const [category, setCategory] = useState(transaction.category);
+  const { categories } = useCategoryStore();
   const [date, setDate] = useState(transaction.date);
   const [note, setNote] = useState(transaction.note || '');
   const [error, setError] = useState('');
@@ -786,12 +798,12 @@ function EditTransactionDialog({ transaction, onClose, onSave }: { transaction: 
   };
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="edit-title">
-      <form onSubmit={submit} className="w-full max-w-lg rounded-lg border border-[#353A42] bg-[#111317] p-5" noValidate>
+      <form onSubmit={submit} className="max-h-full w-full max-w-lg overflow-y-auto rounded-lg border border-[#353A42] bg-[#111317] p-5" noValidate>
         <h2 id="edit-title" className="mb-4 text-lg font-bold text-white">Edit transaction</h2>
         <div className="grid gap-3 md:grid-cols-2">
           <label className="text-[10px] uppercase tracking-[0.14em] text-[#A3A8B0]">Amount<input value={amount} onChange={(e) => setAmount(e.target.value)} type="number" min="0" step="0.01" className="mt-2 h-11 w-full rounded border border-[#353A42] bg-black px-3 text-white" /></label>
           <label className="text-[10px] uppercase tracking-[0.14em] text-[#A3A8B0]">Date<input value={date} onChange={(e) => setDate(e.target.value)} type="date" className="mt-2 h-11 w-full rounded border border-[#353A42] bg-black px-3 text-white" /></label>
-          <label className="text-[10px] uppercase tracking-[0.14em] text-[#A3A8B0]">Category<select value={category} onChange={(e) => setCategory(e.target.value)} className="mt-2 h-11 w-full rounded border border-[#353A42] bg-black px-3 text-white">{categoriesFor(transaction.type).map((cat) => <option key={cat}>{cat}</option>)}</select></label>
+          <label className="text-[10px] uppercase tracking-[0.14em] text-[#A3A8B0]">Category<select value={category} onChange={(e) => setCategory(e.target.value)} className="mt-2 h-11 w-full rounded border border-[#353A42] bg-black px-3 text-white">{categoryNames(categories, transaction.type, transaction.category).map((cat) => <option key={cat}>{cat}</option>)}</select></label>
           <label className="text-[10px] uppercase tracking-[0.14em] text-[#A3A8B0]">Note<input value={note} onChange={(e) => setNote(e.target.value)} className="mt-2 h-11 w-full rounded border border-[#353A42] bg-black px-3 text-white" /></label>
         </div>
         {error && <div role="alert" className="mt-4 text-xs text-[#FF7A6B]">{error}</div>}
@@ -889,6 +901,7 @@ export default function DashboardPage({
   onChangePassword,
   onExport,
   loadMonth,
+  categories = DEFAULT_CATEGORY_STORE,
 }: DashboardPageProps) {
   const [screen, setScreen] = useState<Screen>('overview');
   const [ownMonth, setOwnMonth] = useState(currentMonthKey);
@@ -913,6 +926,7 @@ export default function DashboardPage({
   };
 
   return (
+    <CategoriesContext.Provider value={categories}>
     <MoneyFormatContext.Provider value={format}>
     <div className="min-h-screen bg-[#0B0D10] font-mono text-[#ECEAE4] selection:bg-[#4ADE80] selection:text-black">
       <div className="flex min-h-screen">
@@ -966,5 +980,6 @@ export default function DashboardPage({
       <AppToast message={toast} />
     </div>
     </MoneyFormatContext.Provider>
+    </CategoriesContext.Provider>
   );
 }

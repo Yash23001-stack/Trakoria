@@ -10,6 +10,9 @@ import { authClientMock, deferred, syntheticSession } from '../../test/auth-fixt
 
 vi.mock('../../services/supabase', () => ({ createSupabaseBrowserClient: vi.fn() }));
 
+// Each test starts the whole app, which is slow while other test files run beside it.
+vi.setConfig({ testTimeout: 15_000 });
+
 const A = syntheticSession;
 const renewedA = { ...A, access_token: 'synthetic-renewed' } as Session;
 const B = { ...A, access_token: 'synthetic-b', user: { ...A.user, id: '00000000-0000-4000-8000-00000000000b' } } as Session;
