@@ -107,10 +107,22 @@ class BudgetCreate(BaseModel):
     start_date: date_type
     end_date: date_type | None = None
 
+    @model_validator(mode="after")
+    def _custom_has_an_end(self):
+        if self.period == "custom" and self.end_date is None:
+            raise ValueError("A custom budget needs an end date.")
+        return self
+
 
 class BudgetUpdate(BaseModel):
     category: str | None = Field(default=None, min_length=1)
     amount: Money | None = None
     period: Literal["weekly", "monthly", "yearly", "custom"] | None = None
     start_date: date_type | None = None
-    end_date: date_type | None = None
+    end_date: date_type | None = None  # sent as null: remove the end date
+
+    @model_validator(mode="after")
+    def _custom_keeps_an_end(self):
+        if self.period == "custom" and "end_date" in self.model_fields_set and self.end_date is None:
+            raise ValueError("A custom budget needs an end date.")
+        return self

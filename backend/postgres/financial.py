@@ -48,6 +48,7 @@ PAGE_SIZE = 1000
 MAX_LIST_ROWS = 1_000_000
 _CONTENT_RANGE_TOTAL = re.compile(r"^(?:\d+-\d+|\*)/(\d+)$")
 POOL_SIZE = 32
+MAX_PARALLEL_MONTHS = 60
 
 
 def _new_session() -> requests.Session:
@@ -433,6 +434,10 @@ def _evaluation_rows(client: SupabaseRestClient, start: date, end_exclusive: dat
     chunks: list[tuple[date, date]] = []
     cursor = start
     while cursor < end_exclusive:
+        if len(chunks) == MAX_PARALLEL_MONTHS:
+            # A long or open-ended budget (BUG-041): one paged read instead.
+            chunks = [(start, end_exclusive)]
+            break
         next_month = date(cursor.year + (cursor.month == 12), cursor.month % 12 + 1, 1)
         chunks.append((cursor, min(next_month, end_exclusive)))
         cursor = next_month
@@ -679,8 +684,8 @@ def update_budget(client: SupabaseRestClient, budget_id: str, budget: BudgetUpda
         payload["period"] = budget.period
     if budget.start_date is not None:
         payload["start_date"] = budget.start_date.isoformat()
-    if budget.end_date is not None:
-        payload["end_date"] = budget.end_date.isoformat()
+    if "end_date" in budget.model_fields_set:
+        payload["end_date"] = budget.end_date.isoformat() if budget.end_date else None
     if budget.category is not None:
         payload["category_id"] = _find_category(client, budget.category, "expense")["id"]
 
