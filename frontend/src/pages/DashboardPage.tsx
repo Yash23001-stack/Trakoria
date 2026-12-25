@@ -2,6 +2,7 @@ import { FormEvent, useMemo, useRef, useState, type ReactNode } from 'react';
 import BudgetManager from '../components/BudgetManager';
 import { downloadBlob } from '../components/activity/download';
 import EntryFailureNotice from '../components/ui/EntryFailureNotice';
+import MoreScreens from '../components/ui/MoreScreens';
 import SyncNotice from '../components/ui/SyncNotice';
 import { ApiRequestError, isUnconfirmedWrite } from '../services/http';
 import FilterDropdown, { type SelectOption } from '../components/ui/FilterDropdown';
@@ -220,6 +221,9 @@ function TopBar({
   );
 }
 
+// Reached through "More" on phones, so "More" stays highlighted for them.
+const UNDER_MORE: readonly Screen[] = ['settings', 'insights', 'data'];
+
 function MobileNav({ active, onNavigate, onAdd }: { active: Screen; onNavigate: (screen: Screen) => void; onAdd: () => void }) {
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-[#252930] bg-[#0B0D10] px-3 py-2 lg:hidden" aria-label="Mobile primary">
@@ -237,7 +241,7 @@ function MobileNav({ active, onNavigate, onAdd }: { active: Screen; onNavigate: 
           className={`mx-auto flex h-12 min-w-12 items-center justify-center rounded-full px-3 text-[11px] font-bold uppercase tracking-[0.08em] ${
             id === 'add'
               ? 'bg-[#4ADE80] text-[#06130A]'
-              : active === id
+              : active === id || (id === 'settings' && UNDER_MORE.includes(active))
                 ? 'text-[#ECEAE4]'
                 : 'text-[#858B95]'
           }`}
@@ -1048,6 +1052,7 @@ export default function DashboardPage({
             )}
             {screen === 'insights' && <InsightsScreen txns={monthTxns} budgets={budgets} currency={currency} />}
             {screen === 'data' && <DataScreen accountEmail={accountEmail} identityVerified={identityVerified} currency={currency} onExport={onExport} />}
+            {screen === 'settings' && <MoreScreens onOpen={setScreen} />}
             {screen === 'settings' && (
               <SettingsScreen
                 email={accountEmail}
