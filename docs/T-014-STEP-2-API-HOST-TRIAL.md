@@ -2,6 +2,8 @@
 
 Written 2026-12-25 on `dev` over `ccb6387`. Local work with generated data only. Nothing was deployed, and the live API, database and DNS were not touched.
 
+> **Paused by the owner on 2026-12-25** until beta feedback and real performance needs justify it. Kept as it is; nothing here is in use.
+
 ## 1. Result
 
 | Option | Verdict |

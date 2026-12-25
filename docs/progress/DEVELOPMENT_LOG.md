@@ -3255,3 +3255,18 @@ Approved by the owner. On `dev` over `ccb6387`, uncommitted. Local only, generat
 - **Not run:** any real deployment, wake-up time, real network or database. Frontend and backend test suites were not rerun because their code did not change.
 - **Found:** BUG-041 and BUG-042 in the current API. Not fixed yet.
 - Details and milestones: `docs/T-014-STEP-2-API-HOST-TRIAL.md`.
+
+## 2026-12-25 - Private beta, milestone 1
+
+The owner paused the hosting migration and asked for a beta with 5 to 10 testers. On `dev` over `d93cbcc`, uncommitted. No migration, dependency, hosting, DNS or production data change. The live project was only asked for its public sign-in settings.
+
+- **Assessment, blockers and plan:** `docs/beta/BETA_READINESS.md`. Tester guide and feedback form are beside it.
+- **Help & feedback** (`HelpScreen.tsx`, `FeedbackForm.tsx`, `utils/feedback.ts`): short explanations, privacy facts, and a report the tester shares or copies. It adds version, screen size and browser, shows everything first, and sends nothing by itself. `VITE_FEEDBACK_EMAIL` (optional, public) adds an email button. The version is the commit Cloudflare Pages builds.
+- **Privacy facts before sign-in** (`PrivacyFacts.tsx`).
+- **Fixed:** BUG-041, BUG-043, BUG-044, BUG-045. The Transactions screen no longer promises an import that does not exist, and exports are no longer called a full backup.
+- **Backup tool** (`scripts/backup_database.py`, `docs/BACKUP_AND_RESTORE.md`): copies accounts and financial data, then proves the copy by restoring it into a temporary local server.
+- **Isolation between users:** `test_user_isolation_postgres.py` covers transactions and budgets on a real local PostgreSQL server.
+- **Evidence:** frontend 469 passed (181 + 288, one after the other); backend 485 passed, 49 skipped; opt-in PostgreSQL tests 45 passed; database contracts 121 passed. ESLint, TypeScript and Vite build: exit 0. The new tests for BUG-041 and BUG-043 to BUG-045 fail without their fixes. Walkthrough in Chrome at 375 px with a synthetic new user: no sideways scrolling, no page errors.
+- **During testing,** a safety copy failed and two deliberate breaks stayed in the working files for a few minutes. They were reversed, the diff was read, and all frontend checks were repeated afterwards.
+- **Not run:** the backup against the hosted project, a new tester's Google sign-in, an iPhone, sharing from a real phone, email delivery.
+- **Open for milestone 2:** BUG-046 to BUG-049.
