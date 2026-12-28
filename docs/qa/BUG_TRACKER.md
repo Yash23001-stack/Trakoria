@@ -70,6 +70,7 @@ Retested on 2026-12-19 against `dev` at `5e6b0c0` and against production (`trako
 | BUG-047 | new | A double tap on Delete sends the request twice | P3 | Frontend | FIXED ON DEV | Reproduced on 2026-12-25: the second request gets 404. The entry is deleted once; no wrong data. Budgets are protected already. | Fixed 2026-12-25: the second tap is ignored until an answer arrives. Test: `FirstDay.test.tsx`; it fails without the fix. |
 | BUG-048 | new | Edit and Delete are hard to hit on phones | P2 | Frontend / mobile | FIXED ON DEV | Measured on 2026-12-25 at 375 px: 17 px high, side by side. Deleting still asks first. | Fixed 2026-12-25: 44 px high, measured in Chrome at 375 px. Test: `FirstDay.test.tsx`. |
 | BUG-049 | new | Text fields are small enough to make iPhone Safari zoom | P2 | Frontend / mobile | FIXED ON DEV | Measured on 2026-12-25: fields use 12 to 14 px text; Safari zooms below 16 px. Not seen on a device. | Changed 2026-12-25: 16 px text in every field on touch screens, measured in Chrome. Confirm on an iPhone. Test: `installable.test.js`. |
+| BUG-050 | new | A future month is shown as fully passed | P3 | Frontend | FIXED ON DEV | Found on 2026-12-28 by reading the code. Overview treated every month except the current one as finished, so a future month showed "Month 100%" and "On pace". The projection was not affected. | Fixed 2026-12-28: it shows 0% and "Not started". Test: `DashboardBudgetDisplay.test.tsx`. |
 
 ## Fixed on `dev`, released in 2026-12-RC1 (`2790ae8`)
 

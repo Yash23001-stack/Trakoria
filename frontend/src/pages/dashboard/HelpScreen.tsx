@@ -10,6 +10,7 @@ const BASICS = [
   ['Categories', 'Groups such as Food or Rent. Add, rename or hide your own in Settings.'],
   ['Budgets', 'A spending limit for one category. Only expenses from the budget\'s start date onwards count.'],
   ['Left to spend', 'Your monthly budgets minus what you spent in those categories. It is not your bank balance.'],
+  ['On pace and over pace', 'Whether you would stay within your budget if you keep spending like this. It compares the share you used with the share of days that have passed.'],
   ['Insights', 'Where your money went this month, compared with the same days of last month.'],
 ] as const;
 

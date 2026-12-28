@@ -1,5 +1,6 @@
 import { FormEvent, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import BudgetManager from '../components/BudgetManager';
+import PaceBadge from '../components/budgets/PaceBadge';
 import { downloadBlob } from '../components/activity/download';
 import { MetricCard } from '../components/ui/Card';
 import EntryFailureNotice from '../components/ui/EntryFailureNotice';
@@ -23,6 +24,7 @@ import type {
 import type { LoadMonth } from '../hooks/usePreviousMonth';
 import type { SaveResult } from '../hooks/useTransactions';
 import type { ExportKind } from '../services/api';
+import { explainPace, monthElapsed, paceOf } from '../utils/budgetPace';
 import { CategoriesContext, DEFAULT_CATEGORY_STORE, categoryNames, useCategoryStore, type CategoryStore } from '../utils/categories';
 import { currentMonthKey, monthDateFromKey, monthKeysAround, monthName, shiftMonthKey, todayISO } from '../utils/date';
 import { compactPaise, parseMoneyInput, ratio, sumPaise, toPaise, type Paise } from '../utils/money';
@@ -93,14 +95,6 @@ function isSameMonth(date: string, monthKey: string) {
 function displayAmount(transaction: Transaction, money: FormatMoney) {
   const value = money(Math.abs(toPaise(transaction.amount)), { decimals: true });
   return `${transaction.type.toLowerCase() === 'income' ? '+' : '-'}${value}`;
-}
-
-function monthProgress(monthKey: string) {
-  const today = new Date();
-  const { year, month } = monthDateFromKey(monthKey);
-  const days = new Date(year, month + 1, 0).getDate();
-  if (today.getFullYear() !== year || today.getMonth() !== month) return 1;
-  return Math.max(1 / days, today.getDate() / days);
 }
 
 function budgetRisk(budget: Budget) {
@@ -473,11 +467,10 @@ function OverviewScreen({
   const outside = summary ? toPaise(summary.spent_outside_budgets) : spent - budgetSpent;
   const overlapping = summary?.overlapping_budget_ids ?? [];
   const usedPct = ratio(budgetSpent, totalBudget) * 100;
-  const progress = monthProgress(selectedMonth);
-  const projected = progress > 0 ? Math.round(budgetSpent / progress) : budgetSpent;
-  const pace = remaining < 0 ? { label: 'Over budget', style: 'border-[#5A2320] bg-[#1A0F0E] text-[#FF7A6B]' }
-    : projected > totalBudget ? { label: 'Over pace', style: 'border-[#5A4718] bg-[#1C180E] text-[#F2B544]' }
-      : { label: 'On pace', style: 'border-[#1F5A35] bg-[#0E1611] text-[#4ADE80]' };
+  const pace = paceOf(budgetSpent, totalBudget, monthElapsed(selectedMonth, todayISO()));
+  const { projected } = pace;
+  const progress = pace.elapsed.share;
+  const planned = monthlyBudgets.length === 1 ? `your ${monthlyBudgets[0].category} budget` : 'your monthly budgets';
   const recent = [...txns].sort(byDateDesc).slice(0, 5);
 
   return (
@@ -487,7 +480,7 @@ function OverviewScreen({
         <section className="rounded-xl border border-[#252930] bg-[#111317] p-6">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-[11px] uppercase tracking-[0.16em] text-[#A3A8B0]">Left to spend</h2>
-            {totalBudget > 0 && <span className={`rounded-full border px-3 py-1 text-[11px] font-bold uppercase ${pace.style}`}>{pace.label}</span>}
+            {totalBudget > 0 && <PaceBadge pace={pace} />}
           </div>
           <div className={`mt-5 text-5xl font-black ${remaining < 0 ? 'text-[#FF7A6B]' : 'text-[#ECEAE4]'}`}>
             {totalBudget > 0 ? (remaining < 0 ? `Over by ${money(-remaining)}` : money(remaining)) : 'No budget'}
@@ -505,8 +498,9 @@ function OverviewScreen({
               </div>
               <div className="mt-2 flex justify-between text-[11px] uppercase tracking-[0.08em] text-[#A3A8B0]">
                 <span className={usedPct > 100 ? 'text-[#FF7A6B]' : undefined}>Spent {Math.round(usedPct)}%</span>
-                <span className="text-[#F2B544]">Month {Math.round(progress * 100)}%</span>
+                <span className="text-[#F2B544]">Month {Math.round(progress * 100)}% passed</span>
               </div>
+              <p className="mt-3 text-sm text-[#ECEAE4]">{explainPace(pace, budgetSpent, totalBudget, planned, money)}</p>
             </div>
           )}
         </section>
@@ -514,7 +508,7 @@ function OverviewScreen({
           <MetricCard label="Spent" value={money(spent)} note={`${expenses.length} ${expenses.length === 1 ? 'expense' : 'expenses'} this month`} />
           <MetricCard label="Income" value={money(earned)} note={`${income.length} income ${income.length === 1 ? 'entry' : 'entries'}`} tone="income" />
           <MetricCard label="Net cash flow" value={`${earned - spent >= 0 ? '+' : ''}${money(earned - spent)}`} note="income - expenses" tone={earned < spent ? 'bad' : 'good'} />
-          <MetricCard label="Projected spend" value={totalBudget > 0 ? money(projected) : 'Needs budget'} note={totalBudget > 0 ? `${money(projected - totalBudget)} vs monthly budgets` : 'Projection appears after a monthly budget exists'} tone={projected > totalBudget ? 'bad' : 'muted'} />
+          <MetricCard label="Projected spend" value={totalBudget > 0 ? money(projected) : 'Needs budget'} note={totalBudget > 0 ? projected > totalBudget ? `${money(projected - totalBudget)} over your monthly budgets at this rate` : `${money(totalBudget - projected)} under your monthly budgets at this rate` : 'Projection appears after a monthly budget exists'} tone={projected > totalBudget ? 'bad' : 'muted'} />
         </div>
       </div>
 

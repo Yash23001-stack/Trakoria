@@ -55,3 +55,9 @@ export function monthName(monthKey: string, style: 'long' | 'short' = 'long'): s
   const { year, month } = monthDateFromKey(monthKey);
   return new Date(year, month, 1).toLocaleString('en-IN', { month: style });
 }
+
+/** "1 Oct 2026" for a YYYY-MM-DD date; anything else is shown as it is, e.g. a year still being typed. */
+export function dayLabel(date: string): string {
+  if (!/^\d{4}-(0[1-9]|1[0-2])-\d{2}(T|$)/.test(date)) return date;
+  return `${Number(date.slice(8, 10))} ${monthName(date.slice(0, 7), 'short')} ${date.slice(0, 4)}`;
+}

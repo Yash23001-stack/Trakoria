@@ -80,6 +80,37 @@ describe('budget figures on the dashboard', () => {
     expect(screen.getByText(/of ₹1,000 budgeted across 1 monthly budget$/)).toBeInTheDocument();
   });
 
+  const withSpend = (spent: string, left: string) => config({
+    budgetItems: [{ ...food, spent, remaining: left }],
+    summary: { ...config().summary!, monthly_budget_spent: spent, left_to_spend: left },
+  });
+
+  it('explains over pace with the real figures', () => {
+    renderPage(withSpend('800.00', '200.00'));
+    expect(screen.getByText('Over pace')).toBeInTheDocument();
+    // 15 of 31 days: 48%. 800 / (15 / 31) = 1653.33.
+    expect(screen.getByText("You've used 80% of your food budget, but only 48% of the month has passed. You're spending faster than planned. At this rate you would spend about ₹1,654.")).toBeInTheDocument();
+    expect(screen.getByText('₹653 over your monthly budgets at this rate')).toBeInTheDocument();
+  });
+
+  it('explains on pace, and shows the same label on the Budgets screen', async () => {
+    const user = userEvent.setup();
+    renderPage(withSpend('250.00', '750.00'));
+    const sentence = "You've used 25% of your food budget, and 48% of the month has passed. You're spending within your plan.";
+    expect(screen.getByText('On pace')).toBeInTheDocument();
+    expect(screen.getByText(sentence)).toBeInTheDocument();
+    await user.click(screen.getAllByRole('button', { name: /budgets/i })[0]);
+    expect(screen.getByText('On pace')).toBeInTheDocument();
+    expect(screen.getByText(sentence)).toBeInTheDocument();
+  });
+
+  it('does not call a future month finished (BUG-050)', () => {
+    renderPage({ ...withSpend('0.00', '1000.00'), month: '2026-11' }, { selectedMonth: '2026-11', onMonthChange: vi.fn() });
+    expect(screen.getByText('Not started')).toBeInTheDocument();
+    expect(screen.getByText('Month 0% passed')).toBeInTheDocument();
+    expect(screen.getByText("The month hasn't started yet.")).toBeInTheDocument();
+  });
+
   it('lists spend outside budgets separately', () => {
     renderPage(config());
     expect(screen.getByText('₹880 spent outside budgets')).toBeInTheDocument();
@@ -126,7 +157,7 @@ describe('budget figures on the dashboard', () => {
     await user.click(screen.getAllByRole('button', { name: /budgets/i })[0]);
     expect(screen.getByText('₹355.30 over')).toBeInTheDocument();
     expect(screen.getByText(/Spent ₹1,355.30 · 136%/)).toBeInTheDocument();
-    expect(screen.getByText('Counting 2026-10-01 to 2026-10-31')).toBeInTheDocument();
+    expect(screen.getByText('Counting 1 Oct 2026 to 31 Oct 2026')).toBeInTheDocument();
     expect(screen.getByText('Not active in this month')).toBeInTheDocument();
   });
 

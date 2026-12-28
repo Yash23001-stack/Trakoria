@@ -3320,3 +3320,19 @@ On `dev` over `351ebe4`, uncommitted, together with the support form above. No r
 - **Browser, mock provider, real security headers:** form on at 375 and 1280 px, form off at 375 px, and the text before sign-in: PASS. No sideways scrolling. With the form off, no request to Web3Forms.
 - **Not run:** backend tests (unchanged), a real phone, the form on the live site.
 - **Left to the owner:** commit, merge, check the live privacy text, then set `VITE_WEB3FORMS_ACCESS_KEY` in Cloudflare and send one test.
+
+## 2026-12-28 - TTU-001 phase 2: budget clarity
+
+Requested by the owner after beta feedback: creating budgets, how they work, and "on pace" were unclear. On `dev` over `9e1a48c`, uncommitted. Frontend only. No dependency, API, database, hosting or production change.
+
+- **Creating:** the empty state says what a budget is and why to have one. The form asks for category, amount and period, each with a short hint. Dates are filled in and stay behind "Change dates", except for a custom budget and when editing. A sentence built from the typed values says what the budget will do. A saved budget is confirmed.
+- **Budgets screen:** budgets come first, the form after them, with "+ New budget" at the top. Each card shows amount, spent, left, percentage, time passed, pace and one explanation from the user's figures. "What do on pace and over pace mean?" opens a short guide. Edit now moves to the form; on a phone it used to fill a form that was off screen.
+- **Overview:** the same explanation under "Left to spend", and "Projected spend" says over or under. Help & feedback explains pace.
+- **Pace rule, unchanged:** projected = spent / share of days passed, counting today. Over budget: spent is above the budget. Over pace: projected is above the budget. Otherwise on pace. It moved from `DashboardPage.tsx` to `utils/budgetPace.ts`; a test compares it with the old formula for every day of a month.
+- **Gap found:** pace existed only for all monthly budgets together. Each budget now uses the same rule: monthly over the whole calendar month, as on Overview; weekly, yearly and custom over the dates the API counted.
+- **Labels:** a finished period says "Within budget" instead of "On pace". A future one says "Not started" (BUG-050).
+- **Files:** new `components/budgets/` (`BudgetCard`, `BudgetForm`, `PaceBadge`, `PaceGuide`), `utils/budgetPace.ts` and two test files. Changed `BudgetManager.tsx`, `DashboardPage.tsx`, `HelpScreen.tsx`, `utils/date.ts` and three test files.
+- **Evidence:** `npx vitest run --shard=1/2 --maxWorkers=3` and `--shard=2/2 --maxWorkers=3`, side by side: 551 passed (245 + 306). Backend budget, money and month tests: 206 passed; no backend file changed. ESLint, TypeScript, Vite build and `git diff --check`: exit 0. Three older assertions changed because dates now read "1 Oct 2026".
+- **Browser, synthetic data in memory, no API:** add, edit, delete, past and future month at 375 px; the Budgets screen at 1280 px. No sideways scrolling, no page errors, controls at least 40 px high.
+- **Not run:** the signed-in app with the real API, a real phone, an iPhone, a screen reader.
+- **Known limits:** one large early payment, such as rent, shows "Over pace". On the first days of a period small amounts do too. A monthly budget that starts or ends mid-month is still measured against the whole month. A custom budget without an end date (older data) shows no pace.
