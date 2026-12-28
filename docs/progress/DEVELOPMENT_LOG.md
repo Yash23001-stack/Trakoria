@@ -3287,3 +3287,36 @@ On `dev` over `a8dc6b9`, uncommitted. Frontend only. No dependency, API, databas
 
 - **PASS (owner-run):** `scripts/backup_database.py` copied the five tables from the hosted project over the session pooler and restored them in full into a temporary local server. The file is outside the repository.
 - **Not done:** a second copy away from this computer, and a restore into a hosted project.
+
+## 2026-12-28 - TTU-001 phase 1: support form (switched off)
+
+Requested by the owner after beta feedback. On `dev` over `351ebe4`, uncommitted. No dependency, API, database, hosting or production setting change. Setup, privacy and limits: `docs/SUPPORT_FORM.md`.
+
+- **Files:** new `SupportForm.tsx`, `services/support.ts`, `utils/support.ts` and two test files. Changed `HelpScreen.tsx`, `DashboardPage.tsx` (passes the account email for the "use my account email" button), `_headers` (one address in `connect-src`), its test, and `.env.example`.
+- **Design:** the browser sends to Web3Forms, because its free plan refuses servers. Setting: `VITE_WEB3FORMS_ACCESS_KEY`, public by design. Without it the form is not offered and the earlier share or copy form stays.
+- **Behaviour:** success only for status 200 with `success: true`. One request per tap and per minute. After a failure the text stays, with email and copy as other ways. The console gets the result and status only.
+- **Evidence:** frontend 514 passed (216 + 298, one after the other). ESLint, TypeScript and two Vite builds: exit 0. The build without a key contains no key; neither build contains server secrets. Backend not rerun: unchanged.
+- **Browser:** the production build with its real security headers in Chrome at 375 and 1280 px, every outside request answered by a mock: sent, double tap, repeat within a minute, refusal, no connection. The payload held no session, email or financial data. No sideways scrolling and no blocked requests.
+- **During testing** a message read "couldn't confirm that your request was sent", which could be misread as sent; it was reworded.
+- **Not run:** any request to Web3Forms, email delivery, retention setting, a real phone.
+- **Open:** whether Web3Forms accepts `trakoria.pages.dev`; privacy text naming Web3Forms before activation.
+
+## 2026-12-28 - TTU-001 phase 1: one approved delivery test
+
+- The owner created a Web3Forms key and approved one test request with made-up text. It was sent once from `https://trakoria.pages.dev` in a temporary Chrome window, with the site's content policy bypassed in that window only. The live site and its settings were not changed.
+- **PASS:** the browser's preflight and the request got 200; Web3Forms answered `success: true`. Its free plan accepts this address today.
+- **PASS (owner-confirmed):** the email arrived in the support inbox.
+- **Not confirmed:** the retention setting.
+- The form stays off until the privacy text names Web3Forms and Gmail. The key is not in the repository.
+
+## 2026-12-28 - TTU-001 phase 1: privacy disclosure and final checks
+
+On `dev` over `351ebe4`, uncommitted, together with the support form above. No request was sent to Web3Forms in this step.
+
+- **Retention:** the owner set 7 days in Web3Forms and read it back. It is one constant, `SUPPORT_RETENTION`.
+- **Disclosure:** two points added to `PrivacyFacts.tsx`, shown in Help & feedback and before sign-in, whether the form is on or off. The form's own "What is sent" text gives the same period. It says deletion can take a few days longer, as Web3Forms states.
+- **Review, no defect found:** form off without a valid key; key not in the files or the Git history; destination `trakoria.support@gmail.com`; success only on a confirmed answer; no financial, account or session data in the request; share or copy form unchanged.
+- **Evidence:** `npx vitest run --shard=1/2` and `--shard=2/2`: 516 passed (216 + 300). ESLint, TypeScript, two Vite builds and `git diff --check`: exit 0. The build without a key contains none.
+- **Browser, mock provider, real security headers:** form on at 375 and 1280 px, form off at 375 px, and the text before sign-in: PASS. No sideways scrolling. With the form off, no request to Web3Forms.
+- **Not run:** backend tests (unchanged), a real phone, the form on the live site.
+- **Left to the owner:** commit, merge, check the live privacy text, then set `VITE_WEB3FORMS_ACCESS_KEY` in Cloudflare and send one test.

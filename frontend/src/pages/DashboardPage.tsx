@@ -981,7 +981,7 @@ export default function DashboardPage({
             )}
             {screen === 'insights' && <InsightsScreen txns={monthTxns} budgets={budgets} selectedMonth={selectedMonth} loadMonth={loadMonth} />}
             {screen === 'data' && <DataScreen accountEmail={accountEmail} identityVerified={identityVerified} onExport={onExport} />}
-            {screen === 'help' && <HelpScreen onOpenData={() => setScreen('data')} />}
+            {screen === 'help' && <HelpScreen accountEmail={accountEmail} onOpenData={() => setScreen('data')} />}
             {screen === 'settings' && <MoreScreens onOpen={setScreen} />}
             {screen === 'settings' && (
               <SettingsScreen

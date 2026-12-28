@@ -1,6 +1,8 @@
 import FeedbackForm from '../../components/ui/FeedbackForm';
 import { Card } from '../../components/ui/Card';
 import PrivacyFacts from '../../components/ui/PrivacyFacts';
+import SupportForm from '../../components/ui/SupportForm';
+import { isSupportConfigured } from '../../services/support';
 import { APP_VERSION } from '../../utils/feedback';
 
 const BASICS = [
@@ -11,11 +13,18 @@ const BASICS = [
   ['Insights', 'Where your money went this month, compared with the same days of last month.'],
 ] as const;
 
-export default function HelpScreen({ onOpenData }: { onOpenData: () => void }) {
+export default function HelpScreen({ accountEmail, onOpenData }: { accountEmail?: string; onOpenData: () => void }) {
   return (
     <div className="grid items-start gap-4 xl:grid-cols-2">
       <div className="flex flex-col gap-4">
-        <Card title="Send feedback"><FeedbackForm /></Card>
+        {isSupportConfigured() ? (
+          <Card title="Contact support"><SupportForm accountEmail={accountEmail} /></Card>
+        ) : (
+          <Card title="Send feedback">
+            <p className="mb-4 text-xs text-[#A3A8B0]">Sending requests from inside the app is not available yet. Share or copy your message instead.</p>
+            <FeedbackForm />
+          </Card>
+        )}
       </div>
       <div className="flex flex-col gap-4">
         <Card title="How Trakoria works">
