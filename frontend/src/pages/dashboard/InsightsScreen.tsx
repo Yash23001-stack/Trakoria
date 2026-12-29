@@ -10,10 +10,10 @@ import { ratio, toPaise } from '../../utils/money';
 import { useMoney } from '../../utils/moneyFormat';
 
 const NOTE_MARKS: Record<Note['tone'], { mark: string; color: string; label: string }> = {
-  bad: { mark: '!', color: 'border-[#5A2320] text-[#FF7A6B]', label: 'Needs attention' },
-  warn: { mark: '~', color: 'border-[#5A4718] text-[#F2B544]', label: 'Watch' },
-  good: { mark: '✓', color: 'border-[#1F5A35] text-[#4ADE80]', label: 'Good' },
-  info: { mark: 'i', color: 'border-[#353A42] text-[#A3A8B0]', label: 'Note' },
+  bad: { mark: '!', color: 'border-danger-line text-danger', label: 'Needs attention' },
+  warn: { mark: '~', color: 'border-warn-line text-warn', label: 'Watch' },
+  good: { mark: '✓', color: 'border-accent-line text-accent', label: 'Good' },
+  info: { mark: 'i', color: 'border-line-strong text-muted', label: 'Note' },
 };
 
 export default function InsightsScreen({ txns, budgets, selectedMonth, loadMonth }: {
@@ -30,9 +30,9 @@ export default function InsightsScreen({ txns, budgets, selectedMonth, loadMonth
 
   if (month.entryCount === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-[#353A42] p-10 text-center">
-        <h2 className="text-lg font-bold text-[#ECEAE4]">No entries in {monthName(selectedMonth)} yet</h2>
-        <p className="mx-auto mt-2 max-w-lg text-sm text-[#A3A8B0]">Add income or expenses, or choose another month, to see where your money goes.</p>
+      <div className="rounded-xl border border-dashed border-line-strong p-10 text-center">
+        <h2 className="text-lg font-bold text-ink">No entries in {monthName(selectedMonth)} yet</h2>
+        <p className="mx-auto mt-2 max-w-lg text-sm text-muted">Add income or expenses, or choose another month, to see where your money goes.</p>
       </div>
     );
   }
@@ -51,7 +51,7 @@ export default function InsightsScreen({ txns, budgets, selectedMonth, loadMonth
     <Card title="Worth noticing">
       <ul className="flex flex-col gap-3">
         {notes.map(({ tone, text }) => (
-          <li key={text} className="flex items-start gap-3 text-sm text-[#ECEAE4]">
+          <li key={text} className="flex items-start gap-3 text-sm text-ink">
             <span role="img" aria-label={NOTE_MARKS[tone].label} className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[11px] font-bold ${NOTE_MARKS[tone].color}`}>{NOTE_MARKS[tone].mark}</span>
             <span className="first-letter:uppercase">{text}</span>
           </li>
@@ -85,14 +85,14 @@ export default function InsightsScreen({ txns, budgets, selectedMonth, loadMonth
               <DailySpending key={selectedMonth} days={month.days} highest={month.highestDay} monthShort={monthName(selectedMonth, 'short')} />
             </Card>
             <Card title="Largest expenses">
-              <ol className="divide-y divide-[#1C1F25]">
+              <ol className="divide-y divide-line-soft">
                 {month.largest.map((txn) => (
                   <li key={txn.id} className="flex items-center justify-between gap-3 py-3 text-sm first:pt-0 last:pb-0">
                     <span className="min-w-0">
-                      <span className="block truncate text-[#ECEAE4]">{txn.note || txn.category}</span>
-                      <span className="text-[11px] text-[#858B95]">{Number(txn.date.slice(8, 10))} {monthName(selectedMonth, 'short')} · {txn.category}</span>
+                      <span className="block truncate text-ink">{txn.note || txn.category}</span>
+                      <span className="text-[11px] text-faint">{Number(txn.date.slice(8, 10))} {monthName(selectedMonth, 'short')} · {txn.category}</span>
                     </span>
-                    <strong className="shrink-0 text-[#ECEAE4]">{money(toPaise(txn.amount))}</strong>
+                    <strong className="shrink-0 text-ink">{money(toPaise(txn.amount))}</strong>
                   </li>
                 ))}
               </ol>
@@ -101,7 +101,7 @@ export default function InsightsScreen({ txns, budgets, selectedMonth, loadMonth
         </div>
       ) : (
         <>
-          <Card title="Where your money went"><p className="text-sm text-[#A3A8B0]">No expenses this month.</p></Card>
+          <Card title="Where your money went"><p className="text-sm text-muted">No expenses this month.</p></Card>
           {noticed}
         </>
       )}

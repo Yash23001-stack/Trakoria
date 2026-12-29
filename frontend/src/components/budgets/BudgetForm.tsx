@@ -22,9 +22,9 @@ const PERIOD_PLANS: Record<BudgetPeriod, string> = {
   weekly: 'Each week', monthly: 'Each month', yearly: 'Each year', custom: 'Between these dates',
 };
 
-const FIELD = 'flex flex-col gap-1 text-[10px] uppercase tracking-widest text-[#A3A8B0]';
-const INPUT = 'h-11 w-full min-w-0 rounded-md border border-[#353A42] bg-black px-3 text-xs text-white outline-none';
-const HINT = 'mt-1 text-xs text-[#858B95]';
+const FIELD = 'flex flex-col gap-1 text-[10px] uppercase tracking-widest text-muted';
+const INPUT = 'h-11 w-full min-w-0 rounded-md border border-line-strong bg-field px-3 text-xs text-bright outline-none';
+const HINT = 'mt-1 text-xs text-faint';
 
 function dateOnly(value: string | null | undefined): string {
   const normalized = value?.trim() || '';
@@ -109,8 +109,8 @@ export default function BudgetForm({ editing, headingRef, onSave, onCancel }: {
 
   const validAmount = parseMoneyInput(amount);
   return (
-    <form onSubmit={handleSubmit} noValidate aria-labelledby="budget-form-title" className="rounded-lg border border-[#353A42] bg-[#0B0D10] p-4">
-      <h3 id="budget-form-title" ref={headingRef} tabIndex={-1} className="scroll-mt-4 text-sm font-bold text-[#ECEAE4]">
+    <form onSubmit={handleSubmit} noValidate aria-labelledby="budget-form-title" className="rounded-lg border border-line-strong bg-page p-4">
+      <h3 id="budget-form-title" ref={headingRef} tabIndex={-1} className="scroll-mt-4 text-sm font-bold text-ink">
         {editing ? `Change your ${editing.category} budget` : 'New budget'}
       </h3>
       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -148,21 +148,21 @@ export default function BudgetForm({ editing, headingRef, onSave, onCancel }: {
           </label>
         </div>
       </div>
-      <p className="mt-4 text-xs text-[#A3A8B0]">
+      <p className="mt-4 text-xs text-muted">
         {validAmount && category && `${PERIOD_PLANS[period]} you plan to spend up to ${money(toPaise(validAmount), { decimals: 'auto' })} on ${category}. `}
         {startDate && `Expenses from ${dayLabel(startDate)}${endDate ? ` to ${dayLabel(endDate)}` : ''} count, including ones you already added. `}
         After you save, you see how much is left.
       </p>
       {!showDates && (
-        <button type="button" onClick={() => { focusDates.current = true; setDatesOpen(true); }} className="min-h-11 text-xs text-[#4ADE80] underline">Change dates</button>
+        <button type="button" onClick={() => { focusDates.current = true; setDatesOpen(true); }} className="min-h-11 text-xs text-accent underline">Change dates</button>
       )}
-      {error && <div role="alert" className="mt-3 text-xs text-[#FF7A6B]">{error}</div>}
+      {error && <div role="alert" className="mt-3 text-xs text-danger">{error}</div>}
       <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-        <button type="submit" disabled={saving} className="h-11 rounded-md bg-[#4ADE80] px-6 text-xs font-bold uppercase tracking-[0.12em] text-[#06130A] transition-colors hover:bg-[#6BE796] disabled:opacity-60">
+        <button type="submit" disabled={saving} className="h-11 rounded-md bg-accent px-6 text-xs font-bold uppercase tracking-[0.12em] text-on-accent transition-colors hover:bg-accent-hover disabled:opacity-60">
           {saving ? 'Saving...' : editing ? 'Update Budget' : 'Add Budget'}
         </button>
         {editing && (
-          <button type="button" onClick={onCancel} disabled={saving} className="h-11 rounded-md border border-[#353A42] px-4 text-[10px] uppercase tracking-widest text-[#A3A8B0] hover:text-white">
+          <button type="button" onClick={onCancel} disabled={saving} className="h-11 rounded-md border border-line-strong px-4 text-[10px] uppercase tracking-widest text-muted hover:text-bright">
             Cancel
           </button>
         )}

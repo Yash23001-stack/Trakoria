@@ -36,7 +36,7 @@ export const privacyPolicy: LegalDocument = {
     ] }, 'We do not use your entries for advertising, profiling for others or training AI models.'] },
     { title: 'What stays on your device', body: [{ list: [
       'Your sign-in session, until you log out.',
-      'Your currency and number format, and whether you hid the first steps.',
+      'Your choice of light or dark, your currency and number format, whether you hid the first steps, and the last version whose changes you were shown.',
       'A short-lived security cookie that Cloudflare sets when your browser contacts Supabase. It tells people and bots apart.',
     ] }, 'Trakoria sets no advertising or analytics cookies.'] },
     { title: 'Who handles data for us', body: ['These are all the outside services that receive user data from Trakoria.', { providers: PROVIDERS }] },

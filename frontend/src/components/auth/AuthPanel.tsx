@@ -1,4 +1,4 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useRef, useState } from 'react';
 import { useAuth } from '../../auth/useAuth';
 import { useViewStack } from '../../hooks/useViewStack';
 import { LEGAL_DOCUMENTS } from '../../legal/documents';
@@ -6,7 +6,8 @@ import type { LegalDocument } from '../../legal/types';
 import { inPlace } from '../../utils/inPlace';
 import BackButton from '../ui/BackButton';
 import LegalReader from '../ui/LegalReader';
-import PrivacyFacts from '../ui/PrivacyFacts';
+import ReleaseNotes from '../ui/ReleaseNotes';
+import { SIGN_UP_PATH } from '../../routes';
 import { APP_VERSION } from '../../utils/feedback';
 import { MIN_PASSWORD_LENGTH, passwordFeedback, passwordMismatch } from '../../utils/password';
 
@@ -25,8 +26,8 @@ function readableError(error: unknown, fallback: string): string {
 }
 
 export default function AuthPanel() {
-  const { error, loading, resetPassword, signIn, signInWithGoogle, signUp } = useAuth();
-  const [mode, setMode] = useState<AuthMode>('signin');
+  const { clearError, error, loading, resetPassword, signIn, signInWithGoogle, signUp } = useAuth();
+  const [mode, setMode] = useState<AuthMode>(() => (window.location.pathname.startsWith(SIGN_UP_PATH) ? 'signup' : 'signin'));
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -35,13 +36,25 @@ export default function AuthPanel() {
   const [formError, setFormError] = useState('');
   const [notice, setNotice] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const policies = useViewStack<LegalDocument>();
-  const policy = policies.views.at(-1);
+  // Pages opened on top of the form: a policy or the release notes.
+  const pages = useViewStack<LegalDocument | 'whats-new'>();
+  const page = pages.views.at(-1);
 
+  const emailField = useRef<HTMLInputElement>(null);
   const isSignup = mode === 'signup';
   const isForgot = mode === 'forgot';
   const feedback = passwordFeedback(password);
   const mismatch = isSignup ? passwordMismatch(password, confirmPassword) : '';
+
+  // A message belongs to the form it came from, so it must not follow the user to another one.
+  const switchTo = (next: AuthMode) => {
+    setMode(next);
+    setFormError('');
+    setNotice('');
+    clearError();
+    // The link that was used disappears, so the keyboard continues at the first field.
+    if (next === 'forgot' || isForgot) emailField.current?.focus();
+  };
 
   const validate = () => {
     if (!EMAIL_PATTERN.test(email.trim())) {
@@ -128,57 +141,54 @@ export default function AuthPanel() {
 
   return (
     <>
-    {policy && (
-      <div className="min-h-screen bg-[#0B0D10] px-4 py-6 font-mono text-[#ECEAE4] md:py-10">
-        <main className="mx-auto max-w-5xl">
-          <div className="sticky top-0 z-10 mb-2 bg-[#0B0D10]"><BackButton label="Back" onClick={policies.back} /></div>
-          <LegalReader page={policy} onOpen={policies.open} />
+    {page && (
+      <div className="min-h-screen bg-page px-4 py-6 font-mono text-ink md:py-10">
+        <main className={`mx-auto ${page === 'whats-new' ? 'max-w-3xl' : 'max-w-5xl'}`}>
+          <div className="sticky top-0 z-10 mb-2 bg-page"><BackButton label={pages.views.length > 1 ? 'Back' : isSignup ? 'Back to sign up' : 'Back to sign in'} onClick={pages.back} /></div>
+          {page === 'whats-new' ? <ReleaseNotes /> : <LegalReader page={page} onOpen={pages.open} />}
         </main>
       </div>
     )}
     {/* Hidden, not removed: what was typed is still there after reading. */}
-    <div hidden={Boolean(policy)}>
-    <div className="min-h-screen bg-black text-white font-mono flex flex-col items-center justify-center p-4 selection:bg-white selection:text-black">
+    <div hidden={Boolean(page)}>
+    <div className="min-h-screen bg-void text-bright font-mono flex flex-col items-center justify-center p-4 selection:bg-bright selection:text-on-bright">
       <section
         aria-labelledby="auth-heading"
-        className="w-full max-w-sm border border-zinc-800 bg-[#0a0a0a] p-8 relative overflow-hidden shadow-[0_0_40px_rgba(255,255,255,0.04)]"
+        className="w-full max-w-[26.5rem] border border-zinc-800 bg-card p-5 sm:p-8 relative overflow-hidden shadow-[0_0_40px_rgba(255,255,255,0.04)]"
       >
-        <div className="absolute top-0 left-0 w-full h-[2px] bg-white/10 animate-[scan_4s_linear_infinite]" />
+        <div className="absolute top-0 left-0 w-full h-[2px] bg-bright/10 animate-[scan_4s_linear_infinite]" />
 
         <h1 id="auth-heading" className="text-2xl tracking-[0.2em] uppercase mb-1 font-bold">Trakoria</h1>
-        <p className="text-[10px] text-zinc-400 mb-6 tracking-widest uppercase">
-          {isForgot ? 'Recover access to your account' : 'Sign in to your account'}
-        </p>
+        <p className="text-[11px] text-zinc-400 mb-6 tracking-widest uppercase">Track money. Own your data.</p>
 
-        <div className="grid grid-cols-2 border border-zinc-800 mb-5" role="tablist" aria-label="Authentication mode">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={!isSignup}
-            className={`py-2 text-xs uppercase tracking-widest ${!isSignup ? 'bg-white text-black' : 'text-zinc-400 hover:text-white'}`}
-            onClick={() => setMode('signin')}
-          >
-            Sign In
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={isSignup}
-            className={`py-2 text-xs uppercase tracking-widest ${isSignup ? 'bg-white text-black' : 'text-zinc-400 hover:text-white'}`}
-            onClick={() => setMode('signup')}
-          >
-            Sign Up
-          </button>
-        </div>
+        {isForgot ? (
+          <p className="mb-5 text-sm leading-6 text-zinc-300">Enter your email to get a link for a new password.</p>
+        ) : (
+          <div className="grid grid-cols-2 border border-zinc-800 mb-5" role="tablist" aria-label="Authentication mode">
+            {([['signin', 'Sign In'], ['signup', 'Sign Up']] as const).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                role="tab"
+                aria-selected={mode === value}
+                className={`min-h-11 text-xs uppercase tracking-widest ${mode === value ? 'bg-bright text-on-bright' : 'text-zinc-400 hover:text-bright'}`}
+                onClick={() => switchTo(value)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
-          <label className="flex flex-col gap-2 text-[10px] uppercase tracking-widest text-zinc-400">
+          <label className="flex flex-col gap-2 text-[11px] uppercase tracking-widest text-zinc-400">
             Email
             <input
+              ref={emailField}
               type="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              className="bg-black border border-zinc-700 text-white text-sm normal-case tracking-normal p-3 focus:outline-none focus:border-white transition-colors"
+              className="bg-field border border-zinc-700 text-bright text-sm normal-case tracking-normal p-3 focus:outline-none focus:border-bright transition-colors"
               autoComplete="email"
               disabled={disabled}
               required
@@ -187,24 +197,24 @@ export default function AuthPanel() {
 
           {!isForgot && (
             <>
-              <label className="flex flex-col gap-2 text-[10px] uppercase tracking-widest text-zinc-400">
+              <label className="flex flex-col gap-2 text-[11px] uppercase tracking-widest text-zinc-400">
                 Password
                 <span className="flex">
                   <input
                     type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
-                    className="bg-black border border-zinc-700 text-white text-sm tracking-normal p-3 focus:outline-none focus:border-white transition-colors flex-1 min-w-0"
+                    className="bg-field border border-zinc-700 text-bright text-sm tracking-normal p-3 focus:outline-none focus:border-bright transition-colors flex-1 min-w-0"
                     autoComplete={isSignup ? 'new-password' : 'current-password'}
                     disabled={disabled}
                     minLength={MIN_PASSWORD_LENGTH}
-                    aria-describedby="password-feedback"
+                    aria-describedby={isSignup ? 'password-feedback' : undefined}
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((current) => !current)}
-                    className="border border-l-0 border-zinc-700 px-3 text-[10px] uppercase tracking-widest text-zinc-300"
+                    className="border border-l-0 border-zinc-700 px-3 text-[11px] uppercase tracking-widest text-zinc-300"
                     disabled={disabled}
                   >
                     {showPassword ? 'Hide' : 'Show'}
@@ -212,19 +222,21 @@ export default function AuthPanel() {
                 </span>
               </label>
 
-              <div id="password-feedback" aria-live="polite" className="text-[10px] uppercase tracking-widest text-zinc-400 leading-5">
-                <div>Password Strength: {feedback.label}</div>
-                <div>{feedback.message}</div>
-              </div>
+              {isSignup && (
+                <div id="password-feedback" aria-live="polite" className="-mt-2 text-xs leading-5 text-zinc-400">
+                  {password && <div>Password strength: {feedback.label}</div>}
+                  <div>{feedback.message}</div>
+                </div>
+              )}
 
               {isSignup && (
-                <label className="flex flex-col gap-2 text-[10px] uppercase tracking-widest text-zinc-400">
+                <label className="flex flex-col gap-2 text-[11px] uppercase tracking-widest text-zinc-400">
                   Confirm Password
                   <input
                     type={showPassword ? 'text' : 'password'}
                     value={confirmPassword}
                     onChange={(event) => setConfirmPassword(event.target.value)}
-                    className="bg-black border border-zinc-700 text-white text-sm tracking-normal p-3 focus:outline-none focus:border-white transition-colors"
+                    className="bg-field border border-zinc-700 text-bright text-sm tracking-normal p-3 focus:outline-none focus:border-bright transition-colors"
                     autoComplete="new-password"
                     disabled={disabled}
                     required
@@ -235,6 +247,12 @@ export default function AuthPanel() {
             </>
           )}
 
+          {mode === 'signin' && (
+            <button type="button" onClick={() => switchTo('forgot')} className="-my-3 min-h-11 self-end text-xs text-zinc-300 underline hover:text-bright">
+              Forgot password?
+            </button>
+          )}
+
           {isSignup && (
             <label className="flex min-h-11 items-center gap-3 text-xs leading-5 text-zinc-200">
               <input type="checkbox" checked={isAdult} disabled={disabled} onChange={(event) => { setIsAdult(event.target.checked); setFormError(''); }} className="h-5 w-5 shrink-0" />
@@ -243,12 +261,12 @@ export default function AuthPanel() {
           )}
 
           {message && (
-            <div role="alert" className="text-red-500 text-[10px] uppercase text-center leading-5">
+            <div role="alert" className="text-red-500 text-xs leading-5">
               {message}
             </div>
           )}
           {notice && (
-            <div role="status" className="text-emerald-400 text-[10px] uppercase text-center leading-5">
+            <div role="status" className="text-emerald-400 text-xs leading-5">
               {notice}
             </div>
           )}
@@ -256,55 +274,52 @@ export default function AuthPanel() {
           <button
             type="submit"
             disabled={disabled}
-            className="bg-white text-black font-bold uppercase text-xs tracking-widest py-3 mt-1 hover:bg-zinc-300 transition-colors disabled:opacity-50"
+            className="bg-bright text-on-bright font-bold uppercase text-xs tracking-widest min-h-12 mt-1 hover:bg-zinc-300 transition-colors disabled:opacity-50"
           >
             {submitting ? 'Working...' : isForgot ? 'Send Recovery Link' : isSignup ? 'Create Account' : 'Sign In'}
           </button>
         </form>
 
-        <button
-          type="button"
-          onClick={() => {
-            setMode(isForgot ? 'signin' : 'forgot');
-            setFormError('');
-            setNotice('');
-          }}
-          className="mt-2 min-h-11 text-[10px] uppercase tracking-widest text-zinc-400 hover:text-white"
-        >
-          {isForgot ? 'Return To Sign In' : 'Forgot Password?'}
-        </button>
-
-        {!isForgot && <div className="my-5 h-px bg-zinc-800" />}
-
-        {!isForgot && (
-          <button
-            type="button"
-            disabled={disabled}
-            onClick={handleGoogleSignIn}
-            className="w-full border border-zinc-700 text-white font-bold uppercase text-xs tracking-widest py-3 hover:border-white transition-colors disabled:opacity-50"
-          >
-            Continue With Google
+        {isForgot ? (
+          <button type="button" onClick={() => switchTo('signin')} className="mt-3 min-h-11 text-xs text-zinc-300 underline hover:text-bright">
+            Return to sign in
           </button>
+        ) : (
+          <>
+            <div className="my-4 flex items-center gap-3 text-xs text-zinc-400" aria-hidden="true">
+              <span className="h-px flex-1 bg-zinc-800" />or<span className="h-px flex-1 bg-zinc-800" />
+            </div>
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={handleGoogleSignIn}
+              className="min-h-11 w-full border border-zinc-700 text-bright font-bold uppercase text-xs tracking-widest hover:border-bright transition-colors disabled:opacity-50"
+            >
+              Continue With Google
+            </button>
+          </>
         )}
-        {!isForgot && !isSignup && (
-          <p className="mt-3 text-xs leading-5 text-zinc-400">New here? Continuing with Google creates an account. Trakoria is for people aged 18 or over.</p>
+        {mode === 'signin' && (
+          <p className="mt-3 text-xs leading-5 text-zinc-400">New here? Continuing with Google creates an account, for people aged 18 or over. Please read the policies below first.</p>
         )}
+      </section>
 
-        <nav aria-label="Policies" className="mt-5 border-t border-zinc-800 pt-3 text-xs leading-5 text-zinc-400">
-          <p>Before you create an account, please read how Trakoria handles your data:</p>
-          <div className="flex flex-wrap gap-x-4">
-            {LEGAL_DOCUMENTS.map((page) => (
-              <a key={page.path} href={page.path} onClick={inPlace(() => policies.open(page))} className="inline-flex min-h-11 items-center text-zinc-200 underline">{page.title}</a>
+      <footer className="mt-3 w-full max-w-[26.5rem] text-center text-xs text-zinc-400">
+        {!isForgot && (
+          <p>Want to explore first? <a href="/preview" className="inline-flex min-h-11 items-center text-accent underline">Explore Trakoria <span aria-hidden="true">&nbsp;&rarr;</span></a></p>
+        )}
+        <nav aria-label="Policies" className="border-t border-zinc-800 pt-1">
+          {isSignup && <p className="pt-2 leading-5">Before you create an account, please read how Trakoria handles your data:</p>}
+          <div className="grid grid-cols-2 gap-x-3 sm:flex sm:justify-between sm:text-[11px]">
+            {LEGAL_DOCUMENTS.map((policy) => (
+              <a key={policy.path} href={policy.path} onClick={inPlace(() => pages.open(policy))} className="inline-flex min-h-11 items-center justify-center text-zinc-300 underline">{policy.title}</a>
             ))}
           </div>
         </nav>
-
-        <details className="border-t border-zinc-800 pt-2 text-xs leading-5 text-zinc-400">
-          <summary className="py-2">How your data is stored</summary>
-          <div className="mt-3"><PrivacyFacts /></div>
-        </details>
-        <p className="mt-3 text-center text-xs text-zinc-400">Trakoria {APP_VERSION}</p>
-      </section>
+        <p>
+          Trakoria {APP_VERSION} · <a href="/whats-new" onClick={inPlace(() => pages.open('whats-new'))} className="inline-flex min-h-11 items-center text-zinc-300 underline">What's new</a>
+        </p>
+      </footer>
     </div>
     </div>
     </>

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AuthProvider } from './auth/AuthProvider';
 import { useAuth } from './auth/useAuth';
 import AuthPanel from './components/auth/AuthPanel';
@@ -15,8 +15,11 @@ import { readWithRetry } from './services/retry';
 import AppStatus from './components/ui/AppStatus';
 import NotFoundPage from './pages/NotFoundPage';
 import LegalPage from './pages/LegalPage';
+import PreviewPage from './pages/PreviewPage';
+import PublicPage from './layouts/PublicPage';
+import ReleaseNotes from './components/ui/ReleaseNotes';
 import { legalDocumentAt } from './legal/documents';
-import { resolveRoute } from './routes';
+import { SIGN_UP_PATH, resolveRoute } from './routes';
 
 function AuthenticatedShell() {
   const {
@@ -71,9 +74,15 @@ function AuthenticatedShell() {
     void signOut();
   };
 
+  // Signed in from /signup: the address must not offer the sign-up form again after signing out.
+  const signedIn = Boolean(session);
+  useEffect(() => {
+    if (signedIn && window.location.pathname.startsWith(SIGN_UP_PATH)) window.history.replaceState(window.history.state, '', '/');
+  }, [signedIn]);
+
   if (authLoading || loading) {
     return (
-      <div className="min-h-screen bg-black text-white font-mono flex items-center justify-center uppercase tracking-widest text-xs">
+      <div className="min-h-screen bg-void text-bright font-mono flex items-center justify-center uppercase tracking-widest text-xs">
         {reconnecting ? 'Reconnecting to the server. This can take up to a minute...' : 'Opening your account...'}
       </div>
     );
@@ -85,7 +94,7 @@ function AuthenticatedShell() {
 
   if (identityLoading || !identityVerified) {
     return (
-      <div className="min-h-screen bg-black text-white font-mono flex items-center justify-center p-4">
+      <div className="min-h-screen bg-void text-bright font-mono flex items-center justify-center p-4">
         <div className="w-full max-w-md flex flex-col gap-4">
           <AccountBoard
             email={user?.email}
@@ -165,9 +174,12 @@ function AppRoutes() {
 }
 
 export default function App() {
-  // Outside AuthProvider: reading a policy must not contact the sign-in service.
+  // Outside AuthProvider: these pages must not contact the sign-in service or see a session.
   const legalDocument = legalDocumentAt(window.location.pathname);
   if (legalDocument) return <LegalPage document={legalDocument} />;
+  const route = resolveRoute(window.location.pathname);
+  if (route === 'preview') return <PreviewPage />;
+  if (route === 'whats-new') return <PublicPage narrow><ReleaseNotes /></PublicPage>;
   return (
     <>
       <AppStatus />

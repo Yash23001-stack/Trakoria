@@ -26,7 +26,7 @@ Owner's computer <-- manual database copies -- Supabase
 
 **Not used:** Telegram (removed 2026-12-19, not in the live code), analytics, advertising, error tracking, outside fonts. The content policy in `_headers` blocks other addresses; a test ties that list to the provider list.
 
-**On the device:** Supabase session, `trakoria_display`, `trakoria_first_steps_hidden`; the `__cf_bm` cookie on `supabase.co`, seen in a live answer.
+**On the device:** Supabase session, `trakoria_display`, `trakoria_first_steps_hidden`, `trakoria_theme` (System, Light or Dark), `trakoria_seen_version` (last release notes opened); the `__cf_bm` cookie on `supabase.co`, seen in a live answer.
 
 **Logs:** our messages hold method, table, status and error type. Uvicorn's own request log, if left on at Render, holds an IP address and the address requested, which can include record ids and the month.
 

@@ -3389,3 +3389,32 @@ Requested by the owner: "On pace" and money "left to spend" beside a negative ca
 - **Not run:** the signed-in app with the real API, a real phone, a screen reader.
 - **Limits:** a large early payment still raises the projection. Budget remaining is a total, so one overspent budget can be hidden by others; the list below the cards shows it. Yearly, weekly and custom budgets are not in this card, so their spending counts as outside.
 - **Release:** BUG-051 needs the API; the rest is the site. Either order works.
+
+## 2026-12-29 - Phase 5: light and dark, a preview without an account, What's new
+
+Requested by the owner for v3.1.1. On `dev` over `0721fc3`, uncommitted, not released. Frontend and documents only: no API, database, sign-in rule, hosting or dependency change.
+
+- **Light and dark:** Settings > Appearance offers System (default), Light and Dark. Colours are names in `src/index.css` with one value per theme; components no longer hold colour values. Dark keeps its exact old values. `utils/theme.ts` keeps the choice in `trakoria_theme` on the device, follows the device and other tabs, and works without storage. `public/theme.js` sets the theme before the first paint; it is a file because the content policy forbids inline scripts.
+- **Preview:** `/preview`, linked from sign-in as "Explore Trakoria". It is `DashboardPage` with an in-memory store (`src/preview/`), outside `AuthProvider`. Changes work and are gone after a reload. A banner on every screen says the data is a sample and leads to `/signup` or sign-in. No Data, account, categories or support form there.
+- **What's new:** `/whats-new`, in Help and beside the version on the sign-in page. Entries live in `src/releases/releases.json`; a test ties the newest to `package.json`. v3.1.1 shows no date until one is set (release checklist). A small mark shows after an update, no pop-up.
+- **Privacy Policy:** the list of what is kept on the device now names the two new keys.
+- **Evidence:** frontend 798 passed (three parallel parts, `--maxWorkers=2`). One earlier run under heavier load had one failure, a 5 s time-out in a new preview test; the test was split in two. TypeScript, ESLint, Vite build, `git diff --check`: exit 0. The preview's budget figures matched the backend rules in 400 random cases (one-off check, not kept).
+- **Browser, synthetic data, local mock API and the real content policy:** sign-in, sign-up, preview, What's new, a legal page, not-found and the signed-in app at 375 px; preview and the signed-in app at 1280 px. Text contrast at least 4.5 (3 for large text) on the preview and signed-in screens, both themes. No sideways scrolling. Preview sent no API or sign-in request, also with a signed-in session. Adding, changing and deleting an entry, and adding and deleting a budget, worked signed in.
+- **Not run:** backend tests (unchanged), the signed-in app with the real API, a real phone, a screen reader, the live site.
+- **Limits:** people whose device is set to light will see light after the release. The offline page follows the device, not the saved choice; the Android start screen stays dark. The preview repeats the budget rules of `backend/accounting/budget_periods.py` in `previewBudgets.ts`: change both together. The mark for a new version starts with the release after v3.1.1, because nothing was stored before.
+
+## 2026-12-29 - Simpler sign-in page, narrower What's new
+
+Requested by the owner after seeing Phase 5: the sign-in page held too much. On `dev` over `0721fc3`, uncommitted, together with Phase 5. Frontend and documents only. How sign-in works did not change.
+
+- **Sign-in page:** the card holds only the form: name, tagline, Sign In / Sign Up, fields, "Forgot password?" under the password, the button, Google. Below the card: "Want to explore first? Explore Trakoria", the four policies, version and What's new.
+- **Removed from the page:** the preview card and "How your data is stored". The same facts are in the Privacy Policy, the Security Overview and Help.
+- **Password rules** appear only on Sign Up, and strength only once something is typed. "Forgot password?" appears only on Sign In. The recovery form has no tabs.
+- **Kept:** the 18+ box for email and Google, the 18+ line beside Google on Sign In, and the request to read the policies, without suggesting that signing in accepts them.
+- **Defect fixed:** BUG-053, an error that followed the user from one form to another.
+- **Size:** card 424 px wide (was 384). Sign In card 634 px high at 1280 px (was 1,024), and the page fits a 900 px high window without scrolling. The password recovery page has the same width.
+- **What's new:** 768 px wide (was 1,024), smaller side padding on phones, an arrow on the way back. From sign-in it says "Back to sign in". The "Not released yet" label was removed at the owner's request; v3.1.1 shows no date until one is set. One line about the sign-in page was added to it.
+- **Evidence:** frontend 801 passed (three parallel parts, `--maxWorkers=2`). TypeScript, ESLint, Vite build, `git diff --check`: exit 0. New tests cover the rules above and BUG-053.
+- **Browser, headless Chrome with an empty profile, local mock API, synthetic data:** sign-in, sign-up and What's new at 320, 375, 430, 768, 1280 and 1920 px: no sideways scrolling, nothing cut off, controls at least 42 px high. Wrong password, sign-up with and without the age box, show password, recovery, start of Google sign-in, all four policies, What's new, preview, Back and refresh worked.
+- **Not run:** a real account or a real Google sign-in, a real phone, a screen reader, backend tests (unchanged).
+- **Limits:** on a 375 x 812 screen, Sign In scrolls 23 px and Sign Up 157 px, only for the links under the card.

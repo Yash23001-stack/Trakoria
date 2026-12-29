@@ -89,7 +89,7 @@ it('sign-in shows the policies in place, keeps what was typed and asks for no ag
   fireEvent.change(screen.getByLabelText(/^email/i), { target: { value: 'half@typed' } });
   fireEvent.click(screen.getByRole('link', { name: /terms of use/i }));
   expect(screen.getByRole('heading', { level: 1, name: 'Terms of Use' })).toBeVisible();
-  fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Back to sign in' }));
   expect(await screen.findByLabelText(/^email/i)).toHaveValue('half@typed');
   await waitFor(() => expect(screen.getByRole('button', { name: /continue with google/i })).toBeVisible());
 });

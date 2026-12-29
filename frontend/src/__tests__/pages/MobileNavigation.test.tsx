@@ -20,7 +20,7 @@ it.each([['Data', /data operations/i], ['Insights', /no entries in/i]])(
     await user.click(bottomBar.getByRole('button', { name: /open more/i }));
     await user.click(within(screen.getByRole('navigation', { name: /more screens/i })).getByRole('button', { name: new RegExp(`^${name}`) }));
     expect(screen.getByText(content)).toBeVisible();
-    expect(bottomBar.getByRole('button', { name: /open more/i }).className).toContain('text-[#ECEAE4]'); // still highlighted
+    expect(bottomBar.getByRole('button', { name: /open more/i }).className).toContain('text-ink'); // still highlighted
     await user.click(bottomBar.getByRole('button', { name: /open more/i }));
     expect(screen.getByRole('navigation', { name: /more screens/i })).toBeVisible();
   });

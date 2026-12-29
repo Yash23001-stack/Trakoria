@@ -1,14 +1,170 @@
 @import "tailwindcss";
 
-/* Native controls (date, number, select) match the dark theme. */
+/*
+ * Colours. Components use the token names (bg-panel, text-muted), never a colour value.
+ * utils/theme.ts sets data-theme on <html>; public/theme.js sets it before the first paint.
+ * __tests__/config/themeColours.test.js checks the contrast of both themes.
+ */
+@theme inline {
+  --color-page: var(--page);
+  --color-void: var(--void);
+  --color-panel: var(--panel);
+  --color-card: var(--card);
+  --color-field: var(--field);
+  --color-raised: var(--raised);
+  --color-track: var(--track);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-line-soft: var(--line-soft);
+  --color-ink: var(--ink);
+  --color-bright: var(--bright);
+  --color-on-bright: var(--on-bright);
+  --color-prose: var(--prose);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-on-accent: var(--on-accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-tint: var(--accent-tint);
+  --color-accent-wash: var(--accent-wash);
+  --color-accent-line: var(--accent-line);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-tint: var(--danger-tint);
+  --color-danger-line: var(--danger-line);
+  --color-warn: var(--warn);
+  --color-warn-tint: var(--warn-tint);
+  --color-warn-line: var(--warn-line);
+  --color-notice: var(--notice);
+  --color-notice-tint: var(--notice-tint);
+  --color-notice-line: var(--notice-line);
+  --color-income: var(--income);
+  --color-shade: var(--shade);
+  --color-bar: var(--bar);
+  --color-bar-dim: var(--bar-dim);
+}
+
+/* Dark: the original Trakoria colours. */
 :root {
-  color-scheme: dark;
-  accent-color: #4ADE80;
+  color-scheme: dark; /* native controls: date, number, select, scrollbars */
+  accent-color: var(--accent);
+
+  /* Surfaces: page, sign-in page, panel, sign-in card, form field, selected item, empty bar */
+  --page: #0B0D10;
+  --void: #000000;
+  --panel: #111317;
+  --card: #0A0A0A;
+  --field: #000000;
+  --raised: #1A1D22;
+  --track: #1F232A;
+  --line: #252930;
+  --line-strong: #353A42;
+  --line-soft: #1C1F25;
+
+  /* Text, strongest first. on-bright and on-accent sit on a fill of that colour. */
+  --bright: #FFFFFF;
+  --ink: #ECEAE4;
+  --prose: #C9CCD1;
+  --muted: #A3A8B0;
+  --faint: #858B95;
+  --on-bright: #000000;
+
+  /* Meaning: good or brand, bad, watch, connection notice, income */
+  --accent: #4ADE80;
+  --accent-hover: #6BE796;
+  --on-accent: #06130A;
+  --accent-soft: #C8FACC;
+  --accent-tint: #0E1611;
+  --accent-wash: #17251C;
+  --accent-line: #1F5A35;
+  --danger: #FF7A6B;
+  --danger-soft: #FFB4A8;
+  --danger-tint: #1A0F0E;
+  --danger-line: #5A2320;
+  --warn: #F2B544;
+  --warn-tint: #1C180E;
+  --warn-line: #5A4718;
+  --notice: #F5C451;
+  --notice-tint: #1A160E;
+  --notice-line: #5A4A20;
+  --income: #7DD3FC;
+
+  /* Shadow under an open list */
+  --shade: rgb(0 0 0 / 0.7);
+
+  /* Charts */
+  --bar: #D9D6CC;
+  --bar-dim: #8C8A83;
+  --scroll-thumb: #222222;
+}
+
+/* Light: warm paper instead of white, the same green one step deeper so that it can be read. */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --shade: rgb(28 31 36 / 0.18);
+
+  --page: #F1EEE6;
+  --void: #F1EEE6;
+  --panel: #FBFAF6;
+  --card: #FBFAF6;
+  --field: #FFFFFF;
+  --raised: #E3DFD4;
+  --track: #DEDACE;
+  --line: #DAD5C9;
+  --line-strong: #B9B3A4;
+  --line-soft: #E7E3D9;
+
+  --bright: #0B0D10;
+  --ink: #1C1F24;
+  --prose: #33383F;
+  --muted: #4F555E;
+  --faint: #60666F;
+  --on-bright: #FFFFFF;
+
+  --accent: #14693A;
+  --accent-hover: #0F5530;
+  --on-accent: #FFFFFF;
+  --accent-soft: #0F4A29;
+  --accent-tint: #E4F1E6;
+  --accent-wash: #D9EBDD;
+  --accent-line: #8FC3A0;
+  --danger: #B3261E;
+  --danger-soft: #A3241C;
+  --danger-tint: #FBE9E6;
+  --danger-line: #E3A9A2;
+  --warn: #7D5100;
+  --warn-tint: #FAF0D7;
+  --warn-line: #D9BC78;
+  --notice: #7A4F00;
+  --notice-tint: #FAF0D7;
+  --notice-line: #D9BC78;
+  --income: #075E8C;
+
+  --bar: #4B5058;
+  --bar-dim: #8B8F96;
+  --scroll-thumb: #B9B3A4;
+
+  /* The sign-in pages use Tailwind's own greys and reds: the same names, readable on paper. */
+  --color-zinc-200: #24282E;
+  --color-zinc-300: #3B4149;
+  --color-zinc-400: #4F555E;
+  --color-zinc-500: #60666F;
+  --color-zinc-700: #B9B3A4;
+  --color-zinc-800: #DAD5C9;
+  --color-zinc-900: #E7E3D9;
+  --color-red-400: #B3261E;
+  --color-red-500: #B3261E;
+  --color-red-800: #E3A9A2;
+  --color-red-950: #F0A79E;
+  --color-emerald-400: #14693A;
+  --color-amber-300: #7D5100;
+  --color-yellow-400: #7D5100;
 }
 
 /* Smooth font adjustments */
 body {
-  background-color: #0B0D10;
+  background-color: var(--page);
   font-variant-numeric: tabular-nums;
   margin: 0;
   /* Keep clear of the notch and rounded corners; the bottom bar handles its own edge. */
@@ -22,10 +178,10 @@ body {
   width: 4px;
 }
 ::-webkit-scrollbar-track {
-  background: #0a0a0a;
+  background: var(--card);
 }
 ::-webkit-scrollbar-thumb {
-  background: #222222;
+  background: var(--scroll-thumb);
 }
 
 /* iPhone Safari zooms into fields with smaller text and stays zoomed (BUG-049). */
@@ -47,7 +203,7 @@ button:disabled {
 
 /* One visible focus style for keyboard users. */
 :where(button, a, input, select, summary, [tabindex]):focus-visible {
-  outline: 2px solid #4ADE80;
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 

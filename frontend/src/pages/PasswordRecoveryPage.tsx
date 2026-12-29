@@ -52,8 +52,8 @@ export default function PasswordRecoveryPage() {
   };
 
   return (
-    <div className="min-h-screen bg-black text-white font-mono flex flex-col items-center justify-center p-4">
-      <section aria-labelledby="recovery-heading" className="w-full max-w-sm border border-zinc-800 bg-[#0a0a0a] p-8">
+    <div className="min-h-screen bg-void text-bright font-mono flex flex-col items-center justify-center p-4">
+      <section aria-labelledby="recovery-heading" className="w-full max-w-[26.5rem] border border-zinc-800 bg-card p-5 sm:p-8">
         <h1 id="recovery-heading" className="text-xl tracking-[0.2em] uppercase font-bold mb-3">
           Reset Password
         </h1>
@@ -63,7 +63,7 @@ export default function PasswordRecoveryPage() {
         ) : message ? (
           <div role="status" className="flex flex-col gap-3 text-emerald-400 text-[10px] uppercase text-center leading-5">
             <span>{message}</span>
-            <button type="button" onClick={returnToSignIn} className="bg-white px-3 py-2 font-bold text-black">
+            <button type="button" onClick={returnToSignIn} className="bg-bright px-3 py-2 font-bold text-on-bright">
               Return To Sign In
             </button>
           </div>
@@ -72,7 +72,7 @@ export default function PasswordRecoveryPage() {
             <p role="alert" className="text-red-500 text-xs uppercase leading-5 mb-5">
               Recovery link is missing, expired, or already used. Request a new password reset link.
             </p>
-            <button type="button" onClick={returnToSignIn} className="inline-block bg-white text-black font-bold uppercase text-xs tracking-widest py-3 px-4">
+            <button type="button" onClick={returnToSignIn} className="inline-block bg-bright text-on-bright font-bold uppercase text-xs tracking-widest py-3 px-4">
               Return To Sign In
             </button>
           </>
@@ -85,7 +85,7 @@ export default function PasswordRecoveryPage() {
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
-                  className="bg-black border border-zinc-700 text-white text-sm tracking-normal p-3 focus:outline-none focus:border-white transition-colors flex-1 min-w-0"
+                  className="bg-field border border-zinc-700 text-bright text-sm tracking-normal p-3 focus:outline-none focus:border-bright transition-colors flex-1 min-w-0"
                   autoComplete="new-password"
                   aria-describedby="recovery-password-feedback"
                 />
@@ -104,7 +104,7 @@ export default function PasswordRecoveryPage() {
                 type={showPassword ? 'text' : 'password'}
                 value={confirmation}
                 onChange={(event) => setConfirmation(event.target.value)}
-                className="bg-black border border-zinc-700 text-white text-sm tracking-normal p-3 focus:outline-none focus:border-white transition-colors"
+                className="bg-field border border-zinc-700 text-bright text-sm tracking-normal p-3 focus:outline-none focus:border-bright transition-colors"
                 autoComplete="new-password"
               />
             </label>
@@ -120,7 +120,7 @@ export default function PasswordRecoveryPage() {
             <button
               type="submit"
               disabled={submitting || !canSubmit}
-              className="bg-white text-black font-bold uppercase text-xs tracking-widest py-3 mt-1 hover:bg-zinc-300 transition-colors disabled:opacity-50"
+              className="bg-bright text-on-bright font-bold uppercase text-xs tracking-widest py-3 mt-1 hover:bg-zinc-300 transition-colors disabled:opacity-50"
             >
               {submitting ? 'Updating...' : 'Update Password'}
             </button>
