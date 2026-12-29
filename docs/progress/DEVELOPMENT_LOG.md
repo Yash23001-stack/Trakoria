@@ -3336,3 +3336,42 @@ Requested by the owner after beta feedback: creating budgets, how they work, and
 - **Browser, synthetic data in memory, no API:** add, edit, delete, past and future month at 375 px; the Budgets screen at 1280 px. No sideways scrolling, no page errors, controls at least 40 px high.
 - **Not run:** the signed-in app with the real API, a real phone, an iPhone, a screen reader.
 - **Known limits:** one large early payment, such as rent, shows "Over pace". On the first days of a period small amounts do too. A monthly budget that starts or ends mid-month is still measured against the whole month. A custom budget without an end date (older data) shows no pace.
+
+## 2026-12-28 - TTU-001 phase 3: privacy, data transparency and trust
+
+Requested by the owner. On `dev` over `b0f4f3f`, uncommitted. Frontend and documents only. No dependency, API, database, sign-in, hosting or production change; the live services were only read.
+
+- **Documents:** Privacy Policy with the provider list, DPDP Notice, Terms of Use, Security Overview. Text is data in `frontend/src/legal/`; `LegalPage.tsx` shows it at `/legal/...`, without an account and without contacting Supabase or the API.
+- **Where:** new "Your data & privacy" in Settings with the facts, the four documents, support and export; also in Help & feedback and on the sign-in page.
+- **Consent:** nothing new is required or recorded. A proposal with separate acceptance, acknowledgement and optional consent is in `docs/PRIVACY_AND_DATA_FLOWS.md`.
+- **Data flows, law, sources, unverified points and open decisions:** same file. Verified: the database is in AWS Sydney; no Telegram, analytics or advertising in the live code; Web3Forms is active on the live site and may pass a sender's IP and email address to two spam services.
+- **Corrected:** the app told users to ask "the person who invited you" to delete an account; it now gives the support address. `SUPPORT_FORM.md` still said the form was off.
+- **Evidence:** `npx vitest run --shard=1/2 --maxWorkers=3` and `--shard=2/2 --maxWorkers=3`: 563 passed (246 + 317). ESLint, TypeScript and Vite build: exit 0. After a later wording change in the provider list, the policy, support and settings tests and the build were run again. One older test now reads the first of two lists. New tests check links, provider list against the content policy, forbidden claims and open decisions.
+- **Browser, synthetic data:** all four documents at 375 px, one at 1280 px, sign-in at 375 px, Settings at 375 and 1280 px. No sideways scrolling; links at least 44 px high. All outside links open.
+- **Not run:** backend tests (unchanged), the signed-in app with the real API, a real phone, a screen reader, legal review.
+- **Before release:** decide the open points; the documents show them as "To be confirmed".
+
+## 2026-12-28 - TTU-001 phase 3: policies open inside the app, Help as a menu
+
+Requested by the owner after trying phase 3: everything sat on one Help page, and each policy opened a new tab. On `dev`, uncommitted. Frontend only; the wording of the policies' sections did not change, apart from the "In short" section, which became the key points.
+
+- **Compared:** Wise (help as a menu of topics), YNAB and Lunch Money (key points before the policy text), Monarch (promise cards, details below). Layout ideas only; no text or design was copied.
+- **Help & feedback:** a menu with support, how it works, privacy and keeping a copy, then the policies. One topic is shown at a time. A half-written request is kept while looking something up.
+- **Policies:** open in place from Help, Settings and sign-in. The phone's Back button closes them and returns to the same spot (`hooks/useViewStack.ts`); the address does not change. `/legal/...` still works for sharing. Only outside websites open a new tab, marked with an arrow.
+- **Reading:** key points, a list of sections, and providers that unfold.
+- **Evidence:** `npx vitest run --shard=1/2 --maxWorkers=3` and `--shard=2/2 --maxWorkers=3`: 567 passed (246 + 321). ESLint, TypeScript, Vite build and `git diff --check`: exit 0. Browser, synthetic data: Help, Privacy Policy, a topic and sign-in at 375 px; Help and Security Overview at 1400 px. No sideways scrolling.
+- **Not run:** a real phone, the signed-in app with the real API, a screen reader.
+
+## 2026-12-29 - TTU-001 phase 3 finalised for v3.1.1
+
+Requested by the owner. On `dev` over `b0f4f3f`, uncommitted, not released. No API, database, hosting, dependency or provider change.
+
+- **Operator:** Yash Bhandare, an individual, in all four documents and the privacy facts. One constant, `frontend/src/legal/operator.ts`.
+- **No open placeholders.** Undecided points now state today's practice, such as "no fixed period". Decisions: `docs/release/v3.1.1-RELEASE-CHECKLIST.md`.
+- **18+:** in the Privacy Policy, DPDP Notice and Terms; a box on the "Sign up" tab for email and Google. Not stored. Limits: `docs/PRIVACY_AND_DATA_FLOWS.md`.
+- **Beta wording removed** from the policies, Help, sign-in and feedback subject. Real limits stay: interruptions, lost data, no automatic backups, no independent review, no end-to-end encryption.
+- **Corrected:** the Security Overview promised an independent review "before a public release". Nobody has arranged one, so it is now listed as not available.
+- **Version:** `v3.1.1` from `frontend/package.json` replaces the commit id or "local". Support requests add the build.
+- **Law:** commencement and rules 1 to 10 and 12 to 16 read in the official Gazette files. No change to the dates.
+- **Evidence:** frontend 571 passed (248 + 323, two parallel parts, `--maxWorkers=3`); backend 485 passed, 49 skipped (opt-in databases). TypeScript, ESLint, Vite build, `git diff --check`: exit 0. All four documents at 375, 768 and 1280 px: no sideways scrolling, no placeholder. Sign-up at 375 px, Budgets and Help with synthetic data. Outside links answer; Web3Forms refuses scripts (403) and opened in a browser on 2026-12-28.
+- **Not run:** a real sign-up, the signed-in app with the real API, a real phone, a screen reader, legal review.

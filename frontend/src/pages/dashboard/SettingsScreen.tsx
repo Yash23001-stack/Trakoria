@@ -1,5 +1,8 @@
 import { FormEvent, useState } from 'react';
 import { Card } from '../../components/ui/Card';
+import LegalLinks from '../../components/ui/LegalLinks';
+import type { LegalDocument } from '../../legal/types';
+import PrivacyFacts from '../../components/ui/PrivacyFacts';
 import { CURRENCIES, useMoney, type MoneyFormat } from '../../utils/moneyFormat';
 import CategorySettings from './CategorySettings';
 import { passwordFeedback, passwordMismatch } from '../../utils/password';
@@ -9,6 +12,7 @@ const SECTIONS = [
   { id: 'password', label: 'Password' },
   { id: 'categories', label: 'Categories' },
   { id: 'format', label: 'Currency & format' },
+  { id: 'privacy', label: 'Your data & privacy' },
   { id: 'session', label: 'Session' },
 ] as const;
 type Section = (typeof SECTIONS)[number]['id'];
@@ -81,17 +85,19 @@ function FormatForm({ format, onChange }: { format: MoneyFormat; onChange: (form
   );
 }
 
-export default function SettingsScreen({ email, onLogout, onChangePassword, format, onFormatChange }: {
+export default function SettingsScreen({ email, onLogout, onChangePassword, format, onFormatChange, onOpen, onDocument }: {
   email?: string;
   onLogout: () => void;
   onChangePassword: (password: string) => Promise<void>;
   format: MoneyFormat;
   onFormatChange: (format: MoneyFormat) => void;
+  onOpen: (screen: 'data' | 'help') => void;
+  onDocument: (page: LegalDocument) => void;
 }) {
   const [section, setSection] = useState<Section>('account');
   return (
     <div className="grid items-start gap-4 xl:grid-cols-[220px_minmax(0,1fr)]">
-      <nav aria-label="Settings sections" className="grid grid-cols-2 gap-1 rounded-xl border border-[#252930] bg-[#111317] p-2 sm:grid-cols-5 xl:grid-cols-1">
+      <nav aria-label="Settings sections" className="grid grid-cols-2 gap-1 rounded-xl border border-[#252930] bg-[#111317] p-2 sm:grid-cols-3 xl:grid-cols-1">
         {SECTIONS.map(({ id, label }) => (
           <button
             key={id} type="button" onClick={() => setSection(id)} aria-current={section === id ? 'true' : undefined}
@@ -111,6 +117,16 @@ export default function SettingsScreen({ email, onLogout, onChangePassword, form
       <div hidden={section !== 'password'}><Card title="Change password"><PasswordForm onChangePassword={onChangePassword} /></Card></div>
       <div hidden={section !== 'categories'}><Card title="Categories"><CategorySettings /></Card></div>
       <div hidden={section !== 'format'}><Card title="Currency & format"><FormatForm format={format} onChange={onFormatChange} /></Card></div>
+      <div hidden={section !== 'privacy'}>
+        <Card title="Your data & privacy">
+          <div className="text-sm text-[#A3A8B0]"><PrivacyFacts /></div>
+          <div className="mt-5"><LegalLinks onOpen={onDocument} /></div>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <button type="button" onClick={() => onOpen('help')} className="min-h-11 rounded-md border border-[#4ADE80] px-4 text-xs font-bold uppercase tracking-[0.12em] text-[#4ADE80]">Contact support</button>
+            <button type="button" onClick={() => onOpen('data')} className="min-h-11 rounded-md border border-[#353A42] px-4 text-xs uppercase tracking-[0.12em] text-[#A3A8B0] hover:text-white">Get a copy of your data</button>
+          </div>
+        </Card>
+      </div>
       <div hidden={section !== 'session'}>
         <Card title="Session">
           <p className="text-sm text-[#A3A8B0]">Logging out ends your session on this device. Your data stays in your account.</p>

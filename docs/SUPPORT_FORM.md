@@ -1,6 +1,6 @@
 # Support form (TTU-001, phase 1)
 
-**State: ready for release, switched off.** On 2026-12-28 Web3Forms accepted one approved test request from `https://trakoria.pages.dev` (status 200, `success: true`). The owner confirmed that it arrived in the support inbox. Without an access key, Help & feedback says that sending is not available yet and offers share or copy, as before.
+**State: on.** On 2026-12-28 the live site was seen to contain an access key, so the form is offered there. Earlier that day Web3Forms accepted one approved test request from `https://trakoria.pages.dev` (status 200, `success: true`). The owner confirmed that it arrived in the support inbox. Without an access key, Help & feedback says that sending is not available yet and offers share or copy, as before.
 
 ## How it works
 
@@ -39,6 +39,7 @@ Not sent: entries, amounts, budgets, account id, session or tokens. A test fixes
 - It stores each request and may store IP address, browser, time and referring address.
 - **Retention is set to 7 days**, the shortest offered. The owner saved it and read it back on 2026-12-28; the default is three years. Web3Forms says deletion can take several more days, and that a changed setting applies to new requests only. The test request of 2026-12-28 may have been stored under the old setting: delete it in the dashboard.
 - Requests marked as spam are kept for 30 days.
+- Its policy (18 December 2026, read 2026-12-28) says the IP address and email address of a sender may go to CleanTalk and Akismet to stop spam. The provider list in the Privacy Policy says so.
 - Copies in the Gmail inbox stay until deleted there.
 - **Disclosure:** "Your data and privacy" (Help & feedback, and before sign-in) names Web3Forms, the Gmail inbox, the 7 days, processing outside India and IP addresses. The period is one constant, `SUPPORT_RETENTION` in `utils/support.ts`. **If the setting in Web3Forms changes, change it too.** A full privacy policy is a separate task.
 

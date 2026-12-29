@@ -1,7 +1,7 @@
 // The support form with a mocked provider. No test contacts Web3Forms.
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import HelpScreen from '../../pages/dashboard/HelpScreen';
+import HelpScreen, { type HelpTopic } from '../../pages/dashboard/HelpScreen';
 import { resetSupportForTests } from '../../services/support';
 import { MAX_DESCRIPTION } from '../../utils/support';
 
@@ -25,7 +25,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', provider);
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); Reflect.deleteProperty(navigator, 'clipboard'); });
-const open = () => render(<HelpScreen accountEmail={ACCOUNT} onOpenData={vi.fn()} />);
+const open = (topic: HelpTopic = 'support') => render(<HelpScreen accountEmail={ACCOUNT} topic={topic} onOpen={vi.fn()} onBack={vi.fn()} onOpenData={vi.fn()} />);
 
 describe('support form', () => {
   it('is not offered until it is configured', () => {
@@ -46,7 +46,7 @@ describe('support form', () => {
 
   it.each([['on', KEY], ['off', '']])('explains support requests under privacy while the form is %s', (_state, key) => {
     vi.stubEnv('VITE_WEB3FORMS_ACCESS_KEY', key);
-    open();
+    open('privacy');
     const facts = screen.getByRole('list');
     for (const text of [/web3forms to our gmail inbox, trakoria\.support@gmail\.com/i, /servers outside india and record your ip address/i,
       /delete its copy after 7 days; this can take a few days longer/i, /leave out passwords, financial details/i]) {

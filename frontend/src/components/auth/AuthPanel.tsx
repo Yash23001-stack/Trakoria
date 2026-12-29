@@ -1,9 +1,18 @@
 import { FormEvent, useState } from 'react';
 import { useAuth } from '../../auth/useAuth';
+import { useViewStack } from '../../hooks/useViewStack';
+import { LEGAL_DOCUMENTS } from '../../legal/documents';
+import type { LegalDocument } from '../../legal/types';
+import { inPlace } from '../../utils/inPlace';
+import BackButton from '../ui/BackButton';
+import LegalReader from '../ui/LegalReader';
 import PrivacyFacts from '../ui/PrivacyFacts';
+import { APP_VERSION } from '../../utils/feedback';
 import { MIN_PASSWORD_LENGTH, passwordFeedback, passwordMismatch } from '../../utils/password';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const AGE_ERROR = 'Please confirm that you are at least 18 years old.';
 
 type AuthMode = 'signin' | 'signup' | 'forgot';
 
@@ -22,9 +31,12 @@ export default function AuthPanel() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [isAdult, setIsAdult] = useState(false);
   const [formError, setFormError] = useState('');
   const [notice, setNotice] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const policies = useViewStack<LegalDocument>();
+  const policy = policies.views.at(-1);
 
   const isSignup = mode === 'signup';
   const isForgot = mode === 'forgot';
@@ -50,6 +62,10 @@ export default function AuthPanel() {
 
     if (mismatch) {
       return mismatch;
+    }
+
+    if (isSignup && !isAdult) {
+      return AGE_ERROR;
     }
 
     return '';
@@ -91,6 +107,11 @@ export default function AuthPanel() {
   };
 
   const handleGoogleSignIn = async () => {
+    if (isSignup && !isAdult) {
+      setFormError(AGE_ERROR);
+      return;
+    }
+
     setSubmitting(true);
     setFormError('');
 
@@ -106,6 +127,17 @@ export default function AuthPanel() {
   const disabled = loading || submitting;
 
   return (
+    <>
+    {policy && (
+      <div className="min-h-screen bg-[#0B0D10] px-4 py-6 font-mono text-[#ECEAE4] md:py-10">
+        <main className="mx-auto max-w-5xl">
+          <div className="sticky top-0 z-10 mb-2 bg-[#0B0D10]"><BackButton label="Back" onClick={policies.back} /></div>
+          <LegalReader page={policy} onOpen={policies.open} />
+        </main>
+      </div>
+    )}
+    {/* Hidden, not removed: what was typed is still there after reading. */}
+    <div hidden={Boolean(policy)}>
     <div className="min-h-screen bg-black text-white font-mono flex flex-col items-center justify-center p-4 selection:bg-white selection:text-black">
       <section
         aria-labelledby="auth-heading"
@@ -203,6 +235,13 @@ export default function AuthPanel() {
             </>
           )}
 
+          {isSignup && (
+            <label className="flex min-h-11 items-center gap-3 text-xs leading-5 text-zinc-200">
+              <input type="checkbox" checked={isAdult} disabled={disabled} onChange={(event) => { setIsAdult(event.target.checked); setFormError(''); }} className="h-5 w-5 shrink-0" />
+              I confirm that I am at least 18 years old.
+            </label>
+          )}
+
           {message && (
             <div role="alert" className="text-red-500 text-[10px] uppercase text-center leading-5">
               {message}
@@ -247,12 +286,27 @@ export default function AuthPanel() {
             Continue With Google
           </button>
         )}
+        {!isForgot && !isSignup && (
+          <p className="mt-3 text-xs leading-5 text-zinc-400">New here? Continuing with Google creates an account. Trakoria is for people aged 18 or over.</p>
+        )}
 
-        <details className="mt-5 border-t border-zinc-800 pt-2 text-xs leading-5 text-zinc-400">
-          <summary className="py-2">Private beta: how your data is stored</summary>
+        <nav aria-label="Policies" className="mt-5 border-t border-zinc-800 pt-3 text-xs leading-5 text-zinc-400">
+          <p>Before you create an account, please read how Trakoria handles your data:</p>
+          <div className="flex flex-wrap gap-x-4">
+            {LEGAL_DOCUMENTS.map((page) => (
+              <a key={page.path} href={page.path} onClick={inPlace(() => policies.open(page))} className="inline-flex min-h-11 items-center text-zinc-200 underline">{page.title}</a>
+            ))}
+          </div>
+        </nav>
+
+        <details className="border-t border-zinc-800 pt-2 text-xs leading-5 text-zinc-400">
+          <summary className="py-2">How your data is stored</summary>
           <div className="mt-3"><PrivacyFacts /></div>
         </details>
+        <p className="mt-3 text-center text-xs text-zinc-400">Trakoria {APP_VERSION}</p>
       </section>
     </div>
+    </div>
+    </>
   );
 }

@@ -4,7 +4,7 @@ import {
   MAX_DESCRIPTION, MAX_SUBJECT, SUPPORT_CATEGORIES, SUPPORT_EMAIL, SUPPORT_RETENTION, browserAndSystem, checkSupportRequest, supportText,
   type SupportCategory, type SupportErrors, type SupportRequest,
 } from '../../utils/support';
-import { APP_VERSION } from '../../utils/feedback';
+import { APP_BUILD } from '../../utils/feedback';
 
 const FIELD = 'mt-2 w-full rounded-md border border-[#353A42] bg-black p-3 text-sm normal-case tracking-normal text-white';
 const LABEL = 'text-[10px] uppercase tracking-[0.14em] text-[#A3A8B0]';
@@ -112,7 +112,7 @@ export default function SupportForm({ accountEmail }: { accountEmail?: string })
       </fieldset>
       <details className="rounded-md border border-[#353A42] px-3 py-1 text-xs text-[#A3A8B0]">
         <summary className="py-2">What is sent, and how</summary>
-        <p className="pb-2">Your answers above, the time, app version {APP_VERSION}, {browser} and {system}. Nothing from your transactions, budgets or account is added.</p>
+        <p className="pb-2">Your answers above, the time, app version {APP_BUILD}, {browser} and {system}. Nothing from your transactions, budgets or account is added.</p>
         <p className="pb-2">Web3Forms, a service run from India with servers in the United States and other countries, emails the request to {SUPPORT_EMAIL} and is set to delete its own copy after {SUPPORT_RETENTION}, which can take a few days longer. It may also record your IP address and browser.</p>
       </details>
       {outcome && (

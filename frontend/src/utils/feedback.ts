@@ -7,7 +7,10 @@ export const FEEDBACK_KINDS: readonly { value: FeedbackKind; label: string; firs
   { value: 'idea', label: 'I have an idea', first: 'What would you like to do?', second: 'How would it help you?' },
 ];
 
-export const APP_VERSION: string = import.meta.env.VITE_APP_VERSION || 'local';
+/** The release, such as v3.1.1. Its only source is `version` in package.json; see vite.config.js. */
+export const APP_VERSION: string = import.meta.env.VITE_APP_VERSION || 'unknown version';
+/** The release and, on the hosted site, the exact build. For support, where the difference matters. */
+export const APP_BUILD: string = import.meta.env.VITE_APP_BUILD ? `${APP_VERSION} (build ${import.meta.env.VITE_APP_BUILD})` : APP_VERSION;
 /** Optional and public: it is part of the built site. */
 export const FEEDBACK_EMAIL: string = (import.meta.env.VITE_FEEDBACK_EMAIL || '').trim();
 
@@ -15,7 +18,7 @@ export const FEEDBACK_EMAIL: string = (import.meta.env.VITE_FEEDBACK_EMAIL || ''
 export function deviceDetails(): string {
   const installed = typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches;
   return [
-    `App version: ${APP_VERSION} (${installed ? 'installed app' : 'browser'})`,
+    `App version: ${APP_BUILD} (${installed ? 'installed app' : 'browser'})`,
     `Screen: ${window.innerWidth} x ${window.innerHeight}`,
     `Browser: ${navigator.userAgent}`,
   ].join('\n');
@@ -24,7 +27,7 @@ export function deviceDetails(): string {
 export function feedbackText(kind: FeedbackKind, first: string, second: string): string {
   const { label, first: firstQuestion, second: secondQuestion } = FEEDBACK_KINDS.find(({ value }) => value === kind) ?? FEEDBACK_KINDS[0];
   return [
-    `Trakoria beta feedback: ${label}`, '',
+    `Trakoria feedback: ${label}`, '',
     firstQuestion, first.trim() || '-', '',
     secondQuestion, second.trim() || '-', '',
     deviceDetails(),

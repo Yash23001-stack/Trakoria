@@ -34,7 +34,7 @@ export default function FeedbackForm() {
   const share = async () => {
     if (!ready()) return;
     try {
-      await navigator.share({ title: 'Trakoria beta feedback', text: report });
+      await navigator.share({ title: 'Trakoria feedback', text: report });
       setStatus('Thank you. Your words stay here until you leave this screen.');
     } catch (failure) {
       // Closing the share sheet is a choice, not a fault.
@@ -68,7 +68,7 @@ export default function FeedbackForm() {
         <button type="button" onClick={() => void copy()} className={`${BUTTON} ${canShare ? 'border border-[#353A42] text-[#ECEAE4]' : 'bg-[#4ADE80] text-[#06130A]'}`}>Copy feedback</button>
         {FEEDBACK_EMAIL && (
           <a
-            href={`mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent('Trakoria beta feedback')}&body=${encodeURIComponent(report)}`}
+            href={`mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent('Trakoria feedback')}&body=${encodeURIComponent(report)}`}
             onClick={(event) => { if (!ready()) event.preventDefault(); }} className={`${BUTTON} border border-[#353A42] text-[#ECEAE4]`}
           >
             Email feedback

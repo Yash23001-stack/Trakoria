@@ -4,7 +4,11 @@ import PaceBadge from '../components/budgets/PaceBadge';
 import { downloadBlob } from '../components/activity/download';
 import { MetricCard } from '../components/ui/Card';
 import EntryFailureNotice from '../components/ui/EntryFailureNotice';
+import BackButton from '../components/ui/BackButton';
+import LegalReader from '../components/ui/LegalReader';
 import MoreScreens from '../components/ui/MoreScreens';
+import { useViewStack } from '../hooks/useViewStack';
+import type { LegalDocument } from '../legal/types';
 import NewCategory from '../components/ui/NewCategory';
 import NavIcon from '../components/ui/NavIcon';
 import SyncNotice from '../components/ui/SyncNotice';
@@ -29,7 +33,7 @@ import { CategoriesContext, DEFAULT_CATEGORY_STORE, categoryNames, useCategorySt
 import { currentMonthKey, monthDateFromKey, monthKeysAround, monthName, shiftMonthKey, todayISO } from '../utils/date';
 import { compactPaise, parseMoneyInput, ratio, sumPaise, toPaise, type Paise } from '../utils/money';
 import { MoneyFormatContext, loadMoneyFormat, saveMoneyFormat, useMoney, type FormatMoney, type MoneyFormat } from '../utils/moneyFormat';
-import HelpScreen from './dashboard/HelpScreen';
+import HelpScreen, { type HelpTopic } from './dashboard/HelpScreen';
 import InsightsScreen from './dashboard/InsightsScreen';
 import SettingsScreen from './dashboard/SettingsScreen';
 
@@ -918,6 +922,15 @@ export default function DashboardPage({
   categories = DEFAULT_CATEGORY_STORE,
 }: DashboardPageProps) {
   const [screen, setScreen] = useState<Screen>('overview');
+  // Pages on top of a screen: a help topic or a policy.
+  const overlay = useViewStack<HelpTopic | LegalDocument>();
+  const topView = overlay.views.at(-1);
+  const policy = typeof topView === 'object' ? topView : undefined;
+  const helpTopic = overlay.views.filter((view) => typeof view === 'string').pop();
+  const navigate = (next: Screen, topic?: HelpTopic) => {
+    overlay.reset(topic);
+    setScreen(next);
+  };
   const [ownMonth, setOwnMonth] = useState(currentMonthKey);
   const selectedMonth = selectedMonthProp ?? ownMonth;
   const setSelectedMonth = onMonthChange ?? setOwnMonth;
@@ -944,7 +957,7 @@ export default function DashboardPage({
     <MoneyFormatContext.Provider value={format}>
     <div className="min-h-screen bg-[#0B0D10] font-mono text-[#ECEAE4] selection:bg-[#4ADE80] selection:text-black">
       <div className="flex min-h-screen">
-        <Sidebar active={screen} email={accountEmail} onNavigate={setScreen} />
+        <Sidebar active={screen} email={accountEmail} onNavigate={navigate} />
         <main className="min-w-0 flex-1 px-4 pb-28 pt-5 md:px-8 lg:pb-10">
           <TopBar screen={screen} selectedMonth={selectedMonth} onMonthChange={setSelectedMonth} onAdd={() => setAddOpen(true)} />
           <SyncNotice error={financialError} reconnecting={reconnecting} showingData={dataReady} onRetry={() => void onRetryLoad()} />
@@ -953,9 +966,15 @@ export default function DashboardPage({
             {waitingForMonth && (financialError
               ? <StatePanel title="Couldn't load this month" subtitle="Nothing was changed. Check your connection and try again." />
               : <StatePanel title="Loading this month..." subtitle="Your figures will appear here in a moment." />)}
+            {policy && (
+              <>
+                <div className="sticky top-0 z-10 mb-2 bg-[#0B0D10]"><BackButton label="Back" onClick={overlay.back} /></div>
+                <LegalReader page={policy} onOpen={overlay.open} onContact={() => navigate('help', 'support')} />
+              </>
+            )}
             {/* Hidden, not removed: filters and the selected day survive a month change. */}
-            <div hidden={waitingForMonth}>
-            {screen === 'overview' && <OverviewScreen txns={monthTxns} budgets={budgets} config={config} selectedMonth={selectedMonth} onAdd={() => setAddOpen(true)} onNavigate={setScreen} />}
+            <div hidden={waitingForMonth || Boolean(policy)}>
+            {screen === 'overview' && <OverviewScreen txns={monthTxns} budgets={budgets} config={config} selectedMonth={selectedMonth} onAdd={() => setAddOpen(true)} onNavigate={navigate} />}
             {screen === 'transactions' && (
               <TransactionsScreen
                 txns={txns}
@@ -975,8 +994,8 @@ export default function DashboardPage({
             )}
             {screen === 'insights' && <InsightsScreen txns={monthTxns} budgets={budgets} selectedMonth={selectedMonth} loadMonth={loadMonth} />}
             {screen === 'data' && <DataScreen accountEmail={accountEmail} identityVerified={identityVerified} onExport={onExport} />}
-            {screen === 'help' && <HelpScreen accountEmail={accountEmail} onOpenData={() => setScreen('data')} />}
-            {screen === 'settings' && <MoreScreens onOpen={setScreen} />}
+            {screen === 'help' && <HelpScreen accountEmail={accountEmail} topic={helpTopic} onOpen={overlay.open} onBack={overlay.back} onOpenData={() => navigate('data')} />}
+            {screen === 'settings' && <MoreScreens onOpen={navigate} />}
             {screen === 'settings' && (
               <SettingsScreen
                 email={accountEmail}
@@ -984,13 +1003,15 @@ export default function DashboardPage({
                 onChangePassword={onChangePassword}
                 format={format}
                 onFormatChange={changeFormat}
+                onOpen={(next) => navigate(next, next === 'help' ? 'support' : undefined)}
+                onDocument={overlay.open}
               />
             )}
             </div>
           </div>
         </main>
       </div>
-      <MobileNav active={screen} onNavigate={setScreen} onAdd={() => setAddOpen(true)} />
+      <MobileNav active={screen} onNavigate={navigate} onAdd={() => setAddOpen(true)} />
       <AddTransactionDialog open={addOpen} budgets={budgets} onClose={() => { setAddOpen(false); onCloseEntryForm?.(); }} onSave={addTransaction} onFailedAfterClose={setEntryFailure} />
       <AppToast message={toast} />
     </div>

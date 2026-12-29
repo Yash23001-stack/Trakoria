@@ -1,20 +1,25 @@
+import type { ReactNode } from 'react';
+import { OPERATOR } from '../../legal/operator';
 import { SUPPORT_EMAIL, SUPPORT_RETENTION } from '../../utils/support';
+
+function Fact({ title, children }: { title: string; children: ReactNode }) {
+  return <li className="py-3 first:pt-0 last:pb-0"><strong className="block text-[#ECEAE4]">{title}</strong>{children}</li>;
+}
 
 /** Plain facts about stored data. Keep in step with docs/PROJECT_CHARTER.md, section 7. */
 export default function PrivacyFacts() {
   return (
-    <ul className="flex list-disc flex-col gap-2 pl-4">
-      <li>Your entries are stored online in a database run by Supabase, not on your phone. Render and Cloudflare run the app.</li>
-      <li>Other users cannot see your entries.</li>
-      <li>The Trakoria owner manages the database and could technically read it. Entries are not end-to-end encrypted.</li>
-      <li>Trakoria never connects to your bank, and shows no ads or tracking.</li>
-      <li>
+    <ul className="flex flex-col divide-y divide-[#252930] leading-6">
+      <Fact title="Where your entries are">Your entries are stored online in a database run by Supabase, not on your phone. Render and Cloudflare run the app.</Fact>
+      <Fact title="Who can see them">Other users cannot see your entries. The operator, {OPERATOR}, manages the database and could technically read it. Entries are not end-to-end encrypted.</Fact>
+      <Fact title="No bank link, no ads">Trakoria never connects to your bank, and shows no ads or tracking.</Fact>
+      <Fact title="When you contact support">
         Support requests sent in the app go through a service called Web3Forms to our Gmail inbox, {SUPPORT_EMAIL}. Web3Forms may process them on servers outside India and record your IP address.
-      </li>
-      <li>
+      </Fact>
+      <Fact title="How long support requests stay">
         Web3Forms is set to delete its copy after {SUPPORT_RETENTION}; this can take a few days longer. The email stays in our inbox until we delete it. Please leave out passwords, financial details and other sensitive information.
-      </li>
-      <li>To delete your account and all its entries, ask the person who invited you.</li>
+      </Fact>
+      <Fact title="See, correct or delete">To see, correct or delete your data, or to delete your account, email {SUPPORT_EMAIL} from the address you sign in with. We do this by hand.</Fact>
     </ul>
   );
 }

@@ -90,6 +90,7 @@ describe('AuthPanel', () => {
     await user.type(screen.getByLabelText(/email/i), 'new@example.com');
     await user.type(screen.getByLabelText(/^password$/i), 'new-password1');
     await user.type(screen.getByLabelText(/^confirm password$/i), 'new-password1');
+    await user.click(screen.getByRole('checkbox', { name: 'I confirm that I am at least 18 years old.' }));
     await user.click(screen.getByRole('button', { name: /create account/i }));
 
     await waitFor(() => expect(client.auth.signUp).toHaveBeenCalledWith({
@@ -192,6 +193,7 @@ describe('AuthPanel', () => {
     await user.type(screen.getByLabelText(/^email/i), 'new@example.com');
     await user.type(screen.getByLabelText(/^password/i), 'synthetic-pass-1');
     await user.type(screen.getByLabelText(/confirm password/i), 'synthetic-pass-1');
+    await user.click(screen.getByRole('checkbox'));
     await user.click(screen.getByRole('button', { name: /create account/i }));
     expect(await screen.findByRole('status')).toHaveTextContent(/check your email.*continue with google/i);
   });
@@ -199,5 +201,32 @@ describe('AuthPanel', () => {
   it('explains data storage before anyone signs up', () => {
     renderAuthPanel();
     expect(screen.getByText(/could technically read it/i)).toBeInTheDocument();
+  });
+
+  it('creates no account until the age is confirmed, by email or with Google', async () => {
+    const client = renderAuthPanel();
+    const user = userEvent.setup();
+    await waitFor(() => expect(screen.getByRole('tab', { name: /sign up/i })).toBeEnabled());
+    await user.click(screen.getByRole('tab', { name: /sign up/i }));
+    const box = screen.getByRole('checkbox', { name: 'I confirm that I am at least 18 years old.' });
+    expect(box).not.toBeChecked();
+    await user.type(screen.getByLabelText(/^email/i), 'new@example.com');
+    await user.type(screen.getByLabelText(/^password/i), 'synthetic-pass-1');
+    await user.type(screen.getByLabelText(/confirm password/i), 'synthetic-pass-1');
+    await user.click(screen.getByRole('button', { name: /create account/i }));
+    expect(screen.getByRole('alert')).toHaveTextContent(/at least 18/i);
+    await user.click(screen.getByRole('button', { name: /continue with google/i }));
+    expect(client.auth.signUp).not.toHaveBeenCalled();
+    expect(client.auth.signInWithOAuth).not.toHaveBeenCalled();
+    await user.click(box);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /continue with google/i }));
+    await waitFor(() => expect(client.auth.signInWithOAuth).toHaveBeenCalledTimes(1));
+  });
+
+  it('asks existing users for nothing new, and says who Trakoria is for', async () => {
+    renderAuthPanel();
+    expect(await screen.findByText(/for people aged 18 or over/i)).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
   });
 });

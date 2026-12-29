@@ -14,6 +14,8 @@ import { downloadSecureExport, fetchSecureDashboardData } from './services/api';
 import { readWithRetry } from './services/retry';
 import AppStatus from './components/ui/AppStatus';
 import NotFoundPage from './pages/NotFoundPage';
+import LegalPage from './pages/LegalPage';
+import { legalDocumentAt } from './legal/documents';
 import { resolveRoute } from './routes';
 
 function AuthenticatedShell() {
@@ -163,6 +165,9 @@ function AppRoutes() {
 }
 
 export default function App() {
+  // Outside AuthProvider: reading a policy must not contact the sign-in service.
+  const legalDocument = legalDocumentAt(window.location.pathname);
+  if (legalDocument) return <LegalPage document={legalDocument} />;
   return (
     <>
       <AppStatus />
