@@ -74,6 +74,10 @@ it('structured data repeats the sign-in page and invents nothing', () => {
   expect(app.description).toMatch(/free to use/i);
 });
 
+it('keeps the Search Console tag on the home page', () => {
+  expect(content(parse('/'), 'google-site-verification')).toBe('9fCQ4cskiIXbty_WfxOWKEi9tYbjU2fdgSQunkgvqjE');
+});
+
 describe('robots.txt and sitemap.xml', () => {
   it('list exactly the canonical public addresses', () => {
     const xml = new DOMParser().parseFromString(sitemapXml(), 'application/xml');
