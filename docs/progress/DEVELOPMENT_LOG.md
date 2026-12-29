@@ -3444,3 +3444,14 @@ Requested by the owner. On `dev` over `4bfbfa8`, uncommitted, together with the 
 - **Rejected for now:** a server-side record checked by the API. It needs a migration.
 - **Older API:** a missing `spent_after_today` marks an API from before this release. The site then counts combined totals itself and leaves out forecasts it cannot calculate.
 - **BUG-058, BUG-059:** forms cannot be switched during a request; an entry needs a date. **Open, non-blocking:** BUG-060, BUG-061.
+
+## 2026-12-29 - SEO before v3.1.1
+
+Requested by the owner. On `dev` over `5e2b417`, uncommitted, not deployed. Frontend and documents only. No dependency, hosting setting, sign-in, calculation or database change. Full report: `docs/SEO_IMPLEMENTATION_v3.1.1.md`.
+
+- **Public pages:** home, preview, What's new and the four policies now have their own HTML file with title, description, canonical address and link preview. The list is `frontend/src/seo/pages.ts`; the build makes `robots.txt` and `sitemap.xml` from it.
+- **Kept out of search:** `/auth/*` by header and in the page, unknown addresses in the page. Signed-in screens have no address of their own.
+- **Sign In:** a heading and three short sentences below the version line say what Trakoria is. The page still fits a 1280 x 900 window.
+- **Rejected:** a `404.html`, because it switches off the fallback that the sign-in return addresses use; offline claims, because the app needs a connection.
+- **Evidence:** frontend 855 passed. TypeScript, ESLint, Vite build, `git diff --check`: exit 0. Headless Chrome on a local copy of Cloudflare's rules: all public, sign-in return and unknown addresses at 375 and 1280 px.
+- **Not run:** the change on a Cloudflare deployment, Google's Rich Results Test, a real phone, a screen reader.

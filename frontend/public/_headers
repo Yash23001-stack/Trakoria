@@ -13,6 +13,10 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://trakoria-api.onrender.com https://trakoria-api-2.onrender.com https://suxgcpyyhjavgprnlfxj.supabase.co wss://suxgcpyyhjavgprnlfxj.supabase.co https://api.web3forms.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
 
+# Sign-in return addresses must never appear in search results.
+/auth/*
+  X-Robots-Tag: noindex
+
 # The service worker and manifest must be checked on every visit.
 /sw.js
   Cache-Control: no-cache

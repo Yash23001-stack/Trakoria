@@ -52,7 +52,7 @@ describe('preview', () => {
     expect(banner.getByText(/preview with sample data/i)).toBeVisible();
     expect(banner.getByRole('link', { name: 'Create your account' })).toHaveAttribute('href', '/signup');
     expect(banner.getByRole('link', { name: 'Back to sign in' })).toHaveAttribute('href', '/');
-    expect(document.title).toBe('Preview | Trakoria');
+    expect(document.title).toBe('Preview with Sample Data | Trakoria');
     expect(document.body).not.toHaveTextContent(/real-person|€/);
   });
 

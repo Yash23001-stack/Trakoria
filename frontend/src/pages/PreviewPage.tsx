@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePreviewStore } from '../preview/usePreviewStore';
+import { PREVIEW_PAGE } from '../seo/pages';
 import DashboardPage from './DashboardPage';
 
 const TOAST_MS = 3_000;
@@ -16,7 +17,7 @@ export default function PreviewPage() {
   const timer = useRef(0);
   useEffect(() => {
     const before = document.title;
-    document.title = 'Preview | Trakoria';
+    document.title = PREVIEW_PAGE.title;
     return () => {
       document.title = before;
       window.clearTimeout(timer.current);

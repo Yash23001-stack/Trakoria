@@ -22,6 +22,7 @@ import PublicPage from './layouts/PublicPage';
 import ReleaseNotes from './components/ui/ReleaseNotes';
 import { legalDocumentAt } from './legal/documents';
 import { SIGN_UP_PATH, resolveRoute } from './routes';
+import { useNoIndex } from './seo/useNoIndex';
 
 function AuthenticatedShell() {
   const {
@@ -161,6 +162,7 @@ function AppRoutes() {
   const { pathname, navigate } = useAuthNavigation();
   const { user } = useAuth();
   const route = resolveRoute(pathname);
+  useNoIndex(route !== 'app');
   if (route === 'auth-callback') {
     return <AuthCallbackPage redirectTo={navigate} />;
   }

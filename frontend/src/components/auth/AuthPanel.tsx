@@ -9,6 +9,7 @@ import BackButton from '../ui/BackButton';
 import LegalReader from '../ui/LegalReader';
 import ReleaseNotes from '../ui/ReleaseNotes';
 import { SIGN_UP_PATH } from '../../routes';
+import { ABOUT_TEXT, ABOUT_TITLE } from '../../seo/pages';
 import { APP_VERSION } from '../../utils/feedback';
 import { MIN_PASSWORD_LENGTH, passwordFeedback, passwordMismatch } from '../../utils/password';
 
@@ -319,6 +320,13 @@ export default function AuthPanel() {
           Trakoria {APP_VERSION} · <a href="/whats-new" onClick={inPlace(() => pages.open('whats-new'))} className="inline-flex min-h-11 items-center text-zinc-300 underline">What's new</a>
         </p>
       </footer>
+
+      {mode === 'signin' && (
+        <section aria-labelledby="about-heading" className="w-full max-w-[26.5rem] text-center text-xs leading-5 text-zinc-400">
+          <h2 id="about-heading" className="font-bold text-zinc-300">{ABOUT_TITLE}</h2>
+          <p>{ABOUT_TEXT}</p>
+        </section>
+      )}
     </div>
     </div>
     </>
