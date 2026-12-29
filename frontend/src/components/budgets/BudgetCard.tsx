@@ -1,4 +1,4 @@
-import type { Budget } from '../../types/transaction';
+import type { Budget, Transaction } from '../../types/transaction';
 import { budgetPace, explainPace } from '../../utils/budgetPace';
 import { dayLabel, todayISO } from '../../utils/date';
 import { ratio, toPaise, type Paise } from '../../utils/money';
@@ -12,8 +12,10 @@ function countingText({ active, period_start: start, period_end: end }: Budget):
   return end.startsWith('9999') ? `Counting from ${dayLabel(start)}, no end date` : `Counting ${dayLabel(start)} to ${dayLabel(end)}`;
 }
 
-export default function BudgetCard({ budget, spent, remaining, onEdit, onDelete }: {
+export default function BudgetCard({ budget, txns, spent, remaining, onEdit, onDelete }: {
   budget: Budget;
+  /** Entries of the month on screen, to spot spending dated after today. */
+  txns: Transaction[];
   spent: Paise;
   remaining: Paise;
   onEdit: () => void;
@@ -23,7 +25,7 @@ export default function BudgetCard({ budget, spent, remaining, onEdit, onDelete 
   const exact = (amount: Paise) => money(amount, { decimals: 'auto' });
   const total = toPaise(budget.amount);
   const used = Math.max(0, ratio(spent, total) * 100); // uncapped
-  const pace = budgetPace(budget, todayISO());
+  const pace = budgetPace(budget, todayISO(), txns);
   const counting = countingText(budget);
   const passed = pace ? Math.round(pace.elapsed.share * 100) : 0;
   const time = pace && `${UNIT_LABELS[pace.elapsed.unit]} ${passed}% passed`;

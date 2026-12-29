@@ -3375,3 +3375,17 @@ Requested by the owner. On `dev` over `b0f4f3f`, uncommitted, not released. No A
 - **Law:** commencement and rules 1 to 10 and 12 to 16 read in the official Gazette files. No change to the dates.
 - **Evidence:** frontend 571 passed (248 + 323, two parallel parts, `--maxWorkers=3`); backend 485 passed, 49 skipped (opt-in databases). TypeScript, ESLint, Vite build, `git diff --check`: exit 0. All four documents at 375, 768 and 1280 px: no sideways scrolling, no placeholder. Sign-up at 375 px, Budgets and Help with synthetic data. Outside links answer; Web3Forms refuses scripts (403) and opened in a browser on 2026-12-28.
 - **Not run:** a real sign-up, the signed-in app with the real API, a real phone, a screen reader, legal review.
+
+## 2026-12-29 - Overview: figures audited, cash flow separated from budgets
+
+Requested by the owner: "On pace" and money "left to spend" beside a negative cash flow looked like an error. On `dev` over `27f646d`, uncommitted. No database, hosting or dependency change.
+
+- **Formulas:** total expenses = every expense dated in the month. Net cash flow = income - total expenses. Budget remaining = active monthly budgets - spending they cover. Projection = budgeted spending up to today / share of days passed + budgeted entries dated later. Pace compares that projection with the budgets. Income plays no part in budgets or pace.
+- **The owner's example is correct.** Remaining, outside, cash flow and projection all follow from these formulas; the projection covers budgets only, which the screen did not say.
+- **Defects fixed:** BUG-051 (spending outside budgets with two budgets for one category), BUG-052 (entries dated later inflated projection and pace).
+- **Screen:** two cards, "Net cash flow" and "Budget remaining", instead of one card and four tiles. A sentence says why both can be true (`utils/cashFlow.ts`). New names: Total expenses, Budget remaining, Projected budget spending, Within or Over budget pace.
+- **Projection:** none in the first 3 days of a period of 28 days or more ("Too early to tell"), on the last day, or in a past or future month.
+- **Evidence:** frontend 598 passed (269 + 329, two parallel parts, `--maxWorkers=3`); backend 486 passed, 49 skipped (opt-in databases). TypeScript, ESLint, Vite build: exit 0. Browser with synthetic data: no sideways scrolling at 320, 375, 768, 1280 and 1900 px.
+- **Not run:** the signed-in app with the real API, a real phone, a screen reader.
+- **Limits:** a large early payment still raises the projection. Budget remaining is a total, so one overspent budget can be hidden by others; the list below the cards shows it. Yearly, weekly and custom budgets are not in this card, so their spending counts as outside.
+- **Release:** BUG-051 needs the API; the rest is the site. Either order works.

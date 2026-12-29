@@ -34,7 +34,7 @@ afterEach(() => { Reflect.deleteProperty(navigator, 'clipboard'); Reflect.delete
 describe('Help & feedback', () => {
   it('explains the basics, privacy and keeping a copy, and leads to the exports', () => {
     openHelp(/keep your own copy/i);
-    for (const text of [/it is not your bank balance/i, /could technically read it/i, /export your data once a week/i]) {
+    for (const text of [/not money in your account/i, /could technically read it/i, /export your data once a week/i]) {
       expect(screen.getByText(text)).toBeInTheDocument();
     }
     fireEvent.click(screen.getByRole('button', { name: /open exports/i }));
@@ -97,7 +97,7 @@ describe('help menu and policies inside the app', () => {
     expect(screen.getByRole('heading', { name: /how can we help/i })).toBeVisible();
     expect(screen.queryByRole('button', { name: /copy feedback/i })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /how trakoria works/i }));
-    expect(screen.getByText(/it is not your bank balance/i)).toBeVisible();
+    expect(screen.getByText(/not money in your account/i)).toBeVisible();
     expect(screen.queryByRole('heading', { name: /how can we help/i })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /all help topics/i }));
     expect(await screen.findByRole('heading', { name: /how can we help/i })).toBeVisible();

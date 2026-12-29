@@ -30,7 +30,7 @@ describe('budget clarity', () => {
     const user = userEvent.setup();
     const { save } = open();
     expect(screen.getByText(/the most you want to spend on one category/i)).toBeInTheDocument();
-    expect(screen.queryByText(/what do on pace/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/what does budget pace/i)).not.toBeInTheDocument();
     expect(screen.getByLabelText(/start date/i)).not.toBeVisible();
 
     await user.type(screen.getByLabelText(/amount/i), '5000');
@@ -81,12 +81,12 @@ describe('budget clarity', () => {
   it('shows amount, spent, left, time and an explanation for a budget', () => {
     open([food]);
     const card = within(screen.getByRole('article'));
-    for (const text of ['Over pace', '₹200 left', 'of ₹1,000 budget', 'Spent ₹800 · 80%', 'Month 48% passed', 'Counting 1 Oct 2026 to 31 Oct 2026']) {
+    for (const text of ['Over budget pace', '₹200 left', 'of ₹1,000 budget', 'Spent ₹800 · 80%', 'Month 48% passed', 'Counting 1 Oct 2026 to 31 Oct 2026']) {
       expect(card.getByText(text)).toBeInTheDocument();
     }
     expect(card.getByText(/80% of your food budget, but only 48% of the month has passed/i)).toBeInTheDocument();
     expect(card.getByRole('img')).toHaveAccessibleName('food budget usage: 80% spent, 48% of the time passed');
-    expect(screen.getByText(/what do on pace and over pace mean/i)).toBeInTheDocument();
+    expect(screen.getByText(/what does budget pace mean/i)).toBeInTheDocument();
   });
 
   it('shows no pace for a budget outside this month or without an end', () => {
@@ -96,7 +96,7 @@ describe('budget clarity', () => {
     ]);
     expect(screen.getByText('Not active in this month')).toBeInTheDocument();
     expect(screen.getByText('Counting from 1 Oct 2026, no end date')).toBeInTheDocument();
-    expect(screen.queryByText('Over pace')).not.toBeInTheDocument();
+    expect(screen.queryByText('Over budget pace')).not.toBeInTheDocument();
   });
 
   it('moves to the form once when editing starts, not on every refresh', async () => {

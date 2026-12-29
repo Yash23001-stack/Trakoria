@@ -20,7 +20,7 @@ export default function FirstSteps({ hasEntries, onAdd, onOpen }: {
   };
   const steps = [
     { title: 'Add something you spent today', detail: 'An amount and a category are enough.', action: 'Add entry', done: hasEntries, run: onAdd },
-    { title: 'Set a monthly budget', detail: 'For one category, such as Food. You then see what is left to spend.', action: 'Set budget', done: false, run: () => onOpen('budgets') },
+    { title: 'Set a monthly budget', detail: 'For one category, such as Food. You then see how much of it remains.', action: 'Set budget', done: false, run: () => onOpen('budgets') },
   ];
   return (
     <section aria-labelledby="first-steps" className="rounded-xl border border-[#1F5A35] bg-[#0E1611] p-5 md:p-6">

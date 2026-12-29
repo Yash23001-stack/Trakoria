@@ -2,7 +2,6 @@ import { FormEvent, useContext, useMemo, useRef, useState, type ReactNode } from
 import BudgetManager from '../components/BudgetManager';
 import PaceBadge from '../components/budgets/PaceBadge';
 import { downloadBlob } from '../components/activity/download';
-import { MetricCard } from '../components/ui/Card';
 import EntryFailureNotice from '../components/ui/EntryFailureNotice';
 import BackButton from '../components/ui/BackButton';
 import LegalReader from '../components/ui/LegalReader';
@@ -28,7 +27,8 @@ import type {
 import type { LoadMonth } from '../hooks/usePreviousMonth';
 import type { SaveResult } from '../hooks/useTransactions';
 import type { ExportKind } from '../services/api';
-import { explainPace, monthElapsed, paceOf } from '../utils/budgetPace';
+import { explainPace, laterSpend, monthElapsed, outsideSpend, paceOf, shownProjection } from '../utils/budgetPace';
+import { explainCashFlow } from '../utils/cashFlow';
 import { CategoriesContext, DEFAULT_CATEGORY_STORE, categoryNames, useCategoryStore, type CategoryStore } from '../utils/categories';
 import { currentMonthKey, monthDateFromKey, monthKeysAround, monthName, shiftMonthKey, todayISO } from '../utils/date';
 import { compactPaise, parseMoneyInput, ratio, sumPaise, toPaise, type Paise } from '../utils/money';
@@ -440,6 +440,15 @@ function AddTransactionDialog({
   );
 }
 
+function Figure({ label, note, value, tone = 'text-[#ECEAE4]' }: { label: string; note?: string; value: string; tone?: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 py-2.5">
+      <dt className="min-w-0 text-sm text-[#ECEAE4]">{label}{note && <span className="block text-xs text-[#A3A8B0]">{note}</span>}</dt>
+      <dd className={`shrink-0 text-base font-bold ${tone}`}>{value}</dd>
+    </div>
+  );
+}
+
 function OverviewScreen({
   txns,
   budgets,
@@ -455,24 +464,33 @@ function OverviewScreen({
   onAdd: () => void;
   onNavigate: (screen: Screen) => void;
 }) {
-  const money = useMoney();
+  const format = useMoney();
+  // Whole rupees, but a difference of a few paise is never shown as zero.
+  const money: FormatMoney = (amount, options) => format(amount, options ?? (amount !== 0 && Math.abs(amount) < 100 ? { decimals: true } : undefined));
   const expenses = txns.filter((txn) => txn.type.toLowerCase() === 'expense');
   const income = txns.filter((txn) => txn.type.toLowerCase() === 'income');
   const spent = sumPaise(expenses.map((txn) => txn.amount));
   const earned = sumPaise(income.map((txn) => txn.amount));
-  // Left to spend = active monthly budgets minus their spend (decision 2026-12-19).
+  const net = earned - spent;
+  // Budget remaining = active monthly budgets minus their spend (decision 2026-12-19).
   // Use the server's summary when it is for the month on screen.
   const summary = config.summary && config.month === selectedMonth ? config.summary : undefined;
   const activeBudgets = budgets.filter((budget) => budget.active !== false);
   const monthlyBudgets = activeBudgets.filter((budget) => budget.period === 'monthly');
   const totalBudget = summary ? toPaise(summary.monthly_budget_total) : sumPaise(monthlyBudgets.map((budget) => budget.amount));
   const budgetSpent = summary ? toPaise(summary.monthly_budget_spent) : sumPaise(monthlyBudgets.map((budget) => budget.spent));
+  const hasBudget = totalBudget > 0;
   const remaining = totalBudget - budgetSpent;
-  const outside = summary ? toPaise(summary.spent_outside_budgets) : spent - budgetSpent;
-  const overlapping = summary?.overlapping_budget_ids ?? [];
+  const outside = summary ? toPaise(summary.spent_outside_budgets) : outsideSpend(monthlyBudgets, txns);
+  const overlapping = (summary?.overlapping_budget_ids ?? []).length > 0;
   const usedPct = ratio(budgetSpent, totalBudget) * 100;
-  const pace = paceOf(budgetSpent, totalBudget, monthElapsed(selectedMonth, todayISO()));
-  const { projected } = pace;
+  const today = todayISO();
+  const later = monthlyBudgets.reduce((total, budget) => total + laterSpend(budget, txns, today), 0);
+  const pace = paceOf(budgetSpent, totalBudget, monthElapsed(selectedMonth, today), later);
+  const projected = shownProjection(pace);
+  // Once the last day is reached the projection is simply what was spent.
+  const showProjection = hasBudget && budgetSpent > 0 && pace.elapsed.phase === 'running' && pace.elapsed.daysLeft > 0 && !pace.elapsed.early;
+  const tooFast = pace.status === 'over-pace' && pace.elapsed.phase === 'running' && !pace.elapsed.early;
   const progress = pace.elapsed.share;
   const planned = monthlyBudgets.length === 1 ? `your ${monthlyBudgets[0].category} budget` : 'your monthly budgets';
   const recent = [...txns].sort(byDateDesc).slice(0, 5);
@@ -480,40 +498,58 @@ function OverviewScreen({
   return (
     <div className="flex flex-col gap-4">
       {budgets.length === 0 && <FirstSteps hasEntries={txns.length > 0} onAdd={onAdd} onOpen={onNavigate} />}
-      <div className="grid gap-4 xl:grid-cols-[1.05fr_1.35fr]">
-        <section className="rounded-xl border border-[#252930] bg-[#111317] p-6">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-[11px] uppercase tracking-[0.16em] text-[#A3A8B0]">Left to spend</h2>
-            {totalBudget > 0 && <PaceBadge pace={pace} />}
+      <div className="grid gap-4 xl:grid-cols-2">
+        <section aria-labelledby="cash-flow-title" className="rounded-xl border border-[#252930] bg-[#111317] p-6">
+          <h2 id="cash-flow-title" className="flex min-h-7 items-center text-[11px] uppercase tracking-[0.16em] text-[#A3A8B0]">Net cash flow</h2>
+          <div className={`mt-5 break-words text-4xl font-black sm:text-5xl ${net < 0 ? 'text-[#FF7A6B]' : net > 0 ? 'text-[#4ADE80]' : 'text-[#ECEAE4]'}`}>{net > 0 ? '+' : ''}{money(net)}</div>
+          <p className="mt-2 text-sm text-[#A3A8B0]">Income minus total expenses</p>
+          <dl className="mt-5 divide-y divide-[#1C1F25] border-y border-[#1C1F25]">
+            <Figure label="Income" note={`${income.length} ${income.length === 1 ? 'entry' : 'entries'}`} value={money(earned)} tone="text-[#7DD3FC]" />
+            <Figure label="Total expenses" note={`${expenses.length} ${expenses.length === 1 ? 'entry' : 'entries'}, with or without a budget`} value={money(spent)} />
+          </dl>
+          <p className="mt-4 text-sm text-[#ECEAE4]">{explainCashFlow(earned, spent, hasBudget ? { remaining, outside, tooFast, overlapping } : null, money)}</p>
+        </section>
+        <section aria-labelledby="budget-remaining-title" className="rounded-xl border border-[#252930] bg-[#111317] p-6">
+          <div className="flex min-h-7 flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <h2 id="budget-remaining-title" className="text-[11px] uppercase tracking-[0.16em] text-[#A3A8B0]">Budget remaining</h2>
+            {hasBudget && <PaceBadge pace={pace} />}
           </div>
-          <div className={`mt-5 text-5xl font-black ${remaining < 0 ? 'text-[#FF7A6B]' : 'text-[#ECEAE4]'}`}>
-            {totalBudget > 0 ? (remaining < 0 ? `Over by ${money(-remaining)}` : money(remaining)) : 'No budget'}
+          <div className={`mt-5 break-words text-4xl font-black sm:text-5xl ${hasBudget && remaining < 0 ? 'text-[#FF7A6B]' : 'text-[#ECEAE4]'}`}>
+            {hasBudget ? (remaining < 0 ? `Over by ${money(-remaining)}` : money(remaining)) : 'No budget'}
           </div>
           <p className="mt-2 text-sm text-[#A3A8B0]">
-            {totalBudget > 0 ? `of ${money(totalBudget)} budgeted across ${monthlyBudgets.length} monthly ${monthlyBudgets.length === 1 ? 'budget' : 'budgets'}` : 'Add a monthly budget to see what is left to spend.'}
+            {hasBudget ? 'A limit you set, not money in your account' : 'Add a monthly budget to see how much of it remains.'}
           </p>
-          {outside > 0 && <p className="mt-1 text-xs text-[#A3A8B0]">{money(outside)} spent outside budgets</p>}
-          {overlapping.length > 0 && <p role="note" className="mt-1 text-xs text-[#F2B544]">Some categories have more than one monthly budget this month; their totals may be counted twice.</p>}
-          {totalBudget > 0 && (
-            <div className="mt-6">
-              <div className="relative h-2 rounded-full bg-[#1F232A]">
-                <div className={`absolute inset-y-0 left-0 rounded-full ${usedPct > 100 ? 'bg-[#FF7A6B]' : 'bg-[#ECEAE4]'}`} style={{ width: `${Math.min(100, usedPct)}%` }} />
-                <div className="absolute -top-1 -bottom-1 w-0.5 bg-[#F2B544]" style={{ left: `${Math.min(100, progress * 100)}%` }} />
+          {hasBudget && (
+            <>
+              <dl className="mt-5 divide-y divide-[#1C1F25] border-y border-[#1C1F25]">
+                <Figure label="Total budget" note={`${monthlyBudgets.length} monthly ${monthlyBudgets.length === 1 ? 'budget' : 'budgets'}`} value={money(totalBudget)} />
+                <Figure label="Spent within budgets" value={money(budgetSpent)} />
+                {outside > 0 && <Figure label="Spent outside budgets" note="Not taken from the amount remaining" value={money(outside)} />}
+                {showProjection && (
+                  <Figure
+                    label="Projected budget spending"
+                    note={`${projected > totalBudget ? `${money(projected - totalBudget)} over` : `${money(totalBudget - projected)} under`} budget at this rate. Leaves out spending outside budgets.`}
+                    value={money(projected)}
+                    tone={projected > totalBudget ? 'text-[#F2B544]' : undefined}
+                  />
+                )}
+              </dl>
+              {overlapping && <p role="note" className="mt-3 text-xs text-[#F2B544]">Some categories have more than one monthly budget this month; their totals may be counted twice.</p>}
+              <div className="mt-6">
+                <div className="relative h-2 rounded-full bg-[#1F232A]">
+                  <div className={`absolute inset-y-0 left-0 rounded-full ${usedPct > 100 ? 'bg-[#FF7A6B]' : 'bg-[#ECEAE4]'}`} style={{ width: `${Math.min(100, usedPct)}%` }} />
+                  <div className="absolute -top-1 -bottom-1 w-0.5 bg-[#F2B544]" style={{ left: `min(${progress * 100}%, calc(100% - 2px))` }} />
+                </div>
+                <div className="mt-2 flex flex-wrap justify-between gap-x-3 text-[11px] uppercase tracking-[0.08em] text-[#A3A8B0]">
+                  <span className={usedPct > 100 ? 'text-[#FF7A6B]' : undefined}>Budget {Math.round(usedPct)}% used</span>
+                  <span className="text-[#F2B544]">Month {Math.round(progress * 100)}% passed</span>
+                </div>
+                <p className="mt-3 text-sm text-[#ECEAE4]">{explainPace(pace, budgetSpent, totalBudget, planned, money)}</p>
               </div>
-              <div className="mt-2 flex justify-between text-[11px] uppercase tracking-[0.08em] text-[#A3A8B0]">
-                <span className={usedPct > 100 ? 'text-[#FF7A6B]' : undefined}>Spent {Math.round(usedPct)}%</span>
-                <span className="text-[#F2B544]">Month {Math.round(progress * 100)}% passed</span>
-              </div>
-              <p className="mt-3 text-sm text-[#ECEAE4]">{explainPace(pace, budgetSpent, totalBudget, planned, money)}</p>
-            </div>
+            </>
           )}
         </section>
-        <div className="grid grid-cols-2 gap-3 sm:gap-4">
-          <MetricCard label="Spent" value={money(spent)} note={`${expenses.length} ${expenses.length === 1 ? 'expense' : 'expenses'} this month`} />
-          <MetricCard label="Income" value={money(earned)} note={`${income.length} income ${income.length === 1 ? 'entry' : 'entries'}`} tone="income" />
-          <MetricCard label="Net cash flow" value={`${earned - spent >= 0 ? '+' : ''}${money(earned - spent)}`} note="income - expenses" tone={earned < spent ? 'bad' : 'good'} />
-          <MetricCard label="Projected spend" value={totalBudget > 0 ? money(projected) : 'Needs budget'} note={totalBudget > 0 ? projected > totalBudget ? `${money(projected - totalBudget)} over your monthly budgets at this rate` : `${money(totalBudget - projected)} under your monthly budgets at this rate` : 'Projection appears after a monthly budget exists'} tone={projected > totalBudget ? 'bad' : 'muted'} />
-        </div>
       </div>
 
       <div className="grid gap-4 xl:grid-cols-2">

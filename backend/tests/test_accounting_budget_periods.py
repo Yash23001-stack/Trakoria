@@ -118,6 +118,16 @@ def test_overlapping_monthly_budgets_are_flagged():
     assert summary.overlapping_budget_ids == ("a", "b")
 
 
+def test_overlapping_budgets_do_not_hide_spending_outside_budgets():
+    # BUG-051: food is counted by both budgets, but the travel expense is still outside them.
+    budgets = [rule(id="a"), rule(id="b", start="2026-12-10")]
+    entries = [exp("2026-12-12", "800.00"), exp("2026-12-05", "100.00"), exp("2026-12-06", "500.00", "travel")]
+    _, summary = evaluate(DEC, budgets, entries)
+    assert summary.expenses == Decimal("1400.00")
+    assert summary.monthly_budget_spent == Decimal("1700.00")
+    assert summary.spent_outside_budgets == Decimal("500.00")
+
+
 def test_results_ignore_caller_decimal_context():
     with localcontext(Context(prec=28, Emax=5, Emin=-5, traps=[])):
         (result,), summary = evaluate(DEC, [rule(amount="999999999.99")],

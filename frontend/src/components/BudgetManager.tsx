@@ -92,6 +92,7 @@ export default function BudgetManager({
                 <BudgetCard
                   key={budget.id}
                   budget={budget}
+                  txns={txns}
                   spent={spent}
                   remaining={remaining}
                   onEdit={() => { setSaved(''); setEditingId(budget.id); }}

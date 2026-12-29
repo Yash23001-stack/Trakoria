@@ -76,8 +76,8 @@ describe('budget figures on the dashboard', () => {
     renderPage(config());
     expect(screen.getByText('Over by ₹355')).toBeInTheDocument();
     expect(screen.getByText('Over budget')).toBeInTheDocument();
-    expect(screen.getByText('Spent 136%')).toBeInTheDocument();
-    expect(screen.getByText(/of ₹1,000 budgeted across 1 monthly budget$/)).toBeInTheDocument();
+    expect(screen.getByText('Budget 136% used')).toBeInTheDocument();
+    expect(screen.getByText('1 monthly budget')).toBeInTheDocument();
   });
 
   const withSpend = (spent: string, left: string) => config({
@@ -87,20 +87,20 @@ describe('budget figures on the dashboard', () => {
 
   it('explains over pace with the real figures', () => {
     renderPage(withSpend('800.00', '200.00'));
-    expect(screen.getByText('Over pace')).toBeInTheDocument();
+    expect(screen.getByText('Over budget pace')).toBeInTheDocument();
     // 15 of 31 days: 48%. 800 / (15 / 31) = 1653.33.
     expect(screen.getByText("You've used 80% of your food budget, but only 48% of the month has passed. You're spending faster than planned. At this rate you would spend about ₹1,654.")).toBeInTheDocument();
-    expect(screen.getByText('₹653 over your monthly budgets at this rate')).toBeInTheDocument();
+    expect(screen.getByText('₹654 over budget at this rate. Leaves out spending outside budgets.')).toBeInTheDocument();
   });
 
   it('explains on pace, and shows the same label on the Budgets screen', async () => {
     const user = userEvent.setup();
     renderPage(withSpend('250.00', '750.00'));
-    const sentence = "You've used 25% of your food budget, and 48% of the month has passed. You're spending within your plan.";
-    expect(screen.getByText('On pace')).toBeInTheDocument();
+    const sentence = "You've used 25% of your food budget, and 48% of the month has passed. At this rate you would stay within budget.";
+    expect(screen.getByText('Within budget pace')).toBeInTheDocument();
     expect(screen.getByText(sentence)).toBeInTheDocument();
     await user.click(screen.getAllByRole('button', { name: /budgets/i })[0]);
-    expect(screen.getByText('On pace')).toBeInTheDocument();
+    expect(screen.getByText('Within budget pace')).toBeInTheDocument();
     expect(screen.getByText(sentence)).toBeInTheDocument();
   });
 
@@ -113,7 +113,7 @@ describe('budget figures on the dashboard', () => {
 
   it('lists spend outside budgets separately', () => {
     renderPage(config());
-    expect(screen.getByText('₹880 spent outside budgets')).toBeInTheDocument();
+    expect(screen.getByText('Spent outside budgets').nextElementSibling).toHaveTextContent('₹880');
   });
 
   it('warns when monthly budgets overlap', () => {
@@ -124,7 +124,7 @@ describe('budget figures on the dashboard', () => {
   it('falls back to active monthly budget items when no summary is sent', () => {
     renderPage(config({ summary: undefined }));
     expect(screen.getByText('Over by ₹355')).toBeInTheDocument();
-    expect(screen.getByText('₹880 spent outside budgets')).toBeInTheDocument();
+    expect(screen.getByText('Spent outside budgets').nextElementSibling).toHaveTextContent('₹880');
   });
 
   it('ignores a summary that belongs to a different month than the one on screen', () => {

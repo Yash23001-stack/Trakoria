@@ -16,6 +16,8 @@ Rules, all evaluated against an explicit DateContext (never the clock):
 The month summary implements "Left to spend = budgeted categories only":
 active monthly budgets minus their spend, with expenses outside those budgets
 reported separately. Weekly, yearly and custom budgets are excluded from it.
+An expense counts as outside only when no active monthly budget covers it, so
+two budgets for one category cannot hide other spending (BUG-051).
 """
 
 from collections.abc import Sequence
@@ -172,6 +174,11 @@ def evaluate(
         expenses = sum((e.amount for e in in_month if e.type == "expense"), Decimal(0))
         total = sum((rule.amount for rule, _ in monthly), Decimal(0))
         budget_spent = sum((r.spent for _, r in monthly), Decimal(0))
+        outside = sum(
+            (e.amount for e in in_month if e.type == "expense" and not any(
+                e.category_id == rule.category_id and r.window.contains(e.transaction_date) for rule, r in monthly)),
+            Decimal(0),
+        )
         summary = MonthSummary(
             month_window=month,
             income=income,
@@ -179,7 +186,7 @@ def evaluate(
             monthly_budget_total=total,
             monthly_budget_spent=budget_spent,
             left_to_spend=total - budget_spent,
-            spent_outside_budgets=expenses - budget_spent,
+            spent_outside_budgets=outside,
             overlapping_budget_ids=tuple(dict.fromkeys(overlapping)),
         )
     return tuple(results), summary

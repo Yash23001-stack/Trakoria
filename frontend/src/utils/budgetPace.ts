@@ -1,13 +1,14 @@
-import type { Budget } from '../types/transaction';
+import type { Budget, Transaction } from '../types/transaction';
 import { daysInMonth } from './date';
-import { ratio, toPaise, type Paise } from './money';
+import { ratio, sumPaise, toPaise, type Paise } from './money';
 
 /**
  * How far a budget period has run, and what that says about the spending.
  *
- * Rule: spending so far / share of days passed (today counts) = projected spending.
+ * Rule: spending up to today / share of days passed (today counts), plus what is
+ * already entered for later days = projected spending. Only budgeted spending counts.
  * Over budget: more is spent than budgeted. Over pace: the projection is above
- * the budget. Otherwise on pace.
+ * the budget. Otherwise within pace. The first days say too little to judge pace.
  */
 export type Elapsed = {
   phase: 'not-started' | 'running' | 'finished';
@@ -15,10 +16,14 @@ export type Elapsed = {
   share: number;
   daysLeft: number;
   unit: 'week' | 'month' | 'year' | 'budget period';
+  /** The first days of a long period: one purchase would distort any estimate. */
+  early?: true;
 };
 export type PaceStatus = 'over-budget' | 'over-pace' | 'on-pace';
-export type Pace = { status: PaceStatus; projected: Paise; elapsed: Elapsed; label: string };
+export type Pace = { status: PaceStatus; projected: Paise; elapsed: Elapsed; label: string; /** Part of the spending dated after today. */ later: Paise };
 
+const EARLY_DAYS = 3;
+const LONG_PERIOD = 28;
 const OPEN_ENDED = '9999'; // the API's end year for a budget without an end date
 
 /** Whole days between two YYYY-MM-DD dates, unaffected by clock changes. */
@@ -31,7 +36,8 @@ function elapsedBetween(start: string, end: string, unit: Elapsed['unit'], today
   if (today < start) return { phase: 'not-started', share: 0, daysLeft: days, unit };
   if (today > end) return { phase: 'finished', share: 1, daysLeft: 0, unit };
   const passed = daysBetween(start, today) + 1;
-  return { phase: 'running', share: passed / days, daysLeft: days - passed, unit };
+  const early = days >= LONG_PERIOD && passed <= EARLY_DAYS;
+  return { phase: 'running', share: passed / days, daysLeft: days - passed, unit, ...(early && { early }) };
 }
 
 export function monthElapsed(monthKey: string, today: string): Elapsed {
@@ -53,21 +59,45 @@ export function budgetElapsed(budget: Budget, today: string): Elapsed | null {
   return elapsedBetween(start, end, unit, today);
 }
 
-export function paceOf(spent: Paise, total: Paise, elapsed: Elapsed): Pace {
-  const projected = elapsed.share > 0 ? Math.round(spent / elapsed.share) : spent;
+function covers(budget: Budget, txn: Transaction): boolean {
+  const start = budget.period_start?.slice(0, 10);
+  const end = budget.period_end?.slice(0, 10);
+  const date = txn.date.slice(0, 10);
+  return budget.active !== false && Boolean(start && end) && txn.type.toLowerCase() === 'expense'
+    && txn.category.toLowerCase() === budget.category.toLowerCase() && date >= start! && date <= end!;
+}
+
+/** Budgeted spending dated after today, such as rent entered in advance. */
+export function laterSpend(budget: Budget, txns: Transaction[], today: string): Paise {
+  return sumPaise(txns.filter((txn) => txn.date.slice(0, 10) > today && covers(budget, txn)).map((txn) => txn.amount));
+}
+
+/** Expenses that none of these budgets covers. */
+export function outsideSpend(budgets: Budget[], txns: Transaction[]): Paise {
+  return sumPaise(txns.filter((txn) => txn.type.toLowerCase() === 'expense' && !budgets.some((budget) => covers(budget, txn))).map((txn) => txn.amount));
+}
+
+export function paceOf(spent: Paise, total: Paise, elapsed: Elapsed, later: Paise = 0): Pace {
+  const projected = elapsed.share > 0 ? Math.round((spent - later) / elapsed.share) + later : spent;
   const status = spent > total ? 'over-budget' : projected > total ? 'over-pace' : 'on-pace';
   const label = status === 'over-budget' ? 'Over budget'
     : elapsed.phase === 'not-started' ? 'Not started'
       : elapsed.phase === 'finished' ? 'Within budget'
-        : status === 'over-pace' ? 'Over pace' : 'On pace';
-  return { status, projected, elapsed, label };
+        : elapsed.early ? 'Too early to tell'
+          : status === 'over-pace' ? 'Over budget pace' : 'Within budget pace';
+  return { status, projected, elapsed, label, later };
 }
 
-export function budgetPace(budget: Budget, today: string): Pace | null {
+/** The projection as shown: whole rupees, never rounded down to the budget when it is above it. */
+export function shownProjection({ status, projected }: Pace): Paise {
+  return status === 'over-pace' ? Math.ceil(projected / 100) * 100 : projected;
+}
+
+export function budgetPace(budget: Budget, today: string, txns: Transaction[] = []): Pace | null {
   const elapsed = budgetElapsed(budget, today);
   const spent = toPaise(budget.spent);
   const total = toPaise(budget.amount);
-  return elapsed && total > 0 && Number.isFinite(spent) ? paceOf(spent, total, elapsed) : null;
+  return elapsed && total > 0 && Number.isFinite(spent) ? paceOf(spent, total, elapsed, laterSpend(budget, txns, today)) : null;
 }
 
 /** Rounded, but never "0%" for something or "100%" for not quite everything. */
@@ -77,8 +107,13 @@ function percent(share: number): string {
   return `${Math.round(share * 100)}%`;
 }
 
-/** One or two plain sentences. `name` reads like "your food budget". */
+/** Plain sentences. `name` reads like "your food budget". */
 export function explainPace(pace: Pace, spent: Paise, total: Paise, name: string, money: (amount: Paise) => string): string {
+  const later = pace.elapsed.phase === 'running' && pace.later > 0 ? ` This includes ${money(pace.later)} dated after today.` : '';
+  return explain(pace, spent, total, name, money) + later;
+}
+
+function explain(pace: Pace, spent: Paise, total: Paise, name: string, money: (amount: Paise) => string): string {
   const { phase, share, daysLeft, unit } = pace.elapsed;
   const used = percent(ratio(spent, total));
   const passed = percent(share);
@@ -95,10 +130,13 @@ export function explainPace(pace: Pace, spent: Paise, total: Paise, name: string
   }
   if (spent === 0) return `You haven't used any of ${name} yet. ${passed} of the ${unit} has passed.`;
   if (spent === total) return `You've used all of ${name}, and ${passed} of the ${unit} has passed. Any more spending will go over it.`;
-  if (pace.status === 'on-pace') {
-    return `You've used ${used} of ${name}, and ${passed} of the ${unit} has passed. You're spending within your plan.`;
+  if (pace.elapsed.early) {
+    return `You've used ${used} of ${name}. It is too early in the ${unit} to say where you will end up.`;
   }
-  const estimate = money(Math.ceil(pace.projected / 100) * 100);
+  if (pace.status === 'on-pace') {
+    return `You've used ${used} of ${name}, and ${passed} of the ${unit} has passed. ${share < 1 ? 'At this rate you would stay within budget.' : 'You are within budget.'}`;
+  }
+  const estimate = money(shownProjection(pace));
   return `You've used ${used} of ${name}, ${used === passed ? 'and' : 'but only'} ${passed} of the ${unit} has passed. `
     + `You're spending ${used === passed ? 'slightly ' : ''}faster than planned. At this rate you would spend about ${estimate}.`;
 }
