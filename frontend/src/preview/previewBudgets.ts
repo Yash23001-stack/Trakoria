@@ -41,6 +41,7 @@ function evaluate(budget: PreviewBudget, txns: Transaction[], month: string, tod
     ...budget,
     spent: paiseToCanonical(spent),
     remaining: paiseToCanonical(toPaise(budget.amount) - spent),
+    spent_after_today: paiseToCanonical(sumPaise(counted.filter((txn) => txn.date > today).map((txn) => txn.amount))),
     active: period !== null,
     period_start: period?.start ?? null,
     period_end: period?.end ?? null,
@@ -52,7 +53,9 @@ export function previewConfig(budgets: PreviewBudget[], txns: Transaction[], mon
   const monthly = budgetItems.filter((budget) => budget.period === 'monthly' && budget.active);
   const inMonth = txns.filter((txn) => txn.date.startsWith(month));
   const total = sumPaise(monthly.map((budget) => budget.amount));
-  const spent = sumPaise(monthly.map((budget) => budget.spent));
+  const expenses = sumPaise(inMonth.filter(isExpense).map((txn) => txn.amount));
+  const outside = outsideSpend(monthly, inMonth);
+  const spent = expenses - outside; // each expense once, also when budgets share a category
   return {
     currency: '₹',
     month,
@@ -61,11 +64,11 @@ export function previewConfig(budgets: PreviewBudget[], txns: Transaction[], mon
     budgetItems,
     summary: {
       income: paiseToCanonical(sumPaise(inMonth.filter((txn) => txn.type === 'income').map((txn) => txn.amount))),
-      expenses: paiseToCanonical(sumPaise(inMonth.filter(isExpense).map((txn) => txn.amount))),
+      expenses: paiseToCanonical(expenses),
       monthly_budget_total: paiseToCanonical(total),
       monthly_budget_spent: paiseToCanonical(spent),
       left_to_spend: paiseToCanonical(total - spent),
-      spent_outside_budgets: paiseToCanonical(outsideSpend(monthly, inMonth)),
+      spent_outside_budgets: paiseToCanonical(outside),
       overlapping_budget_ids: monthly.filter((budget) => monthly.some((other) => other !== budget && other.category === budget.category)).map(({ id }) => id),
     },
   };

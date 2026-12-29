@@ -15,11 +15,12 @@
       "In the first days of a month, Trakoria says that it is too early to judge your pace.",
       "Help is now a menu of topics.",
       "The sign-in page is simpler. Password rules appear only when you create an account.",
-      "New accounts confirm that they are for someone aged 18 or over.",
+      "New accounts confirm once that they are for someone aged 18 or over, also with Google.",
       "Trakoria shows its version number."
     ],
     "fixed": [
       "Spending outside your budgets was too low when two monthly budgets shared a category.",
+      "Overview counted an expense twice when two monthly budgets shared a category.",
       "An entry dated later in the month, such as rent, no longer makes the projection far too high.",
       "A month that has not started is no longer shown as fully passed."
     ]

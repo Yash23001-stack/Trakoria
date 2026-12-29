@@ -503,6 +503,7 @@ def _budget_item(row: dict[str, Any], result) -> dict[str, Any]:
         "period_end": (window.end_exclusive - timedelta(days=1)).isoformat() if window else None,
         "spent": format_canonical(result.spent),
         "remaining": format_canonical(result.remaining),
+        "spent_after_today": format_canonical(result.spent_after_today),
     }
 
 

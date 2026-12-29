@@ -3418,3 +3418,29 @@ Requested by the owner after seeing Phase 5: the sign-in page held too much. On 
 - **Browser, headless Chrome with an empty profile, local mock API, synthetic data:** sign-in, sign-up and What's new at 320, 375, 430, 768, 1280 and 1920 px: no sideways scrolling, nothing cut off, controls at least 42 px high. Wrong password, sign-up with and without the age box, show password, recovery, start of Google sign-in, all four policies, What's new, preview, Back and refresh worked.
 - **Not run:** a real account or a real Google sign-in, a real phone, a screen reader, backend tests (unchanged).
 - **Limits:** on a 375 x 812 screen, Sign In scrolls 23 px and Sign Up 157 px, only for the links under the card.
+
+## 2026-12-29 - Corrections after the QA audit: budgets counted once, projections, 18+
+
+Requested by the owner after `docs/qa/PRE_RELEASE_QA_v3.1.1.md`: QA-01 to QA-04 only. On `dev` over `4bfbfa8`, uncommitted, not released. No database, hosting, dependency or credential change.
+
+- **QA-01 (BUG-054):** combined spending added up the budgets' own totals. Now it is total expenses minus expenses outside budgets, so each expense counts once. Limits still add up, as decided on 2026-12-19. Rejected: only the strictest or only the highest limit, because both change the budget model.
+- **QA-02 (BUG-055):** the browser saw later entries only for the month on screen. The API now sends `spent_after_today` for each budget's whole period.
+- **QA-03 (BUG-056):** pace uses the budget's own dates. The text and the time label say "budget period" or "Time". A monthly budget makes no estimate in its first 3 days. This replaces the earlier rule "always the whole month".
+- **Overview with different dates:** each budget is projected over its own days and the results are added. Budgets for one category are joined first. The text says that some budgets cover only part of the month.
+- **QA-04 (BUG-057):** Google asks for the 18+ box on both tabs, before Google opens. The answer is still not stored; that needs a migration and approval (release checklist, decisions 7 and 8).
+- **Texts:** What's new, the pace guide and `docs/PRIVACY_AND_DATA_FLOWS.md`. The Privacy Policy did not change; its statement is now true for every sign-up form.
+- **Evidence:** frontend 821 passed (199 + 246 + 376, three parallel parts, `--maxWorkers=2`); backend 496 passed, 45 skipped; those 45 PostgreSQL tests then passed on throwaway local servers. TypeScript, ESLint, Vite build, `git diff --check`: exit 0. One-off check, not kept: 6,000 random cases (925 with shared categories) against an independent day-by-day model, for the API, the preview and every projection.
+- **Browser, headless Chrome, local mock of Supabase, real backend, synthetic data:** the QA steps of all four items pass. Overview and Budgets at 320, 375, 768, 1280 and 1920 px: right figures, no sideways scrolling.
+- **Not run:** the live site, real Google sign-in, a real phone, a screen reader, the 4 tests that need a local Supabase stack.
+- **Limits:** remaining is a total, so an overspent smaller budget can sit beside money left; its own row shows it. A large early payment still raises the projection. If the app stays open past midnight, "after today" is updated at the next load.
+- **Open from the audit:** QA-05 to QA-08.
+
+## 2026-12-29 - Final review before v3.1.1: age asked once, older API, QA-05 and QA-07
+
+Requested by the owner. On `dev` over `4bfbfa8`, uncommitted, together with the entry above. No migration, hosting, dependency or credential change. Results and commands: `docs/qa/PRE_RELEASE_QA_v3.1.1.md`, section 8.
+
+- **Age (BUG-057), replaces the rule above:** existing Google users no longer tick a box. Accounts created from 29 December 2026 answer once after sign-in (`AgeGate`), before any account data is requested. Supabase does not report whether a sign-in created the account, and dates alone cannot tell who left without answering, so the answer is saved in `user_metadata`. Email sign-up saves it at once.
+- **New stored data:** the time of the age answer. Privacy Policy, DPDP Notice, What's new and `docs/PRIVACY_AND_DATA_FLOWS.md` say so. Needs the owner's approval and the legal review.
+- **Rejected for now:** a server-side record checked by the API. It needs a migration.
+- **Older API:** a missing `spent_after_today` marks an API from before this release. The site then counts combined totals itself and leaves out forecasts it cannot calculate.
+- **BUG-058, BUG-059:** forms cannot be switched during a request; an entry needs a date. **Open, non-blocking:** BUG-060, BUG-061.

@@ -1,11 +1,9 @@
 import type { Budget, Transaction } from '../../types/transaction';
-import { budgetPace, explainPace } from '../../utils/budgetPace';
+import { UNIT_LABELS, budgetPace, explainPace } from '../../utils/budgetPace';
 import { dayLabel, todayISO } from '../../utils/date';
 import { ratio, toPaise, type Paise } from '../../utils/money';
 import { useMoney } from '../../utils/moneyFormat';
 import PaceBadge from './PaceBadge';
-
-const UNIT_LABELS = { week: 'Week', month: 'Month', year: 'Year', 'budget period': 'Time' };
 
 function countingText({ active, period_start: start, period_end: end }: Budget): string {
   if (active === false || !start || !end) return '';
@@ -14,7 +12,7 @@ function countingText({ active, period_start: start, period_end: end }: Budget):
 
 export default function BudgetCard({ budget, txns, spent, remaining, onEdit, onDelete }: {
   budget: Budget;
-  /** Entries of the month on screen, to spot spending dated after today. */
+  /** Entries of the month on screen; used only when the API does not send `spent_after_today`. */
   txns: Transaction[];
   spent: Paise;
   remaining: Paise;

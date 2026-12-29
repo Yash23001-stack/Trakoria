@@ -470,6 +470,7 @@ def test_secure_dashboard_budget_spend_respects_the_viewed_month(client, monkeyp
     assert item["remaining"] == "199.70"
     assert item["active"] is True
     assert (item["period_start"], item["period_end"]) == ("2026-10-01", "2026-10-31")
+    assert item["spent_after_today"] == "0.00"
     assert config["month"] == "2026-10"
     assert config["summary"] == {
         "income": "45000.00",

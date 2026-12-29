@@ -96,6 +96,8 @@ describe('AuthPanel', () => {
     await waitFor(() => expect(client.auth.signUp).toHaveBeenCalledWith({
       email: 'new@example.com',
       password: 'new-password1',
+      // Saved with the account, so that this user is not asked again (QA-04).
+      options: { data: { age_18_confirmed_at: expect.stringMatching(/^\d{4}-\d\d-\d\dT/) } },
     }));
   });
 
@@ -273,9 +275,27 @@ describe('AuthPanel', () => {
     await waitFor(() => expect(client.auth.signInWithOAuth).toHaveBeenCalledTimes(1));
   });
 
-  it('asks existing users for nothing new, and says who Trakoria is for', async () => {
+  it('asks existing users for nothing on Sign In, and says who Trakoria is for (AgeGate asks new ones)', async () => {
     renderAuthPanel();
     expect(await screen.findByText(/for people aged 18 or over/i)).toBeInTheDocument();
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  });
+
+  it('keeps the form in place while a request runs, so a late error cannot land on another one (QA-05)', async () => {
+    const client = createClientMock();
+    let answer!: (value: never) => void;
+    client.auth.signInWithPassword.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    renderAuthPanel(client);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText(/^email/i), 'auth@example.com');
+    await user.type(screen.getByLabelText(/^password/i), 'wrong-password1');
+    await user.click(screen.getByRole('button', { name: /^sign in$/i }));
+    await user.click(screen.getByRole('tab', { name: /sign up/i }));
+    expect(screen.getByRole('tab', { name: /sign in/i })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('button', { name: /forgot password/i })).toBeDisabled();
+    answer({ data: { session: null }, error: new Error('Invalid login credentials') } as never);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/invalid login credentials/i);
+    await user.click(screen.getByRole('tab', { name: /sign up/i }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

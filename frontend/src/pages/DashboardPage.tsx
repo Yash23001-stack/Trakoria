@@ -30,7 +30,7 @@ import type {
 import type { LoadMonth } from '../hooks/usePreviousMonth';
 import type { SaveResult } from '../hooks/useTransactions';
 import type { ExportKind } from '../services/api';
-import { explainPace, laterSpend, monthElapsed, outsideSpend, paceOf, shownProjection } from '../utils/budgetPace';
+import { UNIT_LABELS, explainPace, monthlyPace, outsideSpend, shownProjection } from '../utils/budgetPace';
 import { explainCashFlow } from '../utils/cashFlow';
 import { CategoriesContext, DEFAULT_CATEGORY_STORE, categoryNames, useCategoryStore, type CategoryStore } from '../utils/categories';
 import { currentMonthKey, monthDateFromKey, monthKeysAround, monthName, shiftMonthKey, todayISO } from '../utils/date';
@@ -490,15 +490,16 @@ function OverviewScreen({
   const activeBudgets = budgets.filter((budget) => budget.active !== false);
   const monthlyBudgets = activeBudgets.filter((budget) => budget.period === 'monthly');
   const totalBudget = summary ? toPaise(summary.monthly_budget_total) : sumPaise(monthlyBudgets.map((budget) => budget.amount));
-  const budgetSpent = summary ? toPaise(summary.monthly_budget_spent) : sumPaise(monthlyBudgets.map((budget) => budget.spent));
+  // An older API counts shared categories twice; it is known by the missing field.
+  const countsOnce = monthlyBudgets.every((budget) => budget.spent_after_today != null);
+  const { pace, spent: budgetSpent } = monthlyPace(
+    monthlyBudgets, txns, selectedMonth, todayISO(), totalBudget, summary && countsOnce ? toPaise(summary.monthly_budget_spent) : undefined,
+  );
   const hasBudget = totalBudget > 0;
   const remaining = totalBudget - budgetSpent;
-  const outside = summary ? toPaise(summary.spent_outside_budgets) : outsideSpend(monthlyBudgets, txns);
+  const outside = summary && countsOnce ? toPaise(summary.spent_outside_budgets) : outsideSpend(monthlyBudgets, txns);
   const overlapping = (summary?.overlapping_budget_ids ?? []).length > 0;
   const usedPct = ratio(budgetSpent, totalBudget) * 100;
-  const today = todayISO();
-  const later = monthlyBudgets.reduce((total, budget) => total + laterSpend(budget, txns, today), 0);
-  const pace = paceOf(budgetSpent, totalBudget, monthElapsed(selectedMonth, today), later);
   const projected = shownProjection(pace);
   // Once the last day is reached the projection is simply what was spent.
   const showProjection = hasBudget && budgetSpent > 0 && pace.elapsed.phase === 'running' && pace.elapsed.daysLeft > 0 && !pace.elapsed.early;
@@ -519,7 +520,7 @@ function OverviewScreen({
             <Figure label="Income" note={`${income.length} ${income.length === 1 ? 'entry' : 'entries'}`} value={money(earned)} tone="text-income" />
             <Figure label="Total expenses" note={`${expenses.length} ${expenses.length === 1 ? 'entry' : 'entries'}, with or without a budget`} value={money(spent)} />
           </dl>
-          <p className="mt-4 text-sm text-ink">{explainCashFlow(earned, spent, hasBudget ? { remaining, outside, tooFast, overlapping } : null, money)}</p>
+          <p className="mt-4 text-sm text-ink">{explainCashFlow(earned, spent, hasBudget ? { remaining, outside, tooFast } : null, money)}</p>
         </section>
         <section aria-labelledby="budget-remaining-title" className="rounded-xl border border-line bg-panel p-6">
           <div className="flex min-h-7 flex-wrap items-center justify-between gap-x-3 gap-y-2">
@@ -547,7 +548,7 @@ function OverviewScreen({
                   />
                 )}
               </dl>
-              {overlapping && <p role="note" className="mt-3 text-xs text-warn">Some categories have more than one monthly budget this month; their totals may be counted twice.</p>}
+              {overlapping && <p role="note" className="mt-3 text-xs text-muted">Some categories have more than one monthly budget this month. Their limits are added together, and each expense is counted once.</p>}
               <div className="mt-6">
                 <div className="relative h-2 rounded-full bg-track">
                   <div className={`absolute inset-y-0 left-0 rounded-full ${usedPct > 100 ? 'bg-danger' : 'bg-ink'}`} style={{ width: `${Math.min(100, usedPct)}%` }} />
@@ -555,7 +556,7 @@ function OverviewScreen({
                 </div>
                 <div className="mt-2 flex flex-wrap justify-between gap-x-3 text-[11px] uppercase tracking-[0.08em] text-muted">
                   <span className={usedPct > 100 ? 'text-danger' : undefined}>Budget {Math.round(usedPct)}% used</span>
-                  <span className="text-warn">Month {Math.round(progress * 100)}% passed</span>
+                  <span className="text-warn">{UNIT_LABELS[pace.elapsed.unit]} {Math.round(progress * 100)}% passed</span>
                 </div>
                 <p className="mt-3 text-sm text-ink">{explainPace(pace, budgetSpent, totalBudget, planned, money)}</p>
               </div>
@@ -850,6 +851,10 @@ function EditTransactionDialog({ transaction, onClose, onSave }: { transaction: 
     const parsed = parseMoneyInput(amount);
     if (!parsed) {
       setError(INVALID_AMOUNT);
+      return;
+    }
+    if (!date) {
+      setError('Choose a date.');
       return;
     }
     setSaving(true);

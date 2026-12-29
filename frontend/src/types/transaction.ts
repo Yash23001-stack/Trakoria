@@ -69,6 +69,8 @@ export interface Budget {
   end_date?: string | null;
   spent: MoneyValue;
   remaining: MoneyValue;
+  /** The part of `spent` dated after the user's today, over the whole period. */
+  spent_after_today?: MoneyValue;
   /** False when the budget's dates do not overlap the viewed period. */
   active?: boolean;
   /** Inclusive dates of the period the spend was counted over. */

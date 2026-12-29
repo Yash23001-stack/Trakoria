@@ -4,6 +4,7 @@ import { useViewStack } from '../../hooks/useViewStack';
 import { LEGAL_DOCUMENTS } from '../../legal/documents';
 import type { LegalDocument } from '../../legal/types';
 import { inPlace } from '../../utils/inPlace';
+import AgeCheckbox from './AgeCheckbox';
 import BackButton from '../ui/BackButton';
 import LegalReader from '../ui/LegalReader';
 import ReleaseNotes from '../ui/ReleaseNotes';
@@ -47,6 +48,7 @@ export default function AuthPanel() {
   const mismatch = isSignup ? passwordMismatch(password, confirmPassword) : '';
 
   // A message belongs to the form it came from, so it must not follow the user to another one.
+  // While a request runs the forms cannot be switched, so its answer cannot land on another one either.
   const switchTo = (next: AuthMode) => {
     setMode(next);
     setFormError('');
@@ -119,6 +121,7 @@ export default function AuthPanel() {
     }
   };
 
+  // On Sign In nobody can tell yet whether Google will create an account: AgeGate asks a new user afterwards.
   const handleGoogleSignIn = async () => {
     if (isSignup && !isAdult) {
       setFormError(AGE_ERROR);
@@ -170,6 +173,7 @@ export default function AuthPanel() {
                 key={value}
                 type="button"
                 role="tab"
+                disabled={submitting}
                 aria-selected={mode === value}
                 className={`min-h-11 text-xs uppercase tracking-widest ${mode === value ? 'bg-bright text-on-bright' : 'text-zinc-400 hover:text-bright'}`}
                 onClick={() => switchTo(value)}
@@ -248,17 +252,12 @@ export default function AuthPanel() {
           )}
 
           {mode === 'signin' && (
-            <button type="button" onClick={() => switchTo('forgot')} className="-my-3 min-h-11 self-end text-xs text-zinc-300 underline hover:text-bright">
+            <button type="button" disabled={submitting} onClick={() => switchTo('forgot')} className="-my-3 min-h-11 self-end text-xs text-zinc-300 underline hover:text-bright">
               Forgot password?
             </button>
           )}
 
-          {isSignup && (
-            <label className="flex min-h-11 items-center gap-3 text-xs leading-5 text-zinc-200">
-              <input type="checkbox" checked={isAdult} disabled={disabled} onChange={(event) => { setIsAdult(event.target.checked); setFormError(''); }} className="h-5 w-5 shrink-0" />
-              I confirm that I am at least 18 years old.
-            </label>
-          )}
+          {isSignup && <AgeCheckbox checked={isAdult} disabled={disabled} onChange={(checked) => { setIsAdult(checked); setFormError(''); }} />}
 
           {message && (
             <div role="alert" className="text-red-500 text-xs leading-5">
@@ -281,7 +280,7 @@ export default function AuthPanel() {
         </form>
 
         {isForgot ? (
-          <button type="button" onClick={() => switchTo('signin')} className="mt-3 min-h-11 text-xs text-zinc-300 underline hover:text-bright">
+          <button type="button" disabled={submitting} onClick={() => switchTo('signin')} className="mt-3 min-h-11 text-xs text-zinc-300 underline hover:text-bright">
             Return to sign in
           </button>
         ) : (

@@ -63,9 +63,12 @@ Provider sources: [Supabase DPA](https://supabase.com/legal/dpa), [regions](http
 
 **Today:** the sign-in page links the four documents and says to read them. It records nothing about them.
 
-**Age:** creating an account, by email or with the Google button on the "Sign up" tab, needs the box "I confirm that I am at least 18 years old." Existing users see nothing new.
-- **Limits:** the answer is not stored. Google sign-in on the "Sign in" tab also creates an account for a new person; there, only a sentence says who Trakoria is for. The browser cannot know beforehand whether the Google account is new. Someone who calls the sign-up service directly also skips the box.
-- **Smallest reliable solution, not built:** the one-time screen after sign-in proposed below, with an age box and a stored answer.
+**Age:** a new user confirms "I am at least 18 years old" before the app opens. The answer is kept with the account as `age_18_confirmed_at` (a time) in Supabase's `user_metadata`. No migration.
+- **Sign Up tab:** the box is needed before email sign-up and before Google opens.
+- **Google on Sign In:** can create an account, and nobody can know beforehand. So a new account sees one question after Google, and no account data is requested before the answer. Someone who leaves is asked again next time.
+- **Existing accounts** (created before 29 December 2026) are not asked. The rule is in `frontend/src/auth/ageConfirmation.ts`.
+- **Limits:** Supabase creates the account (email, name, picture link) before the question. It is the user's own statement: they can change `user_metadata`, and the API and database do not check it. A direct call to Supabase or the API therefore skips it. New users who start Google from Sign Up answer twice.
+- **Stronger, not built, needs a migration and approval:** a table only the server can write, checked by the API and the database rules. It would prove more and stop direct calls. It needs a decision about existing accounts, a backup and its own release.
 
 **Proposed, not built. Needs the owner's approval:**
 

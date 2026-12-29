@@ -124,8 +124,67 @@ def test_overlapping_budgets_do_not_hide_spending_outside_budgets():
     entries = [exp("2026-12-12", "800.00"), exp("2026-12-05", "100.00"), exp("2026-12-06", "500.00", "travel")]
     _, summary = evaluate(DEC, budgets, entries)
     assert summary.expenses == Decimal("1400.00")
-    assert summary.monthly_budget_spent == Decimal("1700.00")
+    assert summary.monthly_budget_spent == Decimal("900.00")
     assert summary.spent_outside_budgets == Decimal("500.00")
+
+
+# BUG-054 (QA-01): budgets that share a category add up their limits, but count each expense once.
+@pytest.mark.parametrize("budgets, entries, total, inside, outside, per_budget", [
+    # The QA case: food 1,000 + 500, food 800 spent, travel 500 outside.
+    ([("a", "1000.00", "2026-01-01", None), ("b", "500.00", "2026-06-01", None)],
+     [("2026-12-02", "800.00", "food"), ("2026-12-03", "500.00", "travel")],
+     "1500.00", "800.00", "500.00", ["800.00", "800.00"]),
+    # Partly overlapping dates, several expenses: one in the first only, two in both, one in the second only.
+    ([("a", "1000.00", "2026-12-01", "2026-12-20"), ("b", "500.00", "2026-12-10", "2026-12-31")],
+     [("2026-12-05", "100.10", "food"), ("2026-12-10", "200.20", "food"), ("2026-12-20", "50.00", "food"), ("2026-12-25", "30.03", "food")],
+     "1500.00", "380.33", "0", ["350.30", "280.23"]),
+    # Separate dates in one month, with an expense between them that no budget covers.
+    ([("a", "100.00", "2026-12-01", "2026-12-05"), ("b", "100.00", "2026-12-20", "2026-12-31")],
+     [("2026-12-05", "10.00", "food"), ("2026-12-10", "20.00", "food"), ("2026-12-20", "40.00", "food")],
+     "200.00", "50.00", "20.00", ["10.00", "40.00"]),
+    # Really overspent: over both limits together by exactly 100.
+    ([("a", "1000.00", "2026-01-01", None), ("b", "500.00", "2026-06-01", None)],
+     [("2026-12-02", "900.00", "food"), ("2026-12-03", "700.00", "food")],
+     "1500.00", "1600.00", "0", ["1600.00", "1600.00"]),
+    # Three budgets for one category.
+    ([("a", "100.00", "2026-01-01", None), ("b", "100.00", "2026-02-01", None), ("c", "100.00", "2026-12-15", None)],
+     [("2026-12-16", "90.00", "food")],
+     "300.00", "90.00", "0", ["90.00", "90.00", "90.00"]),
+])
+def test_an_expense_is_counted_once_when_monthly_budgets_overlap(budgets, entries, total, inside, outside, per_budget):
+    results, summary = evaluate(
+        DEC, [rule(id=i, amount=amount, start=start, end=end) for i, amount, start, end in budgets],
+        [exp(day, amount, category) for day, amount, category in entries],
+    )
+    assert summary.monthly_budget_total == Decimal(total)
+    assert summary.monthly_budget_spent == Decimal(inside)
+    assert summary.left_to_spend == Decimal(total) - Decimal(inside)
+    assert summary.spent_outside_budgets == Decimal(outside)
+    assert summary.monthly_budget_spent + summary.spent_outside_budgets == summary.expenses
+    assert [r.spent for r in results] == [Decimal(value) for value in per_budget]
+
+
+# BUG-055 (QA-02): only the server sees the whole period, so it says how much is dated after today.
+@pytest.mark.parametrize("kwargs, spent, later", [
+    ({"period": "weekly"}, "12200.00", "12000.00"),
+    ({"period": "yearly"}, "1300.00", "0"),
+    ({"period": "custom", "start": "2026-12-20", "end": "2027-02-28"}, "17200.00", "17000.00"),
+    ({"period": "monthly"}, "1200.00", "0"),
+])
+def test_spending_dated_after_today_is_reported_for_the_whole_period(kwargs, spent, later):
+    context = parse_context("2026-12", "2026-12-29")
+    entries = [exp("2026-03-01", "100.00"), exp("2026-12-10", "1000.00"), exp("2026-12-29", "200.00"),
+               exp("2027-01-02", "12000.00"), exp("2027-02-10", "5000.00"), exp("2027-01-02", "7.00", "travel")]
+    (result,), _ = evaluate(context, [rule(**kwargs)], entries)
+    assert (result.spent, result.spent_after_today) == (Decimal(spent), Decimal(later))
+
+
+def test_spending_after_today_covers_future_and_finished_periods():
+    entries = [exp("2026-11-10", "10.00"), exp("2027-01-05", "20.00")]
+    (future,), _ = evaluate(parse_context("2027-01", "2026-12-29"), [rule()], entries)
+    assert (future.spent, future.spent_after_today) == (Decimal("20.00"), Decimal("20.00"))
+    (past,), _ = evaluate(parse_context("2026-11", "2026-12-29"), [rule()], entries)
+    assert (past.spent, past.spent_after_today) == (Decimal("10.00"), Decimal("0"))
 
 
 def test_results_ignore_caller_decimal_context():

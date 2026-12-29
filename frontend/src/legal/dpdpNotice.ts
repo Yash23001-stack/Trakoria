@@ -21,6 +21,7 @@ export const dpdpNotice: LegalDocument = {
     ] },
     { title: 'What we use, and what for', body: [{ list: [
       'Email address, password or Google profile: to sign you in and keep your account separate.',
+      'Your confirmation that you are at least 18, and when you gave it: to keep Trakoria for adults.',
       'Amounts, categories, dates, notes and budgets you enter: to store them and show your totals, budgets and insights.',
       'IP address, browser details and sign-in times: to run and protect the service.',
       'Support requests and your contact email: to answer you.',

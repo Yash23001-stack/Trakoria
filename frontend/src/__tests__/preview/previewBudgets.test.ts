@@ -23,9 +23,14 @@ describe('budget periods, as the API counts them', () => {
     expect(only(budget({ start_date: '2027-01-01' }), txns)).toMatchObject({ active: false, spent: '0.00', remaining: '100.00', period_start: null });
     expect(only(budget({ end_date: '2026-11-30' }), txns)).toMatchObject({ active: false });
   });
+  it('says how much is dated after today, also in another month (QA-02)', () => {
+    const later = [spend('2026-12-28', '1.00'), spend('2026-12-29', '200.00'), spend('2027-01-02', '12000.00')];
+    expect(only(budget({ period: 'weekly' }), later, '2026-12', '2026-12-29')).toMatchObject({ spent: '12201.00', spent_after_today: '12000.00' });
+    expect(only(budget({}), later, '2026-12', '2026-12-29')).toMatchObject({ spent: '201.00', spent_after_today: '0.00' });
+  });
   it('counts spending outside budgets once, and names budgets that share a category (BUG-051)', () => {
     const { summary } = previewConfig([budget({ id: 'a' }), budget({ id: 'b', start_date: '2026-12-01' })], txns, '2026-12', '2026-12-16');
-    expect(summary).toMatchObject({ expenses: '47.30', monthly_budget_spent: '30.60', left_to_spend: '169.40', spent_outside_budgets: '32.00', overlapping_budget_ids: ['a', 'b'] });
+    expect(summary).toMatchObject({ expenses: '47.30', monthly_budget_spent: '15.30', left_to_spend: '184.70', spent_outside_budgets: '32.00', overlapping_budget_ids: ['a', 'b'] });
   });
 });
 

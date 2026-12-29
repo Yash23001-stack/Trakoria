@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AuthProvider } from './auth/AuthProvider';
 import { useAuth } from './auth/useAuth';
+import { needsAgeConfirmation } from './auth/ageConfirmation';
 import AuthPanel from './components/auth/AuthPanel';
+import AgeGate from './components/auth/AgeGate';
 import AccountBoard from './components/auth/AccountBoard';
 import DashboardPage from './pages/DashboardPage';
 import AuthCallbackPage from './pages/AuthCallbackPage';
@@ -157,6 +159,7 @@ function AuthenticatedShell() {
 
 function AppRoutes() {
   const { pathname, navigate } = useAuthNavigation();
+  const { user } = useAuth();
   const route = resolveRoute(pathname);
   if (route === 'auth-callback') {
     return <AuthCallbackPage redirectTo={navigate} />;
@@ -169,6 +172,9 @@ function AppRoutes() {
   if (route === 'not-found') {
     return <NotFoundPage />;
   }
+
+  // Before the shell, so that no account data is requested until a new user has answered.
+  if (user && needsAgeConfirmation(user)) return <AgeGate />;
 
   return <AuthenticatedShell />;
 }

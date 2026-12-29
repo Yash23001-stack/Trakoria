@@ -117,6 +117,18 @@ describe('DashboardPage V2', () => {
     })));
   });
 
+  it('refuses to save an entry without a date (QA-07)', async () => {
+    const user = userEvent.setup();
+    const props = renderDashboard();
+    await user.click(screen.getByRole('button', { name: /transactions/i }));
+    await user.click(screen.getAllByRole('button', { name: /edit/i })[0]);
+    const dialog = within(screen.getByRole('dialog', { name: /edit transaction/i }));
+    await user.clear(dialog.getByLabelText(/date/i));
+    await user.click(dialog.getByRole('button', { name: /save changes/i }));
+    expect(dialog.getByRole('alert')).toHaveTextContent('Choose a date.');
+    expect(props.onUpdateTransaction).not.toHaveBeenCalled();
+  });
+
   it('uses dark accessible dropdowns for all transaction filters', async () => {
     const user = userEvent.setup();
     renderDashboard();

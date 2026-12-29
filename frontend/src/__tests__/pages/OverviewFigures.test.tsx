@@ -203,20 +203,30 @@ describe('Overview figures', () => {
       limits: [['food', '1000.00', '800.00', '200.00'], ['food', '1000.00', '800.00', '200.00']],
     });
     expect(line(budget(), 'Spent outside budgets')).toBe('₹500');
+    expect(line(budget(), 'Spent within budgets')).toBe('₹800');
   });
 
-  it('gives no doubtful reason when the server reports overlapping budgets', () => {
+  it.each([
+    ['this API', '800.00', '700.00', '500.00'],
+    ['an older API, which counted twice', '1600.00', '-100.00', '-300.00'],
+  ])('claims no overspending that did not happen when two budgets share a category (QA-01): %s', (_name, spent, left, outside) => {
     show({
-      income: ['1000.00'], expenses: [['food', '800.00'], ['travel', '500.00']],
-      limits: [['food', '1000.00', '800.00', '200.00'], ['food', '1000.00', '800.00', '200.00']],
+      expenses: [['food', '800.00'], ['travel', '500.00']],
+      limits: [['food', '1000.00', '800.00', '200.00'], ['food', '500.00', '800.00', '-300.00']],
       summary: {
-        income: '1000.00', expenses: '1300.00', monthly_budget_total: '2000.00', monthly_budget_spent: '1600.00',
-        left_to_spend: '400.00', spent_outside_budgets: '500.00', overlapping_budget_ids: ['b0', 'b1'],
+        income: '0.00', expenses: '1300.00', monthly_budget_total: '1500.00', monthly_budget_spent: spent,
+        left_to_spend: left, spent_outside_budgets: outside, overlapping_budget_ids: ['b0', 'b1'],
       },
+      today: new Date(2026, 9, 29, 12),
     });
+    expect(within(budget()).getByText('₹700')).toBeInTheDocument();
+    expect(line(budget(), 'Total budget')).toBe('₹1,500');
+    expect(line(budget(), 'Spent within budgets')).toBe('₹800');
     expect(line(budget(), 'Spent outside budgets')).toBe('₹500');
-    expect(within(budget()).getByRole('note')).toHaveTextContent('counted twice');
-    expect(cash()).not.toHaveTextContent('because');
+    expect(line(budget(), 'Projected budget spending')).toBe('₹855'); // 800 / 29 x 31
+    expect(within(budget()).getByRole('note')).toHaveTextContent('Their limits are added together, and each expense is counted once.');
+    expect(cash()).not.toHaveTextContent('more than your monthly budgets allow');
+    expect(screen.getByText('₹300 over · 160% used')).toBeInTheDocument(); // the smaller budget still says so
   });
 
   it('never shows a small difference as zero', () => {

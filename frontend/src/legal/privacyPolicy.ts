@@ -23,6 +23,7 @@ export const privacyPolicy: LegalDocument = {
     ] },
     { title: 'What we collect', body: [{ list: [
       'Account: your email address and, if you use one, a password. With Google sign-in we receive your email address, name, profile picture and Google account number instead of a password.',
+      'Age: that you confirmed you are at least 18, and when. We ask this once for new accounts. We do not ask for your date of birth.',
       'Money records you enter: amounts, income or expense, categories, dates, notes and budgets.',
       'Technical data: IP address, browser details, sign-in times and requests to the app. Our providers record these to run and protect their services.',
       'Support: what you write to us, your contact email if you give one, app version, browser and system.',
@@ -66,7 +67,7 @@ export const privacyPolicy: LegalDocument = {
     ] },
     { title: 'Children', body: [
       'Trakoria is for adults. You must be at least 18 years old to use it. If you are under 18, do not create an account or send us personal data.',
-      'We ask new users to confirm their age, but we do not check documents or ask for a date of birth.',
+      'We ask new users to confirm their age and save that answer with the account, but we do not check documents or ask for a date of birth. Accounts from before 29 December 2026 were not asked.',
       `If you believe that a child has an account, write to ${SUPPORT_EMAIL} so that we can look into it and delete the account.`,
     ] },
     { title: 'Complaints', body: [

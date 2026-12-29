@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { isAuthRetryableFetchError, type AuthChangeEvent, type Session, type SupabaseClient } from '@supabase/supabase-js';
 import { AuthContext, type AuthContextValue, type SignUpResult } from './auth-context';
 import { createSupabaseBrowserClient } from '../services/supabase';
+import { ageConfirmation } from './ageConfirmation';
 import { useBackendIdentity } from './useBackendIdentity';
 
 function authErrorMessage(error: unknown, fallback: string): string {
@@ -167,7 +168,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signUp = useCallback(async (email: string, password: string): Promise<SignUpResult> => {
     const revision = ++authRevision.current;
     setError(null);
-    const { data, error: signUpError } = await requireClient().auth.signUp({ email, password });
+    const { data, error: signUpError } = await requireClient().auth.signUp({
+      // The form asks for the age first, so a new email account carries the answer from the start.
+      email, password, options: { data: ageConfirmation() },
+    });
 
     if (signUpError) {
       const message = authErrorMessage(signUpError, 'Unable to create your account.');
@@ -214,6 +218,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new Error(message);
     }
   }, [isCurrentAction, requireClient]);
+
+  // The SDK's USER_UPDATED event brings the changed user into the session.
+  const confirmAge = useCallback(async () => {
+    const { error: updateError } = await requireClient().auth.updateUser({ data: ageConfirmation() });
+    if (updateError) throw new Error('We could not save your answer. Please check your connection and try again.');
+  }, [requireClient]);
 
   const signOut = useCallback(async () => {
     const revision = ++authRevision.current;
@@ -287,6 +297,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signUp,
     signIn,
     signInWithGoogle,
+    confirmAge,
     signOut,
     resetPassword,
     updatePassword,
@@ -299,6 +310,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     session,
     signIn,
     signInWithGoogle,
+    confirmAge,
     signOut,
     signUp,
     resetPassword,
