@@ -3455,3 +3455,4 @@ Requested by the owner. On `dev` over `5e2b417`, uncommitted, not deployed. Fron
 - **Rejected:** a `404.html`, because it switches off the fallback that the sign-in return addresses use; offline claims, because the app needs a connection.
 - **Evidence:** frontend 855 passed. TypeScript, ESLint, Vite build, `git diff --check`: exit 0. Headless Chrome on a local copy of Cloudflare's rules: all public, sign-in return and unknown addresses at 375 and 1280 px.
 - **Not run:** the change on a Cloudflare deployment, Google's Rich Results Test, a real phone, a screen reader.
+- **Later that day:** the Search Console tag was added to `frontend/index.html`. The Cloudflare preview site of `b9aadc6` served all seven public pages with their own title and canonical address, and `robots.txt` and the sitemap as files.

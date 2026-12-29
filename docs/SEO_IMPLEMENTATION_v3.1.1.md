@@ -95,7 +95,7 @@ These ran on a local server that copies Cloudflare's documented rules and uses t
 
 1. **After pushing `dev`, before the release,** open `/legal/privacy` on the Cloudflare preview site and view the page source. The title must be "Privacy Policy | Trakoria". Check that `/auth/callback` still opens the app. `noindex` on every page is normal on a preview site.
 2. **After the release,** check `/robots.txt`, `/sitemap.xml` and the source of `/legal/privacy` on the live site. `/auth/recovery` must send `X-Robots-Tag: noindex`, and `/` must not.
-3. **Search Console:** add `https://trakoria.pages.dev/` as a "URL prefix" property. A "Domain" property needs DNS access, which `pages.dev` does not give. Choose the "HTML tag" method; the tag then has to be added to `frontend/index.html`.
+3. **Search Console:** add `https://trakoria.pages.dev/` as a "URL prefix" property. A "Domain" property needs DNS access, which `pages.dev` does not give. The "HTML tag" is in `frontend/index.html` since 2026-12-29; click Verify once the release is live, and keep the tag.
 4. Submit `sitemap.xml` there and ask for indexing of `/` and `/preview`.
 5. Run Google's Rich Results Test on the home page, and send yourself the link in a chat app to see the picture.
 
