@@ -172,8 +172,8 @@ describe('BudgetManager', () => {
       />,
     );
 
-    expect(screen.getByText(/starts 2026-10-01/i)).toBeInTheDocument();
-    expect(screen.getByText(/ends 2026-10-31/i)).toBeInTheDocument();
+    expect(screen.getByText(/starts 1 Oct 2026/i)).toBeInTheDocument();
+    expect(screen.getByText(/ends 31 Oct 2026/i)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /budget period/i }));
     await user.click(screen.getByRole('option', { name: /^custom$/i }));

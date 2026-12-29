@@ -4,11 +4,11 @@ import {
   MAX_DESCRIPTION, MAX_SUBJECT, SUPPORT_CATEGORIES, SUPPORT_EMAIL, SUPPORT_RETENTION, browserAndSystem, checkSupportRequest, supportText,
   type SupportCategory, type SupportErrors, type SupportRequest,
 } from '../../utils/support';
-import { APP_VERSION } from '../../utils/feedback';
+import { APP_BUILD } from '../../utils/feedback';
 
-const FIELD = 'mt-2 w-full rounded-md border border-[#353A42] bg-black p-3 text-sm normal-case tracking-normal text-white';
-const LABEL = 'text-[10px] uppercase tracking-[0.14em] text-[#A3A8B0]';
-const PLAIN_BUTTON = 'min-h-11 rounded-md border border-[#353A42] px-4 py-3 text-xs font-bold uppercase tracking-[0.12em] text-[#ECEAE4]';
+const FIELD = 'mt-2 w-full rounded-md border border-line-strong bg-field p-3 text-sm normal-case tracking-normal text-bright';
+const LABEL = 'text-[10px] uppercase tracking-[0.14em] text-muted';
+const PLAIN_BUTTON = 'min-h-11 rounded-md border border-line-strong px-4 py-3 text-xs font-bold uppercase tracking-[0.12em] text-ink';
 const EMPTY: SupportRequest = { category: 'Bug Report', subject: '', description: '', email: '' };
 
 const FAILURES: Record<Exclude<SupportOutcome, 'accepted'>, string> = {
@@ -19,7 +19,7 @@ const FAILURES: Record<Exclude<SupportOutcome, 'accepted'>, string> = {
 };
 
 function FieldError({ id, text }: { id: string; text?: string }) {
-  return text ? <span id={id} role="alert" className="mt-1 block text-xs normal-case tracking-normal text-[#FF7A6B]">{text}</span> : null;
+  return text ? <span id={id} role="alert" className="mt-1 block text-xs normal-case tracking-normal text-danger">{text}</span> : null;
 }
 
 /** Sends a request to Trakoria support. Only offered when the provider is configured. */
@@ -70,8 +70,8 @@ export default function SupportForm({ accountEmail }: { accountEmail?: string })
   if (outcome === 'accepted') {
     return (
       <div>
-        <p role="status" className="text-sm text-[#4ADE80]">Your request was sent to Trakoria support.</p>
-        <p className="mt-2 text-xs text-[#A3A8B0]">We reply only if you gave a contact email.</p>
+        <p role="status" className="text-sm text-accent">Your request was sent to Trakoria support.</p>
+        <p className="mt-2 text-xs text-muted">We reply only if you gave a contact email.</p>
         <button type="button" onClick={() => setOutcome(null)} className={`mt-4 ${PLAIN_BUTTON}`}>Send another</button>
       </div>
     );
@@ -80,7 +80,7 @@ export default function SupportForm({ accountEmail }: { accountEmail?: string })
   const { browser, system } = browserAndSystem();
   return (
     <form onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-4">
-      <p className="rounded-md border border-[#5A4718] bg-[#1C180E] p-3 text-xs text-[#F2B544]">
+      <p className="rounded-md border border-warn-line bg-warn-tint p-3 text-xs text-warn">
         Please don't include passwords, bank details, transaction information or other sensitive financial data in your support request.
       </p>
       <fieldset disabled={busy} className="flex min-w-0 flex-col gap-4">
@@ -104,30 +104,30 @@ export default function SupportForm({ accountEmail }: { accountEmail?: string })
             <input type="email" autoComplete="email" value={request.email} onChange={(event) => change({ email: event.target.value })} aria-invalid={Boolean(errors.email)} aria-describedby="support-email-error" className={FIELD} />
             <FieldError id="support-email-error" text={errors.email} />
           </label>
-          <p className="mt-1 text-xs text-[#A3A8B0]">
+          <p className="mt-1 text-xs text-muted">
             Without it we cannot reply.{' '}
-            {accountEmail && !request.email && <button type="button" onClick={() => change({ email: accountEmail })} className="min-h-11 text-[#4ADE80] underline">Use my account email</button>}
+            {accountEmail && !request.email && <button type="button" onClick={() => change({ email: accountEmail })} className="min-h-11 text-accent underline">Use my account email</button>}
           </p>
         </div>
       </fieldset>
-      <details className="rounded-md border border-[#353A42] px-3 py-1 text-xs text-[#A3A8B0]">
+      <details className="rounded-md border border-line-strong px-3 py-1 text-xs text-muted">
         <summary className="py-2">What is sent, and how</summary>
-        <p className="pb-2">Your answers above, the time, app version {APP_VERSION}, {browser} and {system}. Nothing from your transactions, budgets or account is added.</p>
+        <p className="pb-2">Your answers above, the time, app version {APP_BUILD}, {browser} and {system}. Nothing from your transactions, budgets or account is added.</p>
         <p className="pb-2">Web3Forms, a service run from India with servers in the United States and other countries, emails the request to {SUPPORT_EMAIL} and is set to delete its own copy after {SUPPORT_RETENTION}, which can take a few days longer. It may also record your IP address and browser.</p>
       </details>
       {outcome && (
-        <div role="alert" className="text-xs text-[#FF7A6B]">
+        <div role="alert" className="text-xs text-danger">
           {outcome === 'offline' ? "You're offline. Your words are still here; send them when you're connected." : FAILURES[outcome]}
           {(outcome === 'rejected' || outcome === 'limited' || outcome === 'unconfirmed') && (
             <span className="mt-3 flex flex-wrap items-center gap-3">
               <a href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`Trakoria support: ${request.subject.trim()}`)}&body=${encodeURIComponent(supportText(request))}`} className={PLAIN_BUTTON}>Email support</a>
               <button type="button" onClick={() => void copy()} className={PLAIN_BUTTON}>Copy my request</button>
-              <span role="status" className="text-[#A3A8B0]">{copied}</span>
+              <span role="status" className="text-muted">{copied}</span>
             </span>
           )}
         </div>
       )}
-      <button type="submit" disabled={busy} className="min-h-11 rounded-md bg-[#4ADE80] px-4 py-3 text-xs font-bold uppercase tracking-[0.12em] text-[#06130A] disabled:opacity-60">
+      <button type="submit" disabled={busy} className="min-h-11 rounded-md bg-accent px-4 py-3 text-xs font-bold uppercase tracking-[0.12em] text-on-accent disabled:opacity-60">
         {busy ? 'Sending...' : 'Send request'}
       </button>
     </form>

@@ -68,11 +68,11 @@ export default function AccountBoard({
   };
 
   return (
-    <section className="border border-zinc-800 bg-[#0a0a0a] p-3 flex flex-col gap-3">
+    <section className="border border-zinc-800 bg-card p-3 flex flex-col gap-3">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
         <div className="min-w-0">
           <div className="text-[10px] uppercase tracking-widest text-zinc-500">Signed In</div>
-          <div className="text-xs text-white break-all mt-1">{email || 'Unknown account'}</div>
+          <div className="text-xs text-bright break-all mt-1">{email || 'Unknown account'}</div>
           {identityLoading && !identityWaking && <div className="text-[10px] uppercase tracking-widest mt-2 text-zinc-400">Checking account access...</div>}
           {identityLoading && identityWaking && (
             <div role="status" aria-live="polite" className="mt-2 text-[10px] uppercase leading-5 tracking-widest text-amber-300">
@@ -104,14 +104,14 @@ export default function AccountBoard({
           <button
             type="button"
             onClick={() => setShowPasswordForm((current) => !current)}
-            className="border border-zinc-700 px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-zinc-300 hover:border-white hover:text-white transition-colors"
+            className="border border-zinc-700 px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-zinc-300 hover:border-bright hover:text-bright transition-colors"
           >
             Change Password
           </button>
           <button
             type="button"
             onClick={onLogout}
-            className="border border-red-800 bg-red-950/20 px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-red-400 hover:bg-red-500 hover:text-black transition-colors"
+            className="border border-red-800 bg-red-950/20 px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-red-400 hover:bg-red-500 hover:text-on-bright transition-colors"
           >
             Logout
           </button>
@@ -129,7 +129,7 @@ export default function AccountBoard({
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                className="bg-black border border-zinc-800 text-white px-3 py-2 text-xs outline-none focus:border-white flex-1 min-w-0"
+                className="bg-field border border-zinc-800 text-bright px-3 py-2 text-xs outline-none focus:border-bright flex-1 min-w-0"
                 autoComplete="new-password"
                 aria-describedby="account-password-feedback"
               />
@@ -148,7 +148,7 @@ export default function AccountBoard({
               type={showPassword ? 'text' : 'password'}
               value={confirmation}
               onChange={(event) => setConfirmation(event.target.value)}
-              className="bg-black border border-zinc-800 text-white px-3 py-2 text-xs outline-none focus:border-white"
+              className="bg-field border border-zinc-800 text-bright px-3 py-2 text-xs outline-none focus:border-bright"
               autoComplete="new-password"
             />
           </label>
@@ -156,7 +156,7 @@ export default function AccountBoard({
             <button
               type="submit"
               disabled={submitting || !canSubmit}
-              className="bg-white text-black px-4 py-2 text-[10px] uppercase tracking-widest font-bold hover:bg-zinc-300 disabled:bg-zinc-700 disabled:text-zinc-400 transition-colors"
+              className="bg-bright text-on-bright px-4 py-2 text-[10px] uppercase tracking-widest font-bold hover:bg-zinc-300 disabled:bg-zinc-700 disabled:text-zinc-400 transition-colors"
             >
               {submitting ? 'Updating...' : 'Update Password'}
             </button>

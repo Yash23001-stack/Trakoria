@@ -12,13 +12,13 @@ export default function CategoryBars({ categories, comparison }: { categories: C
         return (
           <li key={category}>
             <div className="flex items-baseline justify-between gap-3 text-sm">
-              <span className="uppercase tracking-[0.08em] text-[#ECEAE4]">{category}</span>
-              <strong className="text-[#ECEAE4]">{money(amount)}</strong>
+              <span className="uppercase tracking-[0.08em] text-ink">{category}</span>
+              <strong className="text-ink">{money(amount)}</strong>
             </div>
-            <div aria-hidden="true" className="mt-2 h-2 rounded-r bg-[#1F232A]">
-              <div className="h-2 rounded-r bg-[#D9D6CC]" style={{ width: `${largest > 0 ? Math.max(1, (amount / largest) * 100) : 0}%` }} />
+            <div aria-hidden="true" className="mt-2 h-2 rounded-r bg-track">
+              <div className="h-2 rounded-r bg-bar" style={{ width: `${largest > 0 ? Math.max(1, (amount / largest) * 100) : 0}%` }} />
             </div>
-            <div className="mt-1.5 flex justify-between gap-3 text-[11px] text-[#A3A8B0]">
+            <div className="mt-1.5 flex justify-between gap-3 text-[11px] text-muted">
               <span>{Math.round(share * 100)}% · {count} {count === 1 ? 'entry' : 'entries'}</span>
               {change !== null && comparison && (
                 <span>{change === 0 ? 'Same as' : `${money(Math.abs(change))} ${change > 0 ? 'more than' : 'less than'}`} {comparison.label}</span>

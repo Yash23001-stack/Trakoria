@@ -88,7 +88,7 @@ These are design goals. No market research in the repository supports a claim of
 | Transactions | Add, edit and delete income and expenses, with date, category and note | IMPLEMENTED |
 | Transactions | Search, filters, day calendar, month selection | IMPLEMENTED |
 | Budgets | Weekly, monthly, yearly and custom budgets; add, edit, confirmed delete | IMPLEMENTED |
-| Overview | Income, spending, net flow, left to spend, projection, budgets needing attention | IMPLEMENTED |
+| Overview | Income, spending, net cash flow, budget remaining, budget projection, budgets needing attention | IMPLEMENTED |
 | Insights | Top category, budgets at risk, entry count for the selected month | PARTIAL; deeper insights are T-015 |
 | Data | CSV of all transactions; JSON of all transactions and budgets | IMPLEMENTED; no menu route on phone-width layouts (BUG-028) |
 | Data | Import, restore, verified backups | PLANNED (T-016) |

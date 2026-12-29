@@ -16,6 +16,9 @@ Rules, all evaluated against an explicit DateContext (never the clock):
 The month summary implements "Left to spend = budgeted categories only":
 active monthly budgets minus their spend, with expenses outside those budgets
 reported separately. Weekly, yearly and custom budgets are excluded from it.
+Two monthly budgets may share a category: their limits are added together, but
+each expense is counted once, either inside or outside the budgets (BUG-051,
+BUG-054). Each budget's own result still counts every expense it covers.
 """
 
 from collections.abc import Sequence
@@ -90,6 +93,7 @@ class BudgetPeriodResult:
     window: DateWindow | None  # clipped; None when inactive
     spent: Decimal
     remaining: Decimal
+    spent_after_today: Decimal  # the part of spent dated after local_date
 
 
 @dataclass(frozen=True)
@@ -151,13 +155,14 @@ def evaluate(
         results = []
         for rule in budgets:
             window = budget_window(context, rule)
-            spent = sum(
-                (e.amount for e in entries
-                 if window is not None and e.type == "expense"
-                 and e.category_id == rule.category_id and window.contains(e.transaction_date)),
-                Decimal(0),
-            )
-            results.append(BudgetPeriodResult(rule.id, window is not None, window, spent, rule.amount - spent))
+            covered = [
+                e for e in entries
+                if window is not None and e.type == "expense"
+                and e.category_id == rule.category_id and window.contains(e.transaction_date)
+            ]
+            spent = sum((e.amount for e in covered), Decimal(0))
+            later = sum((e.amount for e in covered if e.transaction_date > context.local_date), Decimal(0))
+            results.append(BudgetPeriodResult(rule.id, window is not None, window, spent, rule.amount - spent, later))
 
         monthly = [(rule, r) for rule, r in zip(budgets, results) if rule.period == "monthly" and r.active]
         seen: dict[str, str] = {}
@@ -171,7 +176,13 @@ def evaluate(
         income = sum((e.amount for e in in_month if e.type == "income"), Decimal(0))
         expenses = sum((e.amount for e in in_month if e.type == "expense"), Decimal(0))
         total = sum((rule.amount for rule, _ in monthly), Decimal(0))
-        budget_spent = sum((r.spent for _, r in monthly), Decimal(0))
+        outside = sum(
+            (e.amount for e in in_month if e.type == "expense" and not any(
+                e.category_id == rule.category_id and r.window.contains(e.transaction_date) for rule, r in monthly)),
+            Decimal(0),
+        )
+        # Every monthly window lies inside the month, so the rest is covered, once each.
+        budget_spent = expenses - outside
         summary = MonthSummary(
             month_window=month,
             income=income,
@@ -179,7 +190,7 @@ def evaluate(
             monthly_budget_total=total,
             monthly_budget_spent=budget_spent,
             left_to_spend=total - budget_spent,
-            spent_outside_budgets=expenses - budget_spent,
+            spent_outside_budgets=outside,
             overlapping_budget_ids=tuple(dict.fromkeys(overlapping)),
         )
     return tuple(results), summary

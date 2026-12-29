@@ -1,7 +1,9 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AuthProvider } from './auth/AuthProvider';
 import { useAuth } from './auth/useAuth';
+import { needsAgeConfirmation } from './auth/ageConfirmation';
 import AuthPanel from './components/auth/AuthPanel';
+import AgeGate from './components/auth/AgeGate';
 import AccountBoard from './components/auth/AccountBoard';
 import DashboardPage from './pages/DashboardPage';
 import AuthCallbackPage from './pages/AuthCallbackPage';
@@ -14,7 +16,13 @@ import { downloadSecureExport, fetchSecureDashboardData } from './services/api';
 import { readWithRetry } from './services/retry';
 import AppStatus from './components/ui/AppStatus';
 import NotFoundPage from './pages/NotFoundPage';
-import { resolveRoute } from './routes';
+import LegalPage from './pages/LegalPage';
+import PreviewPage from './pages/PreviewPage';
+import PublicPage from './layouts/PublicPage';
+import ReleaseNotes from './components/ui/ReleaseNotes';
+import { legalDocumentAt } from './legal/documents';
+import { SIGN_UP_PATH, resolveRoute } from './routes';
+import { useNoIndex } from './seo/useNoIndex';
 
 function AuthenticatedShell() {
   const {
@@ -69,9 +77,15 @@ function AuthenticatedShell() {
     void signOut();
   };
 
+  // Signed in from /signup: the address must not offer the sign-up form again after signing out.
+  const signedIn = Boolean(session);
+  useEffect(() => {
+    if (signedIn && window.location.pathname.startsWith(SIGN_UP_PATH)) window.history.replaceState(window.history.state, '', '/');
+  }, [signedIn]);
+
   if (authLoading || loading) {
     return (
-      <div className="min-h-screen bg-black text-white font-mono flex items-center justify-center uppercase tracking-widest text-xs">
+      <div className="min-h-screen bg-void text-bright font-mono flex items-center justify-center uppercase tracking-widest text-xs">
         {reconnecting ? 'Reconnecting to the server. This can take up to a minute...' : 'Opening your account...'}
       </div>
     );
@@ -83,7 +97,7 @@ function AuthenticatedShell() {
 
   if (identityLoading || !identityVerified) {
     return (
-      <div className="min-h-screen bg-black text-white font-mono flex items-center justify-center p-4">
+      <div className="min-h-screen bg-void text-bright font-mono flex items-center justify-center p-4">
         <div className="w-full max-w-md flex flex-col gap-4">
           <AccountBoard
             email={user?.email}
@@ -146,7 +160,9 @@ function AuthenticatedShell() {
 
 function AppRoutes() {
   const { pathname, navigate } = useAuthNavigation();
+  const { user } = useAuth();
   const route = resolveRoute(pathname);
+  useNoIndex(route !== 'app');
   if (route === 'auth-callback') {
     return <AuthCallbackPage redirectTo={navigate} />;
   }
@@ -159,10 +175,19 @@ function AppRoutes() {
     return <NotFoundPage />;
   }
 
+  // Before the shell, so that no account data is requested until a new user has answered.
+  if (user && needsAgeConfirmation(user)) return <AgeGate />;
+
   return <AuthenticatedShell />;
 }
 
 export default function App() {
+  // Outside AuthProvider: these pages must not contact the sign-in service or see a session.
+  const legalDocument = legalDocumentAt(window.location.pathname);
+  if (legalDocument) return <LegalPage document={legalDocument} />;
+  const route = resolveRoute(window.location.pathname);
+  if (route === 'preview') return <PreviewPage />;
+  if (route === 'whats-new') return <PublicPage narrow><ReleaseNotes /></PublicPage>;
   return (
     <>
       <AppStatus />

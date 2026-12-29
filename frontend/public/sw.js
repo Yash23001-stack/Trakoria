@@ -18,6 +18,14 @@ const OFFLINE_PAGE = `<!doctype html>
       p { margin: 0 0 12px; color: #A3A8B0; font-size: 14px; line-height: 1.6; }
       a { display: inline-block; margin-top: 12px; padding: 14px 20px; border-radius: 6px; background: #4ADE80; color: #06130A; font-size: 14px; font-weight: 700; text-decoration: none; }
       a:focus-visible { outline: 2px solid #4ADE80; outline-offset: 3px; }
+      /* This page cannot read the choice made in Settings, so it follows the device. */
+      @media (prefers-color-scheme: light) {
+        :root { color-scheme: light; }
+        body { background: #F1EEE6; color: #1C1F24; }
+        p { color: #4F555E; }
+        a { background: #14693A; color: #FFFFFF; }
+        a:focus-visible { outline-color: #14693A; }
+      }
     </style>
   </head>
   <body>

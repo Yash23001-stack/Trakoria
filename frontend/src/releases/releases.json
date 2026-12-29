@@ -1,0 +1,84 @@
+[
+  {
+    "version": "3.1.1",
+    "date": null,
+    "new": [
+      "Choose how Trakoria looks: light, dark or the same as your device. You find it in Settings, under Appearance.",
+      "Explore Trakoria with sample data before you create an account.",
+      "What's new: this page, with the changes in every release.",
+      "Each budget shows whether you are spending faster than planned, and explains it in plain words.",
+      "Privacy Policy, DPDP Notice, Terms of Use and Security Overview. You can read them without an account."
+    ],
+    "improved": [
+      "Overview shows net cash flow and budget remaining separately, and says why they can tell a different story.",
+      "Adding a budget is easier: the dates are filled in, and a sentence says what the budget will do.",
+      "In the first days of a month, Trakoria says that it is too early to judge your pace.",
+      "Help is now a menu of topics.",
+      "The sign-in page is simpler. Password rules appear only when you create an account.",
+      "New accounts confirm once that they are for someone aged 18 or over, also with Google.",
+      "Trakoria shows its version number."
+    ],
+    "fixed": [
+      "Spending outside your budgets was too low when two monthly budgets shared a category.",
+      "Overview counted an expense twice when two monthly budgets shared a category.",
+      "An entry dated later in the month, such as rent, no longer makes the projection far too high.",
+      "A month that has not started is no longer shown as fully passed."
+    ]
+  },
+  {
+    "version": null,
+    "date": "2026-12-28",
+    "new": ["Contact support from inside the app, and read what happens to your request."],
+    "improved": [],
+    "fixed": []
+  },
+  {
+    "version": null,
+    "date": "2026-12-25",
+    "new": [
+      "Install Trakoria on your phone like an app.",
+      "Insights: where your money went, day by day and compared with last month.",
+      "Your own categories: add, rename or hide them.",
+      "Settings for your password, your categories, and how amounts are shown.",
+      "Help & feedback, with facts about your privacy that you can read before signing in.",
+      "First steps on Overview for new accounts."
+    ],
+    "improved": [
+      "Trakoria keeps trying while the server wakes up, and figures you already loaded stay on screen.",
+      "Data and Insights can be reached on phones.",
+      "A new budget counts what you already spent in its period.",
+      "Edit and Delete are easier to tap."
+    ],
+    "fixed": [
+      "Saving again after an unclear answer could add an entry twice.",
+      "Creating an account by email showed no message. It now tells you to check your inbox.",
+      "Two date filters did not do what they said.",
+      "Tapping Delete twice sent the request twice.",
+      "The end date of a budget could not be removed.",
+      "iPhones zoomed in when you tapped a field."
+    ]
+  },
+  {
+    "version": null,
+    "date": "2026-12-20",
+    "new": [],
+    "improved": ["Stronger protection in the browser against code from other websites."],
+    "fixed": []
+  },
+  {
+    "version": null,
+    "date": "2026-12-19",
+    "new": ["Exports contain every transaction, not only the month on screen."],
+    "improved": [
+      "Overview loads faster.",
+      "You stay on the same screen after saving or deleting.",
+      "Deleting a budget asks you first.",
+      "Escape closes open forms."
+    ],
+    "fixed": [
+      "Accounts with more than 1,000 transactions did not show all of them.",
+      "Budgets now count the right days of the month, week or year.",
+      "The date was a day behind before 05:30 in India."
+    ]
+  }
+]

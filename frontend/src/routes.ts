@@ -1,4 +1,7 @@
-export type AppRoute = 'app' | 'auth-callback' | 'auth-recovery' | 'not-found';
+export type AppRoute = 'app' | 'preview' | 'whats-new' | 'auth-callback' | 'auth-recovery' | 'not-found';
+
+/** The app with the sign-up form already open. */
+export const SIGN_UP_PATH = '/signup';
 
 /**
  * Map a browser path to a screen. Cloudflare's SPA fallback serves index.html
@@ -11,7 +14,12 @@ export function resolveRoute(pathname: string): AppRoute {
     case '':
     case '/':
     case '/index.html':
+    case SIGN_UP_PATH:
       return 'app';
+    case '/preview':
+      return 'preview';
+    case '/whats-new':
+      return 'whats-new';
     case '/auth/callback':
       return 'auth-callback';
     case '/auth/recovery':

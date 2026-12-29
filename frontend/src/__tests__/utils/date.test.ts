@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { budgetStart, currentMonthKey, monthDateFromKey, monthKeysAround, todayISO } from '../../utils/date';
+import { budgetStart, currentMonthKey, dayLabel, monthDateFromKey, monthKeysAround, todayISO } from '../../utils/date';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -11,6 +11,13 @@ describe('date utilities', () => {
     const lateNight = new Date(2026, 11, 19, 0, 30, 0);
     expect(todayISO(lateNight)).toBe('2026-12-19');
     expect(todayISO(new Date(2026, 0, 1, 23, 59, 59))).toBe('2026-01-01');
+  });
+
+  it('dayLabel reads dates and leaves anything else alone', () => {
+    expect(dayLabel('2026-10-01')).toBe('1 Oct 2026');
+    expect(dayLabel('2026-10-31T00:00:00.000Z')).toBe('31 Oct 2026');
+    expect(dayLabel('12026-10-01')).toBe('12026-10-01');
+    expect(dayLabel('')).toBe('');
   });
 
   it('defaults to the current clock', () => {

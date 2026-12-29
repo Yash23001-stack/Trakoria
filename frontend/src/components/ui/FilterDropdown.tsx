@@ -53,17 +53,17 @@ export default function FilterDropdown<T extends string>({
         aria-expanded={open}
         aria-controls={listId}
         onClick={() => setOpen((current) => !current)}
-        className="flex h-11 w-full items-center justify-between gap-2 rounded-md border border-[#353A42] bg-black px-3 text-left text-xs uppercase text-white focus:outline-none focus:ring-2 focus:ring-[#4ADE80]"
+        className="flex h-11 w-full items-center justify-between gap-2 rounded-md border border-line-strong bg-field px-3 text-left text-xs uppercase text-bright focus:outline-none focus:ring-2 focus:ring-accent"
       >
         <span className="truncate">{selected.label}</span>
-        <span aria-hidden="true" className="text-[#4ADE80]">⌄</span>
+        <span aria-hidden="true" className="text-accent">⌄</span>
       </button>
       {open && (
         <div
           id={listId}
           role="listbox"
           aria-label={label}
-          className="absolute left-0 right-0 top-[calc(100%+0.5rem)] z-50 max-h-72 overflow-y-auto rounded-md border border-[#353A42] bg-[#0B0D10] p-1 shadow-2xl shadow-black/70 md:max-h-64"
+          className="absolute left-0 right-0 top-[calc(100%+0.5rem)] z-50 max-h-72 overflow-y-auto rounded-md border border-line-strong bg-page p-1 shadow-2xl shadow-shade md:max-h-64"
         >
           {options.map((option) => (
             <button
@@ -76,8 +76,8 @@ export default function FilterDropdown<T extends string>({
                 onChange(option.value);
                 setOpen(false);
               }}
-              className={`flex min-h-10 w-full items-center rounded px-3 text-left text-xs uppercase tracking-[0.08em] focus:outline-none focus:ring-2 focus:ring-[#4ADE80] ${
-                option.value === value ? 'bg-[#1A1D22] text-[#4ADE80]' : 'text-[#ECEAE4] hover:bg-[#111317]'
+              className={`flex min-h-10 w-full items-center rounded px-3 text-left text-xs uppercase tracking-[0.08em] focus:outline-none focus:ring-2 focus:ring-accent ${
+                option.value === value ? 'bg-raised text-accent' : 'text-ink hover:bg-panel'
               }`}
             >
               {option.label}

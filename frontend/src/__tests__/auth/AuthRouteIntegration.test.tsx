@@ -79,3 +79,10 @@ it('keeps recovery separate and preserves the success screen after the terminal 
   expect(screen.queryByLabelText(/^new password/i)).toBeNull();
   expect(fetchSecureDashboardData).not.toHaveBeenCalled();
 });
+
+it('leaves the sign-up address once signed in, so signing out shows sign-in', async () => {
+  window.history.replaceState(null, '', '/signup');
+  mount();
+  await screen.findByText('Verified dashboard');
+  expect(window.location.pathname).toBe('/');
+});

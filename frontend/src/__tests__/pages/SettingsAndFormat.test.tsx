@@ -34,7 +34,7 @@ it('shows no shortcut hints that do nothing', async () => {
 it('each settings entry opens its own section, without a terminal lock, and keeps a half-typed password', async () => {
   const { user } = page();
   await user.click(primary().getByRole('button', { name: 'Settings' }));
-  expect(sections().getAllByRole('button').map((button) => button.textContent)).toEqual(['Account', 'Password', 'Categories', 'Currency & format', 'Session']);
+  expect(sections().getAllByRole('button').map((button) => button.textContent)).toEqual(['Account', 'Password', 'Categories', 'Appearance', 'Currency & format', 'Your data & privacy', 'Session']);
   expect(screen.queryByText(/terminal lock/i)).not.toBeInTheDocument();
   await user.click(sections().getByRole('button', { name: 'Password' }));
   await user.type(screen.getByLabelText(/^new password/i), 'half');
@@ -43,6 +43,23 @@ it('each settings entry opens its own section, without a terminal lock, and keep
   expect(screen.getByLabelText(/^new password/i)).not.toBeVisible();
   await user.click(sections().getByRole('button', { name: 'Password' }));
   expect(screen.getByLabelText(/^new password/i)).toHaveValue('half');
+});
+
+it('Your data & privacy leads to every policy, support and the exports', async () => {
+  const { user } = page();
+  await user.click(primary().getByRole('button', { name: 'Settings' }));
+  await user.click(sections().getByRole('button', { name: 'Your data & privacy' }));
+  expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/legal/privacy', '/legal/dpdp-notice', '/legal/terms', '/legal/security']);
+  expect(screen.getByText(/delete your account, email trakoria\.support@gmail\.com/i)).toBeVisible();
+  await user.click(screen.getByRole('button', { name: /get a copy of your data/i }));
+  expect(screen.getByText(/data operations/i)).toBeInTheDocument();
+  await user.click(primary().getByRole('button', { name: 'Settings' }));
+  await user.click(sections().getByRole('button', { name: 'Your data & privacy' }));
+  await user.click(screen.getByRole('link', { name: /dpdp notice/i }));
+  expect(screen.getByRole('heading', { level: 1, name: 'DPDP Notice' })).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Back' }));
+  await user.click(await screen.findByRole('button', { name: /contact support/i }));
+  expect(screen.getByLabelText(/what did you try/i)).toBeVisible();
 });
 
 describe('currency and format', () => {

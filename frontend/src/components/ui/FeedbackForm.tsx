@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { FEEDBACK_EMAIL, FEEDBACK_KINDS, feedbackText, type FeedbackKind } from '../../utils/feedback';
 
-const FIELD = 'mt-2 w-full rounded-md border border-[#353A42] bg-black p-3 text-sm normal-case tracking-normal text-white';
-const LABEL = 'text-[10px] uppercase tracking-[0.14em] text-[#A3A8B0]';
+const FIELD = 'mt-2 w-full rounded-md border border-line-strong bg-field p-3 text-sm normal-case tracking-normal text-bright';
+const LABEL = 'text-[10px] uppercase tracking-[0.14em] text-muted';
 const BUTTON = 'min-h-11 rounded-md px-4 py-3 text-xs font-bold uppercase tracking-[0.12em]';
 
 /** Prepares a report and hands it to an app the tester chooses. */
@@ -34,7 +34,7 @@ export default function FeedbackForm() {
   const share = async () => {
     if (!ready()) return;
     try {
-      await navigator.share({ title: 'Trakoria beta feedback', text: report });
+      await navigator.share({ title: 'Trakoria feedback', text: report });
       setStatus('Thank you. Your words stay here until you leave this screen.');
     } catch (failure) {
       // Closing the share sheet is a choice, not a fault.
@@ -56,20 +56,20 @@ export default function FeedbackForm() {
       <label className={LABEL}>{questions.second}
         <textarea value={second} onChange={(event) => setSecond(event.target.value)} rows={3} maxLength={1500} className={FIELD} />
       </label>
-      <p className="text-xs text-[#F2B544]">Please leave out passwords, account numbers and real amounts.</p>
-      <details className="rounded-md border border-[#353A42] px-3 py-1 text-xs text-[#A3A8B0]">
+      <p className="text-xs text-warn">Please leave out passwords, account numbers and real amounts.</p>
+      <details className="rounded-md border border-line-strong px-3 py-1 text-xs text-muted">
         <summary className="py-2">See exactly what is sent</summary>
-        <pre className="mt-3 whitespace-pre-wrap break-words font-mono text-[#ECEAE4]">{report}</pre>
+        <pre className="mt-3 whitespace-pre-wrap break-words font-mono text-ink">{report}</pre>
       </details>
-      {error && <div role="alert" className="text-xs text-[#FF7A6B]">{error}</div>}
-      <div role="status" className="text-xs text-[#4ADE80]">{status}</div>
+      {error && <div role="alert" className="text-xs text-danger">{error}</div>}
+      <div role="status" className="text-xs text-accent">{status}</div>
       <div className="flex flex-wrap gap-3">
-        {canShare && <button type="button" onClick={() => void share()} className={`${BUTTON} bg-[#4ADE80] text-[#06130A]`}>Share feedback</button>}
-        <button type="button" onClick={() => void copy()} className={`${BUTTON} ${canShare ? 'border border-[#353A42] text-[#ECEAE4]' : 'bg-[#4ADE80] text-[#06130A]'}`}>Copy feedback</button>
+        {canShare && <button type="button" onClick={() => void share()} className={`${BUTTON} bg-accent text-on-accent`}>Share feedback</button>}
+        <button type="button" onClick={() => void copy()} className={`${BUTTON} ${canShare ? 'border border-line-strong text-ink' : 'bg-accent text-on-accent'}`}>Copy feedback</button>
         {FEEDBACK_EMAIL && (
           <a
-            href={`mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent('Trakoria beta feedback')}&body=${encodeURIComponent(report)}`}
-            onClick={(event) => { if (!ready()) event.preventDefault(); }} className={`${BUTTON} border border-[#353A42] text-[#ECEAE4]`}
+            href={`mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent('Trakoria feedback')}&body=${encodeURIComponent(report)}`}
+            onClick={(event) => { if (!ready()) event.preventDefault(); }} className={`${BUTTON} border border-line-strong text-ink`}
           >
             Email feedback
           </a>

@@ -3320,3 +3320,138 @@ On `dev` over `351ebe4`, uncommitted, together with the support form above. No r
 - **Browser, mock provider, real security headers:** form on at 375 and 1280 px, form off at 375 px, and the text before sign-in: PASS. No sideways scrolling. With the form off, no request to Web3Forms.
 - **Not run:** backend tests (unchanged), a real phone, the form on the live site.
 - **Left to the owner:** commit, merge, check the live privacy text, then set `VITE_WEB3FORMS_ACCESS_KEY` in Cloudflare and send one test.
+
+## 2026-12-28 - TTU-001 phase 2: budget clarity
+
+Requested by the owner after beta feedback: creating budgets, how they work, and "on pace" were unclear. On `dev` over `9e1a48c`, uncommitted. Frontend only. No dependency, API, database, hosting or production change.
+
+- **Creating:** the empty state says what a budget is and why to have one. The form asks for category, amount and period, each with a short hint. Dates are filled in and stay behind "Change dates", except for a custom budget and when editing. A sentence built from the typed values says what the budget will do. A saved budget is confirmed.
+- **Budgets screen:** budgets come first, the form after them, with "+ New budget" at the top. Each card shows amount, spent, left, percentage, time passed, pace and one explanation from the user's figures. "What do on pace and over pace mean?" opens a short guide. Edit now moves to the form; on a phone it used to fill a form that was off screen.
+- **Overview:** the same explanation under "Left to spend", and "Projected spend" says over or under. Help & feedback explains pace.
+- **Pace rule, unchanged:** projected = spent / share of days passed, counting today. Over budget: spent is above the budget. Over pace: projected is above the budget. Otherwise on pace. It moved from `DashboardPage.tsx` to `utils/budgetPace.ts`; a test compares it with the old formula for every day of a month.
+- **Gap found:** pace existed only for all monthly budgets together. Each budget now uses the same rule: monthly over the whole calendar month, as on Overview; weekly, yearly and custom over the dates the API counted.
+- **Labels:** a finished period says "Within budget" instead of "On pace". A future one says "Not started" (BUG-050).
+- **Files:** new `components/budgets/` (`BudgetCard`, `BudgetForm`, `PaceBadge`, `PaceGuide`), `utils/budgetPace.ts` and two test files. Changed `BudgetManager.tsx`, `DashboardPage.tsx`, `HelpScreen.tsx`, `utils/date.ts` and three test files.
+- **Evidence:** `npx vitest run --shard=1/2 --maxWorkers=3` and `--shard=2/2 --maxWorkers=3`, side by side: 551 passed (245 + 306). Backend budget, money and month tests: 206 passed; no backend file changed. ESLint, TypeScript, Vite build and `git diff --check`: exit 0. Three older assertions changed because dates now read "1 Oct 2026".
+- **Browser, synthetic data in memory, no API:** add, edit, delete, past and future month at 375 px; the Budgets screen at 1280 px. No sideways scrolling, no page errors, controls at least 40 px high.
+- **Not run:** the signed-in app with the real API, a real phone, an iPhone, a screen reader.
+- **Known limits:** one large early payment, such as rent, shows "Over pace". On the first days of a period small amounts do too. A monthly budget that starts or ends mid-month is still measured against the whole month. A custom budget without an end date (older data) shows no pace.
+
+## 2026-12-28 - TTU-001 phase 3: privacy, data transparency and trust
+
+Requested by the owner. On `dev` over `b0f4f3f`, uncommitted. Frontend and documents only. No dependency, API, database, sign-in, hosting or production change; the live services were only read.
+
+- **Documents:** Privacy Policy with the provider list, DPDP Notice, Terms of Use, Security Overview. Text is data in `frontend/src/legal/`; `LegalPage.tsx` shows it at `/legal/...`, without an account and without contacting Supabase or the API.
+- **Where:** new "Your data & privacy" in Settings with the facts, the four documents, support and export; also in Help & feedback and on the sign-in page.
+- **Consent:** nothing new is required or recorded. A proposal with separate acceptance, acknowledgement and optional consent is in `docs/PRIVACY_AND_DATA_FLOWS.md`.
+- **Data flows, law, sources, unverified points and open decisions:** same file. Verified: the database is in AWS Sydney; no Telegram, analytics or advertising in the live code; Web3Forms is active on the live site and may pass a sender's IP and email address to two spam services.
+- **Corrected:** the app told users to ask "the person who invited you" to delete an account; it now gives the support address. `SUPPORT_FORM.md` still said the form was off.
+- **Evidence:** `npx vitest run --shard=1/2 --maxWorkers=3` and `--shard=2/2 --maxWorkers=3`: 563 passed (246 + 317). ESLint, TypeScript and Vite build: exit 0. After a later wording change in the provider list, the policy, support and settings tests and the build were run again. One older test now reads the first of two lists. New tests check links, provider list against the content policy, forbidden claims and open decisions.
+- **Browser, synthetic data:** all four documents at 375 px, one at 1280 px, sign-in at 375 px, Settings at 375 and 1280 px. No sideways scrolling; links at least 44 px high. All outside links open.
+- **Not run:** backend tests (unchanged), the signed-in app with the real API, a real phone, a screen reader, legal review.
+- **Before release:** decide the open points; the documents show them as "To be confirmed".
+
+## 2026-12-28 - TTU-001 phase 3: policies open inside the app, Help as a menu
+
+Requested by the owner after trying phase 3: everything sat on one Help page, and each policy opened a new tab. On `dev`, uncommitted. Frontend only; the wording of the policies' sections did not change, apart from the "In short" section, which became the key points.
+
+- **Compared:** Wise (help as a menu of topics), YNAB and Lunch Money (key points before the policy text), Monarch (promise cards, details below). Layout ideas only; no text or design was copied.
+- **Help & feedback:** a menu with support, how it works, privacy and keeping a copy, then the policies. One topic is shown at a time. A half-written request is kept while looking something up.
+- **Policies:** open in place from Help, Settings and sign-in. The phone's Back button closes them and returns to the same spot (`hooks/useViewStack.ts`); the address does not change. `/legal/...` still works for sharing. Only outside websites open a new tab, marked with an arrow.
+- **Reading:** key points, a list of sections, and providers that unfold.
+- **Evidence:** `npx vitest run --shard=1/2 --maxWorkers=3` and `--shard=2/2 --maxWorkers=3`: 567 passed (246 + 321). ESLint, TypeScript, Vite build and `git diff --check`: exit 0. Browser, synthetic data: Help, Privacy Policy, a topic and sign-in at 375 px; Help and Security Overview at 1400 px. No sideways scrolling.
+- **Not run:** a real phone, the signed-in app with the real API, a screen reader.
+
+## 2026-12-29 - TTU-001 phase 3 finalised for v3.1.1
+
+Requested by the owner. On `dev` over `b0f4f3f`, uncommitted, not released. No API, database, hosting, dependency or provider change.
+
+- **Operator:** Yash Bhandare, an individual, in all four documents and the privacy facts. One constant, `frontend/src/legal/operator.ts`.
+- **No open placeholders.** Undecided points now state today's practice, such as "no fixed period". Decisions: `docs/release/v3.1.1-RELEASE-CHECKLIST.md`.
+- **18+:** in the Privacy Policy, DPDP Notice and Terms; a box on the "Sign up" tab for email and Google. Not stored. Limits: `docs/PRIVACY_AND_DATA_FLOWS.md`.
+- **Beta wording removed** from the policies, Help, sign-in and feedback subject. Real limits stay: interruptions, lost data, no automatic backups, no independent review, no end-to-end encryption.
+- **Corrected:** the Security Overview promised an independent review "before a public release". Nobody has arranged one, so it is now listed as not available.
+- **Version:** `v3.1.1` from `frontend/package.json` replaces the commit id or "local". Support requests add the build.
+- **Law:** commencement and rules 1 to 10 and 12 to 16 read in the official Gazette files. No change to the dates.
+- **Evidence:** frontend 571 passed (248 + 323, two parallel parts, `--maxWorkers=3`); backend 485 passed, 49 skipped (opt-in databases). TypeScript, ESLint, Vite build, `git diff --check`: exit 0. All four documents at 375, 768 and 1280 px: no sideways scrolling, no placeholder. Sign-up at 375 px, Budgets and Help with synthetic data. Outside links answer; Web3Forms refuses scripts (403) and opened in a browser on 2026-12-28.
+- **Not run:** a real sign-up, the signed-in app with the real API, a real phone, a screen reader, legal review.
+
+## 2026-12-29 - Overview: figures audited, cash flow separated from budgets
+
+Requested by the owner: "On pace" and money "left to spend" beside a negative cash flow looked like an error. On `dev` over `27f646d`, uncommitted. No database, hosting or dependency change.
+
+- **Formulas:** total expenses = every expense dated in the month. Net cash flow = income - total expenses. Budget remaining = active monthly budgets - spending they cover. Projection = budgeted spending up to today / share of days passed + budgeted entries dated later. Pace compares that projection with the budgets. Income plays no part in budgets or pace.
+- **The owner's example is correct.** Remaining, outside, cash flow and projection all follow from these formulas; the projection covers budgets only, which the screen did not say.
+- **Defects fixed:** BUG-051 (spending outside budgets with two budgets for one category), BUG-052 (entries dated later inflated projection and pace).
+- **Screen:** two cards, "Net cash flow" and "Budget remaining", instead of one card and four tiles. A sentence says why both can be true (`utils/cashFlow.ts`). New names: Total expenses, Budget remaining, Projected budget spending, Within or Over budget pace.
+- **Projection:** none in the first 3 days of a period of 28 days or more ("Too early to tell"), on the last day, or in a past or future month.
+- **Evidence:** frontend 598 passed (269 + 329, two parallel parts, `--maxWorkers=3`); backend 486 passed, 49 skipped (opt-in databases). TypeScript, ESLint, Vite build: exit 0. Browser with synthetic data: no sideways scrolling at 320, 375, 768, 1280 and 1900 px.
+- **Not run:** the signed-in app with the real API, a real phone, a screen reader.
+- **Limits:** a large early payment still raises the projection. Budget remaining is a total, so one overspent budget can be hidden by others; the list below the cards shows it. Yearly, weekly and custom budgets are not in this card, so their spending counts as outside.
+- **Release:** BUG-051 needs the API; the rest is the site. Either order works.
+
+## 2026-12-29 - Phase 5: light and dark, a preview without an account, What's new
+
+Requested by the owner for v3.1.1. On `dev` over `0721fc3`, uncommitted, not released. Frontend and documents only: no API, database, sign-in rule, hosting or dependency change.
+
+- **Light and dark:** Settings > Appearance offers System (default), Light and Dark. Colours are names in `src/index.css` with one value per theme; components no longer hold colour values. Dark keeps its exact old values. `utils/theme.ts` keeps the choice in `trakoria_theme` on the device, follows the device and other tabs, and works without storage. `public/theme.js` sets the theme before the first paint; it is a file because the content policy forbids inline scripts.
+- **Preview:** `/preview`, linked from sign-in as "Explore Trakoria". It is `DashboardPage` with an in-memory store (`src/preview/`), outside `AuthProvider`. Changes work and are gone after a reload. A banner on every screen says the data is a sample and leads to `/signup` or sign-in. No Data, account, categories or support form there.
+- **What's new:** `/whats-new`, in Help and beside the version on the sign-in page. Entries live in `src/releases/releases.json`; a test ties the newest to `package.json`. v3.1.1 shows no date until one is set (release checklist). A small mark shows after an update, no pop-up.
+- **Privacy Policy:** the list of what is kept on the device now names the two new keys.
+- **Evidence:** frontend 798 passed (three parallel parts, `--maxWorkers=2`). One earlier run under heavier load had one failure, a 5 s time-out in a new preview test; the test was split in two. TypeScript, ESLint, Vite build, `git diff --check`: exit 0. The preview's budget figures matched the backend rules in 400 random cases (one-off check, not kept).
+- **Browser, synthetic data, local mock API and the real content policy:** sign-in, sign-up, preview, What's new, a legal page, not-found and the signed-in app at 375 px; preview and the signed-in app at 1280 px. Text contrast at least 4.5 (3 for large text) on the preview and signed-in screens, both themes. No sideways scrolling. Preview sent no API or sign-in request, also with a signed-in session. Adding, changing and deleting an entry, and adding and deleting a budget, worked signed in.
+- **Not run:** backend tests (unchanged), the signed-in app with the real API, a real phone, a screen reader, the live site.
+- **Limits:** people whose device is set to light will see light after the release. The offline page follows the device, not the saved choice; the Android start screen stays dark. The preview repeats the budget rules of `backend/accounting/budget_periods.py` in `previewBudgets.ts`: change both together. The mark for a new version starts with the release after v3.1.1, because nothing was stored before.
+
+## 2026-12-29 - Simpler sign-in page, narrower What's new
+
+Requested by the owner after seeing Phase 5: the sign-in page held too much. On `dev` over `0721fc3`, uncommitted, together with Phase 5. Frontend and documents only. How sign-in works did not change.
+
+- **Sign-in page:** the card holds only the form: name, tagline, Sign In / Sign Up, fields, "Forgot password?" under the password, the button, Google. Below the card: "Want to explore first? Explore Trakoria", the four policies, version and What's new.
+- **Removed from the page:** the preview card and "How your data is stored". The same facts are in the Privacy Policy, the Security Overview and Help.
+- **Password rules** appear only on Sign Up, and strength only once something is typed. "Forgot password?" appears only on Sign In. The recovery form has no tabs.
+- **Kept:** the 18+ box for email and Google, the 18+ line beside Google on Sign In, and the request to read the policies, without suggesting that signing in accepts them.
+- **Defect fixed:** BUG-053, an error that followed the user from one form to another.
+- **Size:** card 424 px wide (was 384). Sign In card 634 px high at 1280 px (was 1,024), and the page fits a 900 px high window without scrolling. The password recovery page has the same width.
+- **What's new:** 768 px wide (was 1,024), smaller side padding on phones, an arrow on the way back. From sign-in it says "Back to sign in". The "Not released yet" label was removed at the owner's request; v3.1.1 shows no date until one is set. One line about the sign-in page was added to it.
+- **Evidence:** frontend 801 passed (three parallel parts, `--maxWorkers=2`). TypeScript, ESLint, Vite build, `git diff --check`: exit 0. New tests cover the rules above and BUG-053.
+- **Browser, headless Chrome with an empty profile, local mock API, synthetic data:** sign-in, sign-up and What's new at 320, 375, 430, 768, 1280 and 1920 px: no sideways scrolling, nothing cut off, controls at least 42 px high. Wrong password, sign-up with and without the age box, show password, recovery, start of Google sign-in, all four policies, What's new, preview, Back and refresh worked.
+- **Not run:** a real account or a real Google sign-in, a real phone, a screen reader, backend tests (unchanged).
+- **Limits:** on a 375 x 812 screen, Sign In scrolls 23 px and Sign Up 157 px, only for the links under the card.
+
+## 2026-12-29 - Corrections after the QA audit: budgets counted once, projections, 18+
+
+Requested by the owner after `docs/qa/PRE_RELEASE_QA_v3.1.1.md`: QA-01 to QA-04 only. On `dev` over `4bfbfa8`, uncommitted, not released. No database, hosting, dependency or credential change.
+
+- **QA-01 (BUG-054):** combined spending added up the budgets' own totals. Now it is total expenses minus expenses outside budgets, so each expense counts once. Limits still add up, as decided on 2026-12-19. Rejected: only the strictest or only the highest limit, because both change the budget model.
+- **QA-02 (BUG-055):** the browser saw later entries only for the month on screen. The API now sends `spent_after_today` for each budget's whole period.
+- **QA-03 (BUG-056):** pace uses the budget's own dates. The text and the time label say "budget period" or "Time". A monthly budget makes no estimate in its first 3 days. This replaces the earlier rule "always the whole month".
+- **Overview with different dates:** each budget is projected over its own days and the results are added. Budgets for one category are joined first. The text says that some budgets cover only part of the month.
+- **QA-04 (BUG-057):** Google asks for the 18+ box on both tabs, before Google opens. The answer is still not stored; that needs a migration and approval (release checklist, decisions 7 and 8).
+- **Texts:** What's new, the pace guide and `docs/PRIVACY_AND_DATA_FLOWS.md`. The Privacy Policy did not change; its statement is now true for every sign-up form.
+- **Evidence:** frontend 821 passed (199 + 246 + 376, three parallel parts, `--maxWorkers=2`); backend 496 passed, 45 skipped; those 45 PostgreSQL tests then passed on throwaway local servers. TypeScript, ESLint, Vite build, `git diff --check`: exit 0. One-off check, not kept: 6,000 random cases (925 with shared categories) against an independent day-by-day model, for the API, the preview and every projection.
+- **Browser, headless Chrome, local mock of Supabase, real backend, synthetic data:** the QA steps of all four items pass. Overview and Budgets at 320, 375, 768, 1280 and 1920 px: right figures, no sideways scrolling.
+- **Not run:** the live site, real Google sign-in, a real phone, a screen reader, the 4 tests that need a local Supabase stack.
+- **Limits:** remaining is a total, so an overspent smaller budget can sit beside money left; its own row shows it. A large early payment still raises the projection. If the app stays open past midnight, "after today" is updated at the next load.
+- **Open from the audit:** QA-05 to QA-08.
+
+## 2026-12-29 - Final review before v3.1.1: age asked once, older API, QA-05 and QA-07
+
+Requested by the owner. On `dev` over `4bfbfa8`, uncommitted, together with the entry above. No migration, hosting, dependency or credential change. Results and commands: `docs/qa/PRE_RELEASE_QA_v3.1.1.md`, section 8.
+
+- **Age (BUG-057), replaces the rule above:** existing Google users no longer tick a box. Accounts created from 29 December 2026 answer once after sign-in (`AgeGate`), before any account data is requested. Supabase does not report whether a sign-in created the account, and dates alone cannot tell who left without answering, so the answer is saved in `user_metadata`. Email sign-up saves it at once.
+- **New stored data:** the time of the age answer. Privacy Policy, DPDP Notice, What's new and `docs/PRIVACY_AND_DATA_FLOWS.md` say so. Needs the owner's approval and the legal review.
+- **Rejected for now:** a server-side record checked by the API. It needs a migration.
+- **Older API:** a missing `spent_after_today` marks an API from before this release. The site then counts combined totals itself and leaves out forecasts it cannot calculate.
+- **BUG-058, BUG-059:** forms cannot be switched during a request; an entry needs a date. **Open, non-blocking:** BUG-060, BUG-061.
+
+## 2026-12-29 - SEO before v3.1.1
+
+Requested by the owner. On `dev` over `5e2b417`, uncommitted, not deployed. Frontend and documents only. No dependency, hosting setting, sign-in, calculation or database change. Full report: `docs/SEO_IMPLEMENTATION_v3.1.1.md`.
+
+- **Public pages:** home, preview, What's new and the four policies now have their own HTML file with title, description, canonical address and link preview. The list is `frontend/src/seo/pages.ts`; the build makes `robots.txt` and `sitemap.xml` from it.
+- **Kept out of search:** `/auth/*` by header and in the page, unknown addresses in the page. Signed-in screens have no address of their own.
+- **Sign In:** a heading and three short sentences below the version line say what Trakoria is. The page still fits a 1280 x 900 window.
+- **Rejected:** a `404.html`, because it switches off the fallback that the sign-in return addresses use; offline claims, because the app needs a connection.
+- **Evidence:** frontend 855 passed. TypeScript, ESLint, Vite build, `git diff --check`: exit 0. Headless Chrome on a local copy of Cloudflare's rules: all public, sign-in return and unknown addresses at 375 and 1280 px.
+- **Not run:** the change on a Cloudflare deployment, Google's Rich Results Test, a real phone, a screen reader.

@@ -1,4 +1,4 @@
-import { APP_VERSION } from './feedback';
+import { APP_BUILD } from './feedback';
 
 export const SUPPORT_EMAIL = 'trakoria.support@gmail.com';
 /** As shown in the Web3Forms form settings on 2026-12-28. Change both together: the privacy text repeats it. */
@@ -62,7 +62,7 @@ export function supportFields(request: SupportRequest, now: Date = new Date()): 
     ...(email ? { email } : {}),
     category: request.category,
     message: request.description.trim(),
-    app_version: APP_VERSION,
+    app_version: APP_BUILD,
     browser,
     operating_system: system,
     sent_at: now.toISOString(),
