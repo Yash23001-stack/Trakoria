@@ -153,7 +153,7 @@ describe('preview', () => {
 
   it('opens on the month before while the current one has just begun', () => {
     openPreview(3);
-    expect(screen.getByRole('combobox', { name: /change month/i })).toHaveValue('2026-11');
+    expect(screen.getByRole('button', { name: 'Change month, Nov 2026' })).toBeInTheDocument();
     expect(figure(/^income/i)).toBe('₹68,500');
   });
 });

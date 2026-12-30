@@ -4,7 +4,7 @@ import { dayLabel, todayISO } from '../../utils/date';
 import { ratio, toPaise, type Paise } from '../../utils/money';
 import { useMoney } from '../../utils/moneyFormat';
 import PaceBadge from './PaceBadge';
-import { DELETE_BUTTON, SECONDARY_BUTTON } from '../../utils/styles';
+import { DELETE_BUTTON, ITEM_ACTIONS, SECONDARY_BUTTON } from '../../utils/styles';
 
 function countingText({ active, period_start: start, period_end: end }: Budget): string {
   if (active === false || !start || !end) return '';
@@ -57,7 +57,7 @@ export default function BudgetCard({ budget, txns, spent, remaining, onEdit, onD
         {time && <span className="text-warn">{time}</span>}
       </div>
       {pace && <p className="mt-3 text-sm text-ink">{explainPace(pace, spent, total, `your ${budget.category} budget`, exact)}</p>}
-      <div className="mt-auto flex justify-end gap-2 pt-4">
+      <div className={`mt-auto pt-4 ${ITEM_ACTIONS}`}>
         <button type="button" onClick={onEdit} className={SECONDARY_BUTTON}>Edit</button>
         <button type="button" onClick={onDelete} className={DELETE_BUTTON}>Delete</button>
       </div>

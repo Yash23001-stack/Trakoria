@@ -13,4 +13,7 @@ export const DANGER_BUTTON = `${BUTTON} bg-danger text-on-bright hover:opacity-9
 /** The row under a form or dialog: Cancel, then the main action. Half the width each on phones. */
 export const ACTIONS = 'flex justify-end gap-3 max-sm:*:flex-1';
 
+/** Edit and Delete under an entry or budget: the same size, and half the width each on phones. */
+export const ITEM_ACTIONS = 'flex justify-end gap-2 max-sm:*:flex-1 sm:*:w-24';
+
 export const FIELD = 'h-11 w-full min-w-0 rounded-md border border-line-strong bg-field px-3 text-sm text-bright';

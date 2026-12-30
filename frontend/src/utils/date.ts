@@ -33,12 +33,6 @@ export function monthDateFromKey(monthKey: string): { year: number; month: numbe
   return { year: Number(match[1]), month: Number(match[2]) - 1 };
 }
 
-/** YYYY-MM keys for the previous, current and next calendar year. */
-export function monthKeysAround(now: Date = new Date()): string[] {
-  const year = now.getFullYear();
-  return [year - 1, year, year + 1].flatMap((y) => Array.from({ length: 12 }, (_, m) => `${y}-${pad2(m + 1)}`));
-}
-
 /** The YYYY-MM key a number of months away, e.g. ("2026-01", -1) -> "2025-12". */
 export function shiftMonthKey(monthKey: string, months: number): string {
   const { year, month } = monthDateFromKey(monthKey);
