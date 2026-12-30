@@ -1,7 +1,18 @@
 [
   {
-    "version": "3.1.1",
+    "version": "3.1.2",
     "date": null,
+    "new": [],
+    "improved": [
+      "Text is easier to read: Trakoria uses your device's own font, without the wide capital letters.",
+      "Overview starts with one clear message about your month. The budget details are under \"How this is worked out\".",
+      "Transactions are tidier: tap an entry to edit or delete it."
+    ],
+    "fixed": []
+  },
+  {
+    "version": "3.1.1",
+    "date": "2026-12-29",
     "new": [
       "Choose how Trakoria looks: light, dark or the same as your device. You find it in Settings, under Appearance.",
       "Explore Trakoria with sample data before you create an account.",

@@ -58,7 +58,9 @@ describe("What's new", () => {
     expect(screen.getAllByRole('article')).toHaveLength(RELEASES.length);
     const [newest] = screen.getAllByRole('article');
     expect(within(newest).getByRole('heading', { level: 2, name: `v${version}` })).toBeInTheDocument();
-    expect(within(newest).getAllByRole('heading', { level: 3 }).map(({ textContent }) => textContent)).toEqual(['New', 'Improved', 'Fixed']);
+    expect(within(newest).getAllByRole('heading', { level: 3 }).map(({ textContent }) => textContent)).toEqual(
+      [['New', RELEASES[0].new], ['Improved', RELEASES[0].improved], ['Fixed', RELEASES[0].fixed]].filter(([, changes]) => changes.length > 0).map(([label]) => label),
+    );
     expect(client).not.toHaveBeenCalled();
   });
 
