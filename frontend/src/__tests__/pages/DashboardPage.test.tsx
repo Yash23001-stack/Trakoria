@@ -105,7 +105,8 @@ describe('DashboardPage V2', () => {
     expect(screen.getByText('Train')).toBeInTheDocument();
     expect(screen.queryByText('Dinner')).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /edit/i }));
+    await user.click(screen.getByRole('button', { name: /train/i }));
+    await user.click(screen.getByRole('button', { name: /^edit$/i }));
     const dialog = screen.getByRole('dialog', { name: /edit transaction/i });
     expect(within(dialog).getByDisplayValue('Train')).toBeInTheDocument();
     await user.clear(within(dialog).getByLabelText(/note/i));
@@ -121,7 +122,8 @@ describe('DashboardPage V2', () => {
     const user = userEvent.setup();
     const props = renderDashboard();
     await user.click(screen.getByRole('button', { name: /transactions/i }));
-    await user.click(screen.getAllByRole('button', { name: /edit/i })[0]);
+    await user.click(screen.getByRole('button', { name: /train/i }));
+    await user.click(screen.getByRole('button', { name: /^edit$/i }));
     const dialog = within(screen.getByRole('dialog', { name: /edit transaction/i }));
     await user.clear(dialog.getByLabelText(/date/i));
     await user.click(dialog.getByRole('button', { name: /save changes/i }));
@@ -178,7 +180,7 @@ describe('DashboardPage V2', () => {
 
     await waitFor(() => expect(props.onChangePassword).toHaveBeenCalledWith('strongpass1'));
     await user.click(screen.getByRole('button', { name: /^session$/i }));
-    await user.click(screen.getByRole('button', { name: /log out/i }));
+    await user.click(within(screen.getByRole('main')).getByRole('button', { name: /log out/i }));
     expect(props.onLogout).toHaveBeenCalled();
   });
 });

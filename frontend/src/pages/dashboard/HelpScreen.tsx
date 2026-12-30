@@ -11,6 +11,7 @@ import PrivacyFacts from '../../components/ui/PrivacyFacts';
 import SupportForm from '../../components/ui/SupportForm';
 import { isSupportConfigured } from '../../services/support';
 import { APP_VERSION } from '../../utils/feedback';
+import { SECONDARY_BUTTON } from '../../utils/styles';
 
 const BASICS = [
   ['Transactions', 'Money you spent or received. Add one whenever it happens, with an amount, a category and a date.'],
@@ -52,7 +53,7 @@ export default function HelpScreen({ accountEmail, preview = false, newRelease =
       <div hidden={topic !== undefined}>
         <div className="flex flex-col gap-4">
           <Card>
-            <h2 className="text-xl font-black text-ink">How can we help?</h2>
+            <h2 className="text-xl font-bold text-ink">How can we help?</h2>
             <ul className="mt-4 grid gap-2 sm:grid-cols-2">
               {topics.map(({ id, icon, title, detail }) => (
                 <li key={id}><ChoiceRow icon={icon} title={title} detail={detail} badge={id === 'whats-new' && newRelease && <NewBadge />} onOpen={() => onOpen(id)} /></li>
@@ -94,7 +95,7 @@ export default function HelpScreen({ accountEmail, preview = false, newRelease =
       <div hidden={topic !== 'copy'}>
         {!preview && <Card title="Keep your own copy">
           <p className="text-sm leading-6 text-muted">Export your data once a week so you always have a copy. An export cannot be loaded back into Trakoria yet, but the CSV file opens in any spreadsheet.</p>
-          <button type="button" onClick={onOpenData} className="mt-4 min-h-11 rounded-md border border-accent px-4 text-xs font-bold uppercase tracking-[0.12em] text-accent">Open exports</button>
+          <button type="button" onClick={onOpenData} className={`mt-4 ${SECONDARY_BUTTON}`}>Open exports</button>
         </Card>}
       </div>
     </div>

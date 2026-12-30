@@ -118,7 +118,7 @@ describe('budget clarity', () => {
     await user.click(screen.getByRole('button', { name: /^edit$/i }));
     await user.clear(screen.getByLabelText(/start date/i));
     expect(screen.getByRole('heading', { name: 'Change your food budget' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /update budget/i }));
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
     expect(screen.getByRole('alert')).toHaveTextContent(/choose a start date/i);
   });
 });

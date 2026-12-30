@@ -40,6 +40,25 @@ function spendByCategory(expenses: Transaction[]): Map<string, { amount: Paise; 
   return totals;
 }
 
+/** Largest first; of equal amounts, the latest. */
+export function byAmount(txns: Transaction[]): Transaction[] {
+  return [...txns].sort((a, b) => toPaise(b.amount) - toPaise(a.amount) || b.date.localeCompare(a.date));
+}
+
+export function incomeByCategory(txns: Transaction[]) {
+  return [...spendByCategory(txns.filter((txn) => txn.type.toLowerCase() === 'income'))]
+    .map(([category, total]) => ({ category, ...total }))
+    .sort((a, b) => b.amount - a.amount || a.category.localeCompare(b.category));
+}
+
+/** Share of the budget that is spent; above 1 when it is over. */
+export const budgetUse = (budget: Budget) => ratio(toPaise(budget.spent), toPaise(budget.amount));
+
+/** At least 80% used, most used first. */
+export function budgetsAtRisk(active: Budget[]): Budget[] {
+  return active.filter((budget) => budgetUse(budget) >= 0.8).sort((a, b) => budgetUse(b) - budgetUse(a));
+}
+
 export function monthInsights(txns: Transaction[], monthKey: string, today: string): MonthInsights {
   const inMonth = txns.filter((txn) => txn.date.startsWith(monthKey));
   const expenses = inMonth.filter(isExpense);
@@ -70,8 +89,7 @@ export function monthInsights(txns: Transaction[], monthKey: string, today: stri
       .sort((a, b) => b.amount - a.amount || a.category.localeCompare(b.category)),
     days,
     highestDay: highest.amount > 0 ? highest : null,
-    largest: [...expenses]
-      .sort((a, b) => toPaise(b.amount) - toPaise(a.amount) || b.date.localeCompare(a.date))
+    largest: byAmount(expenses)
       .slice(0, 5),
     entryCount: inMonth.length,
   };
@@ -93,6 +111,19 @@ export function previousComparison(previous: Transaction[], monthKey: string, to
   };
 }
 
+/** Categories that differ from the previous month, the largest difference first. Includes ones no longer used. */
+export function categoryChanges(month: MonthInsights, comparison: Comparison) {
+  const now = new Map(month.categories.map(({ category, soFar }) => [category, soFar]));
+  return [...new Set([...now.keys(), ...comparison.categories.keys()])]
+    .map((category) => {
+      const current = now.get(category) ?? 0;
+      const before = comparison.categories.get(category) ?? 0;
+      return { category, now: current, before, change: current - before };
+    })
+    .filter(({ change }) => change !== 0)
+    .sort((a, b) => Math.abs(b.change) - Math.abs(a.change) || a.category.localeCompare(b.category));
+}
+
 export type Note = { tone: 'bad' | 'warn' | 'good' | 'info'; text: string };
 
 /** Short factual statements, most useful first. */
@@ -105,7 +136,7 @@ export function monthNotes(
   for (const budget of [...over].sort((a, b) => toPaise(a.remaining) - toPaise(b.remaining)).slice(0, 2)) {
     notes.push({ tone: 'bad', text: `${budget.category} is ${money(-toPaise(budget.remaining))} over its ${budget.period} budget.` });
   }
-  const nearly = active.filter((budget) => toPaise(budget.remaining) >= 0 && ratio(toPaise(budget.spent), toPaise(budget.amount)) >= 0.8);
+  const nearly = active.filter((budget) => toPaise(budget.remaining) >= 0 && budgetUse(budget) >= 0.8);
   if (nearly.length > 0) {
     notes.push({ tone: 'warn', text: `${nearly.map((budget) => budget.category).join(', ')}: 80% or more of the budget is used.` });
   }

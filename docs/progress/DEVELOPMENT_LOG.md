@@ -3456,3 +3456,61 @@ Requested by the owner. On `dev` over `5e2b417`, uncommitted, not deployed. Fron
 - **Evidence:** frontend 855 passed. TypeScript, ESLint, Vite build, `git diff --check`: exit 0. Headless Chrome on a local copy of Cloudflare's rules: all public, sign-in return and unknown addresses at 375 and 1280 px.
 - **Not run:** the change on a Cloudflare deployment, Google's Rich Results Test, a real phone, a screen reader.
 - **Later that day:** the Search Console tag was added to `frontend/index.html`. The Cloudflare preview site of `b9aadc6` served all seven public pages with their own title and canonical address, and `robots.txt` and the sitemap as files.
+
+## 2026-12-30 - Small design refresh after v3.1.1
+
+Requested by the owner after user comments about the design. On `dev` over `78c05ed`, uncommitted, not released. Frontend only. No dependency, API, database, hosting or calculation change. A full redesign was considered and postponed.
+
+- **Font:** the monospace font and spaced capitals are gone from every live screen. Text uses the device's own interface font, so nothing is downloaded and the content policy is unchanged. Small labels grew from 10-11 px to 12-14 px. Category names are stored in lowercase and get a capital first letter by CSS.
+- **Overview:** one headline ("You spent X more than you earned") with at most one short line under it, then income and total expenses. Budget remaining moved into the budgets card. The pace explanation, totals and projection are still there, under "How this is worked out". Same figures as before.
+- **Transactions:** Edit and Delete appear when an entry is tapped, one entry at a time. The row is a button with `aria-expanded`, so it works from the keyboard. Deleting still asks first.
+- **Not changed:** colours, navigation, layout of the other screens, and unused legacy components such as `Header.tsx` and `LedgerStream.tsx`.
+- **Version:** 3.1.2 in `package.json` and What's new, with no date until it is released. v3.1.1 now shows 29 December 2026, the day it was merged to `main`.
+- **Tests:** wording and the extra tap were updated in the tests; two were added (one open entry at a time, closed budget details).
+- **Known flaky test:** `AuthLifecycle` "handles a rejected restoration promise without hanging" failed once in a full run and passed three times alone. It reads the error just before it is set. Not part of this change, not fixed.
+- **Browser, built site, sample data:** Overview and Transactions in dark at 1360 px and light at 375 px; Budgets, Insights and the entry form in dark at 1360 px; sign-in in light at 375 px. No sideways scrolling at 320 px on Home, Txns, Budgets and More.
+- **Not run:** a real account, a real phone, a screen reader, backend tests (unchanged).
+
+## 2026-12-30 - Account menu in the sidebar (v3.1.2)
+
+Requested by the owner. On `dev` over `4bae4f1`, uncommitted, not released. Frontend only; no dependency, API, sign-in or database change.
+
+- **My account:** the box at the bottom of the sidebar is now a button with the name and the address. It opens shortcuts to each part of Settings. Escape or a press outside closes it.
+- **Log out:** always in view under it, one press, same action as Settings, Session. Not shown in the preview, which has no account.
+- **Sidebar:** stays in place while the page scrolls; on short windows only its links scroll. The app icon stands next to the name.
+- **Settings:** the open part is now held by `DashboardPage` so the menu can choose it. A half-typed password still survives a look at another part. The list of parts moved to `utils/settingsSections.ts`.
+- **Phones:** unchanged; Log out is under More, Session.
+- **Tests:** `AccountMenu.test.tsx` is new; two tests now look for Log out inside the page, because the sidebar has one too.
+- **Not run:** a real account, a real phone, a screen reader.
+
+## 2026-12-30 - Transactions polish (v3.1.2)
+
+Requested by the owner. On `dev` over `8f2621f`, uncommitted, not released. Frontend only; no dependency, API or database change.
+
+- **Days:** the list and the chosen-day chip say "Mon, 28 Dec" instead of `2026-12-28`. Searching "28 dec" works; the old form still works too.
+- **Icons:** each default category has its own line icon (`CategoryIcon.tsx`); a user's own category gets a tag. Hidden from screen readers, because the category is written next to it.
+- **Filters:** on phones type, category and dates share one line, with short names while nothing is chosen. Their lists open wider than the filter. The search field has a magnifier instead of `>`.
+- **Tests:** `TransactionsPolish.test.tsx` is new.
+- **Not run:** a real account, a real phone, a screen reader.
+
+## 2026-12-30 - Same buttons everywhere, release numbers (v3.1.2)
+
+Requested by the owner. On `dev` over `8f2621f`, uncommitted, together with the Transactions polish. Frontend only; no dependency, API, sign-in rule or database change.
+
+- **Green square:** the entry form opens with the amount focused, and the focus rule drew a square ring around the bare field inside its rounded box. Fields now show focus with a stronger edge on the whole box. Buttons and links keep the green ring for keyboard users.
+- **Buttons and fields:** `utils/styles.ts` holds the only styles: main, secondary, delete, danger, field, and the row under a form. In every form Cancel comes before the main action, and on phones they share the width. "Cancel Esc" is now "Cancel"; Escape still closes dialogs. Budgets say "Save changes" like transactions.
+- **Sign-in, age question, recovery, not-found page:** rounded, with the green main button of the app.
+- **Editing an entry:** the amount shows the currency, as when adding one.
+- **Release numbers:** older releases had none. By their size: 19 Dec is 2.0.0, 20 Dec is 2.0.1, 25 Dec is 3.0.0 and 28 Dec is 3.1.0. A test wants a number on every release, in falling order. Documents of v3.1.1 keep their name: they are records of that release.
+- **Tests:** `consistentButtons.test.ts` is new and fails when a screen writes its own filled button.
+- **Not run:** a real account, a real phone, a screen reader.
+
+## 2026-12-30 - Details behind the Insights figures; release date (v3.1.2)
+
+Requested by the owner. On `dev` over `eb22c33`, uncommitted. Frontend only; no dependency, API or database change.
+
+- **Release date:** v3.1.2 is dated 30 December 2026, the owner's release day.
+- **Insights:** the four figures are buttons. One at a time opens its details under the row (`InsightDetails.tsx`): what was spent and what changed since last month; the sum behind the average, with the days that raise it; income against spending; and every budget at risk with its pace, the reason and its largest expenses. Budgets that are not at risk are named too.
+- **Same rules:** 80% used is still the limit for "at risk". Pace and coverage come from `budgetPace.ts`, so Insights and Budgets cannot disagree.
+- **Tests:** `InsightDetails.test.tsx` is new.
+- **Not run:** a real account, a real phone, a screen reader.

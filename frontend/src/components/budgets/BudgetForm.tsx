@@ -5,6 +5,7 @@ import { budgetStart, dayLabel } from '../../utils/date';
 import { parseMoneyInput, toPaise } from '../../utils/money';
 import { useMoney } from '../../utils/moneyFormat';
 import FilterDropdown, { type SelectOption } from '../ui/FilterDropdown';
+import { ACTIONS, FIELD, PRIMARY_BUTTON, SECONDARY_BUTTON } from '../../utils/styles';
 
 const PERIOD_OPTIONS: SelectOption<BudgetPeriod>[] = [
   { value: 'weekly', label: 'Weekly' },
@@ -22,8 +23,7 @@ const PERIOD_PLANS: Record<BudgetPeriod, string> = {
   weekly: 'Each week', monthly: 'Each month', yearly: 'Each year', custom: 'Between these dates',
 };
 
-const FIELD = 'flex flex-col gap-1 text-[10px] uppercase tracking-widest text-muted';
-const INPUT = 'h-11 w-full min-w-0 rounded-md border border-line-strong bg-field px-3 text-xs text-bright outline-none';
+const LABEL = 'flex flex-col gap-1 text-[13px] text-muted';
 const HINT = 'mt-1 text-xs text-faint';
 
 function dateOnly(value: string | null | undefined): string {
@@ -115,21 +115,21 @@ export default function BudgetForm({ editing, headingRef, onSave, onCancel }: {
       </h3>
       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div>
-          <label className={FIELD}>
+          <label className={LABEL}>
             Category
             <FilterDropdown label="Budget category" value={category} options={options.length > 0 ? options.map((option) => ({ value: option, label: option })) : [{ value: '', label: 'All hidden' }]} onChange={setCategory} />
           </label>
           <p className={HINT}>What the budget is for</p>
         </div>
         <div>
-          <label className={FIELD}>
+          <label className={LABEL}>
             Amount
-            <input type="number" min="0" step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} aria-describedby="budget-amount-hint" className={INPUT} placeholder="0" />
+            <input type="number" min="0" step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} aria-describedby="budget-amount-hint" className={FIELD} placeholder="0" />
           </label>
           <p id="budget-amount-hint" className={HINT}>The most you plan to spend</p>
         </div>
         <div>
-          <label className={FIELD}>
+          <label className={LABEL}>
             Period
             <FilterDropdown label="Budget period" value={period} options={PERIOD_OPTIONS} onChange={setPeriod} />
           </label>
@@ -138,13 +138,13 @@ export default function BudgetForm({ editing, headingRef, onSave, onCancel }: {
       </div>
       <div hidden={!showDates} className="mt-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <label className={FIELD}>
+          <label className={LABEL}>
             Start date
-            <input ref={startRef} type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} className={INPUT} />
+            <input ref={startRef} type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} className={FIELD} />
           </label>
-          <label className={FIELD}>
+          <label className={LABEL}>
             {period === 'custom' ? 'End date' : 'End date · optional'}
-            <input type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} className={INPUT} />
+            <input type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} className={FIELD} />
           </label>
         </div>
       </div>
@@ -157,15 +157,9 @@ export default function BudgetForm({ editing, headingRef, onSave, onCancel }: {
         <button type="button" onClick={() => { focusDates.current = true; setDatesOpen(true); }} className="min-h-11 text-xs text-accent underline">Change dates</button>
       )}
       {error && <div role="alert" className="mt-3 text-xs text-danger">{error}</div>}
-      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-        <button type="submit" disabled={saving} className="h-11 rounded-md bg-accent px-6 text-xs font-bold uppercase tracking-[0.12em] text-on-accent transition-colors hover:bg-accent-hover disabled:opacity-60">
-          {saving ? 'Saving...' : editing ? 'Update Budget' : 'Add Budget'}
-        </button>
-        {editing && (
-          <button type="button" onClick={onCancel} disabled={saving} className="h-11 rounded-md border border-line-strong px-4 text-[10px] uppercase tracking-widest text-muted hover:text-bright">
-            Cancel
-          </button>
-        )}
+      <div className={`mt-3 ${ACTIONS}`}>
+        {editing && <button type="button" onClick={onCancel} disabled={saving} className={SECONDARY_BUTTON}>Cancel</button>}
+        <button type="submit" disabled={saving} className={PRIMARY_BUTTON}>{saving ? 'Saving...' : editing ? 'Save changes' : 'Add budget'}</button>
       </div>
     </form>
   );

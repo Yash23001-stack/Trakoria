@@ -6,6 +6,7 @@ import BudgetCard from './budgets/BudgetCard';
 import BudgetForm from './budgets/BudgetForm';
 import PaceGuide from './budgets/PaceGuide';
 import { useEscapeToClose } from './ui/useEscapeToClose';
+import { ACTIONS, DANGER_BUTTON, SECONDARY_BUTTON } from '../utils/styles';
 
 interface BudgetManagerProps {
   budgets: Budget[];
@@ -70,10 +71,10 @@ export default function BudgetManager({
   return (
     <section className="rounded-xl border border-line bg-panel p-4 md:p-6">
       <div className="flex min-h-11 items-center justify-between gap-3">
-        <h2 className="text-[11px] uppercase tracking-[0.16em] text-muted">Budgets</h2>
+        <h2 className="text-sm font-semibold text-muted">Budgets</h2>
         {/* The form is below the list: a shortcut for long lists and phones. */}
         {budgets.length > 0 && !editing && (
-          <button type="button" onClick={() => { setSaved(''); formHeading.current?.focus(); }} className="min-h-11 rounded-md border border-accent px-4 text-xs font-bold uppercase tracking-[0.12em] text-accent">+ New budget</button>
+          <button type="button" onClick={() => { setSaved(''); formHeading.current?.focus(); }} className={SECONDARY_BUTTON}>+ New budget</button>
         )}
       </div>
       {budgets.length === 0 ? (
@@ -114,10 +115,10 @@ export default function BudgetManager({
               {deleting.category} · {deleting.period} · {money(toPaise(deleting.amount), { decimals: 'auto' })}
             </p>
             <p className="mt-3 text-xs text-muted">Your transactions are not affected; only this spending limit is removed.</p>
-            {deleteError && <div role="alert" className="mt-3 text-[10px] uppercase tracking-widest text-danger">{deleteError}</div>}
-            <div className="mt-5 flex justify-end gap-3">
-              <button type="button" onClick={cancelDelete} disabled={deleteBusy} className="rounded-md border border-line-strong px-4 py-2 text-[10px] uppercase tracking-widest text-muted hover:text-bright">Cancel<span className="hidden lg:inline"> Esc</span></button>
-              <button type="button" onClick={() => void confirmDelete()} disabled={deleteBusy} className="rounded-md bg-danger px-4 py-2 text-[10px] uppercase tracking-widest font-bold text-on-bright disabled:opacity-60">
+            {deleteError && <div role="alert" className="mt-3 text-[13px] text-danger">{deleteError}</div>}
+            <div className={`mt-5 ${ACTIONS}`}>
+              <button type="button" onClick={cancelDelete} disabled={deleteBusy} className={SECONDARY_BUTTON}>Cancel</button>
+              <button type="button" onClick={() => void confirmDelete()} disabled={deleteBusy} className={DANGER_BUTTON}>
                 {deleteBusy ? 'Deleting...' : 'Delete budget'}
               </button>
             </div>

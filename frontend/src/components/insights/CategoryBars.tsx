@@ -12,7 +12,7 @@ export default function CategoryBars({ categories, comparison }: { categories: C
         return (
           <li key={category}>
             <div className="flex items-baseline justify-between gap-3 text-sm">
-              <span className="uppercase tracking-[0.08em] text-ink">{category}</span>
+              <span className="text-ink first-letter:uppercase">{category}</span>
               <strong className="text-ink">{money(amount)}</strong>
             </div>
             <div aria-hidden="true" className="mt-2 h-2 rounded-r bg-track">

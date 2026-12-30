@@ -72,7 +72,7 @@ describe('BudgetManager', () => {
     await user.click(screen.getByRole('button', { name: /edit/i }));
     await user.clear(screen.getByLabelText(/amount/i));
     await user.type(screen.getByLabelText(/amount/i), '2000');
-    await user.click(screen.getByRole('button', { name: /update budget/i }));
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
 
     await waitFor(() => expect(onEditBudget).toHaveBeenCalledWith('budget-a', expect.objectContaining({
       amount: '2000.00',
@@ -191,7 +191,7 @@ describe('BudgetManager', () => {
     expect(screen.getByLabelText(/end date/i)).toHaveValue('2026-10-31');
     await user.clear(screen.getByLabelText(/start date/i));
     await user.type(screen.getByLabelText(/start date/i), '2026-10-05');
-    await user.click(screen.getByRole('button', { name: /update budget/i }));
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
 
     await waitFor(() => expect(onEditBudget).toHaveBeenCalledWith('budget-a', expect.objectContaining({
       start_date: '2026-10-05',

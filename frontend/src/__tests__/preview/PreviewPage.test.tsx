@@ -60,9 +60,9 @@ describe('preview', () => {
     openPreview();
     expect(figure(/^income/i)).toBe('₹68,500');
     expect(figure(/^total expenses/i)).toBe('₹71,442');
-    expect(screen.getByText('-₹2,942')).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'You spent ₹2,942 more than you earned' })).toBeVisible();
     expect(figure(/^total budget/i)).toBe('₹21,500');
-    expect(screen.getByText(/you still have .* left in your monthly budgets because .* was outside them/i)).toBeVisible();
+    expect(screen.getByText(/of your spending was outside your monthly budgets/i)).toBeVisible();
   });
 
   it('has every screen that needs no account, each with the label', async () => {
@@ -107,17 +107,19 @@ describe('preview', () => {
   it('changes and deletes an entry in memory', async () => {
     const { user } = openPreview();
     go('Transactions');
-    const count = screen.getAllByRole('button', { name: 'Edit' }).length;
-    await user.click(screen.getAllByRole('button', { name: 'Edit' })[0]);
+    const rows = () => screen.getAllByRole('button', { expanded: false }).filter((button) => /₹/.test(button.textContent ?? ''));
+    const count = rows().length;
+    await user.click(rows()[0]);
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
     const amount = within(screen.getByRole('dialog')).getByLabelText(/^amount/i);
     await user.clear(amount);
     await user.type(amount, '2000');
     await user.click(screen.getByRole('button', { name: /save changes/i }));
     expect(await screen.findByText('-₹2,000.00')).toBeVisible();
-    await user.click(screen.getAllByRole('button', { name: 'Delete' })[0]);
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(screen.queryByText('-₹2,000.00')).toBeNull());
-    expect(screen.getAllByRole('button', { name: 'Edit' })).toHaveLength(count - 1);
+    expect(rows()).toHaveLength(count - 1);
   });
 
   it('adds, changes and deletes a budget in memory', async () => {
@@ -126,14 +128,14 @@ describe('preview', () => {
     await user.click(screen.getByRole('button', { name: 'Budget category' }));
     await user.click(screen.getByRole('option', { name: 'rent' }));
     await user.type(screen.getByLabelText(/^amount/i), '20000');
-    await user.click(screen.getByRole('button', { name: 'Add Budget' }));
+    await user.click(screen.getByRole('button', { name: 'Add budget' }));
     const card = () => screen.getByRole('heading', { level: 3, name: 'rent' }).closest('article')!;
     await waitFor(() => expect(card()).toHaveTextContent('₹2,000 left'));
     await user.click(within(card()).getByRole('button', { name: 'Edit' }));
     const amount = screen.getByLabelText(/^amount/i);
     await user.clear(amount);
     await user.type(amount, '17000');
-    await user.click(screen.getByRole('button', { name: 'Update Budget' }));
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(card()).toHaveTextContent('₹1,000 over'));
     await user.click(within(card()).getByRole('button', { name: 'Delete' }));
     await user.click(screen.getByRole('button', { name: /delete budget/i }));

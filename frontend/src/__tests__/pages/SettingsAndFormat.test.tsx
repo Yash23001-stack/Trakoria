@@ -39,7 +39,7 @@ it('each settings entry opens its own section, without a terminal lock, and keep
   await user.click(sections().getByRole('button', { name: 'Password' }));
   await user.type(screen.getByLabelText(/^new password/i), 'half');
   await user.click(sections().getByRole('button', { name: 'Session' }));
-  expect(screen.getByRole('button', { name: /log out/i })).toBeVisible();
+  expect(within(screen.getByRole('main')).getByRole('button', { name: /log out/i })).toBeVisible();
   expect(screen.getByLabelText(/^new password/i)).not.toBeVisible();
   await user.click(sections().getByRole('button', { name: 'Password' }));
   expect(screen.getByLabelText(/^new password/i)).toHaveValue('half');
@@ -103,12 +103,13 @@ describe('categories fit the type', () => {
     const { user } = page();
     await user.click(primary().getByRole('button', { name: 'Transactions' }));
     const options = () => [...within(screen.getByRole('dialog')).getByLabelText(/category/i).querySelectorAll('option')].map((option) => option.value);
-    const edit = screen.getAllByRole('button', { name: /^edit$/i });
-    await user.click(edit[0]);
+    const rows = screen.getAllByRole('button').filter((button) => button.hasAttribute('aria-expanded') && button.textContent?.includes('₹'));
+    const edit = async (row: HTMLElement) => { await user.click(row); await user.click(screen.getByRole('button', { name: /^edit$/i })); };
+    await edit(rows[0]);
     expect(options()).toContain('rent');
     expect(options()).not.toContain('salary');
     await user.keyboard('{Escape}');
-    await user.click(edit[1]);
+    await edit(rows[1]);
     expect(options()).toEqual(['salary', 'bonus', 'extra income', 'other']);
   });
 });

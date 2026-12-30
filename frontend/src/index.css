@@ -206,6 +206,21 @@ button:disabled {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+/*
+ * Browsers call a field you type in "focus-visible" on every tap, and on the first field of a form
+ * that opens. A quiet, stronger edge says where you type; the green ring is for the keyboard.
+ */
+:where(input:not([type='checkbox'], [type='radio']), textarea):focus-visible {
+  outline: none;
+  border-color: var(--ink);
+}
+/* A box around a field without its own edge, such as an amount after its currency. */
+.field-box:has(:where(input, select):focus-visible) {
+  border-color: var(--ink);
+}
+.field-box select:focus-visible {
+  outline: none;
+}
 
 /* Amounts are typed; the stepper arrows only add noise. */
 input[type='number'] {

@@ -10,7 +10,7 @@ const STYLES = {
 export default function PaceBadge({ pace }: { pace: Pace }) {
   const waiting = (pace.elapsed.phase === 'not-started' || pace.elapsed.early) && pace.status !== 'over-budget';
   return (
-    <span className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-[11px] font-bold uppercase ${STYLES[waiting ? 'idle' : pace.status]}`}>
+    <span className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-bold ${STYLES[waiting ? 'idle' : pace.status]}`}>
       {pace.label}
     </span>
   );

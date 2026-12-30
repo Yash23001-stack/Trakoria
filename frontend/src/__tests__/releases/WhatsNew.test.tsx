@@ -34,8 +34,10 @@ describe('release history', () => {
     const known = dates.filter((date): date is string => Boolean(date));
     for (const date of known) expect(new Date(`${date}T00:00:00Z`).toISOString().slice(0, 10)).toBe(date);
     expect(known).toEqual([...new Set(known)].sort().reverse());
-    const versions = RELEASES.flatMap(({ version: number }) => number ?? []);
+    const versions = RELEASES.map(({ version: number }) => number);
+    for (const number of versions) expect(number).toMatch(/^\d+\.\d+\.\d+$/);
     expect(new Set(versions).size).toBe(versions.length);
+    expect(versions).toEqual([...versions].sort((a, b) => b.localeCompare(a, 'en', { numeric: true })));
     const changes = RELEASES.flatMap((release) => [...release.new, ...release.improved, ...release.fixed]);
     expect(new Set(changes).size).toBe(changes.length);
   });
@@ -58,7 +60,9 @@ describe("What's new", () => {
     expect(screen.getAllByRole('article')).toHaveLength(RELEASES.length);
     const [newest] = screen.getAllByRole('article');
     expect(within(newest).getByRole('heading', { level: 2, name: `v${version}` })).toBeInTheDocument();
-    expect(within(newest).getAllByRole('heading', { level: 3 }).map(({ textContent }) => textContent)).toEqual(['New', 'Improved', 'Fixed']);
+    expect(within(newest).getAllByRole('heading', { level: 3 }).map(({ textContent }) => textContent)).toEqual(
+      [['New', RELEASES[0].new], ['Improved', RELEASES[0].improved], ['Fixed', RELEASES[0].fixed]].filter(([, changes]) => changes.length > 0).map(([label]) => label),
+    );
     expect(client).not.toHaveBeenCalled();
   });
 

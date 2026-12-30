@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PRIMARY_BUTTON } from '../../utils/styles';
 
 const STORAGE_KEY = 'trakoria_first_steps_hidden';
 
@@ -38,7 +39,7 @@ export default function FirstSteps({ hasEntries, onAdd, onOpen }: {
                 <span className="text-xs text-muted">{detail}</span>
               </span>
             </span>
-            {!done && <button type="button" onClick={run} className="min-h-11 rounded-md bg-accent px-4 text-xs font-bold uppercase tracking-[0.12em] text-on-accent">{action}</button>}
+            {!done && <button type="button" onClick={run} className={PRIMARY_BUTTON}>{action}</button>}
           </li>
         ))}
       </ol>

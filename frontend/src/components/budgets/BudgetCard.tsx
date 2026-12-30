@@ -4,6 +4,7 @@ import { dayLabel, todayISO } from '../../utils/date';
 import { ratio, toPaise, type Paise } from '../../utils/money';
 import { useMoney } from '../../utils/moneyFormat';
 import PaceBadge from './PaceBadge';
+import { DELETE_BUTTON, SECONDARY_BUTTON } from '../../utils/styles';
 
 function countingText({ active, period_start: start, period_end: end }: Budget): string {
   if (active === false || !start || !end) return '';
@@ -31,7 +32,7 @@ export default function BudgetCard({ budget, txns, spent, remaining, onEdit, onD
   return (
     <article className={`flex flex-col rounded-lg border border-line bg-page p-4 ${budget.active === false ? 'opacity-60' : ''}`}>
       <div className="flex items-start justify-between gap-3">
-        <h3 className="min-w-0 break-words text-sm font-bold uppercase tracking-[0.08em] text-ink">{budget.category}</h3>
+        <h3 className="min-w-0 break-words text-base font-bold text-ink first-letter:uppercase">{budget.category}</h3>
         {pace && <PaceBadge pace={pace} />}
       </div>
       <p className="mt-1 text-xs text-muted">
@@ -42,7 +43,7 @@ export default function BudgetCard({ budget, txns, spent, remaining, onEdit, onD
       {counting && <p className="mt-1 text-xs text-muted">{counting}</p>}
       {budget.active === false && <p className="mt-1 text-xs text-muted">Not active in this month</p>}
       <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-3">
-        <span className={`text-xl font-black ${remaining < 0 ? 'text-danger' : 'text-ink'}`}>
+        <span className={`text-xl font-bold ${remaining < 0 ? 'text-danger' : 'text-ink'}`}>
           {remaining < 0 ? `${exact(-remaining)} over` : `${exact(remaining)} left`}
         </span>
         <span className="text-xs text-muted">of {exact(total)} budget</span>
@@ -56,9 +57,9 @@ export default function BudgetCard({ budget, txns, spent, remaining, onEdit, onD
         {time && <span className="text-warn">{time}</span>}
       </div>
       {pace && <p className="mt-3 text-sm text-ink">{explainPace(pace, spent, total, `your ${budget.category} budget`, exact)}</p>}
-      <div className="mt-auto flex justify-end gap-2 pt-2 text-[10px] uppercase tracking-widest">
-        <button type="button" onClick={onEdit} className="min-h-11 px-3 text-ink hover:text-bright">Edit</button>
-        <button type="button" onClick={onDelete} className="min-h-11 px-3 text-danger">Delete</button>
+      <div className="mt-auto flex justify-end gap-2 pt-4">
+        <button type="button" onClick={onEdit} className={SECONDARY_BUTTON}>Edit</button>
+        <button type="button" onClick={onDelete} className={DELETE_BUTTON}>Delete</button>
       </div>
     </article>
   );

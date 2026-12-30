@@ -67,6 +67,7 @@ describe('transactions', () => {
     const onDelete = vi.fn().mockImplementationOnce(() => new Promise((_resolve, reject) => { fail = reject; })).mockResolvedValue(undefined);
     open([entry(3, 'Lunch')], [], onDelete);
     goTo(/transactions/i);
+    fireEvent.click(screen.getByRole('button', { name: /lunch/i }));
     fireEvent.click(screen.getByRole('button', { name: /^delete$/i }));
     const dialog = within(screen.getByRole('dialog'));
     const button = dialog.getByRole('button', { name: /^delete$/i });
@@ -86,6 +87,27 @@ describe('transactions', () => {
   it('gives Edit and Delete a comfortable height (BUG-048)', () => {
     open([entry(3, 'Lunch')]);
     goTo(/transactions/i);
+    fireEvent.click(screen.getByRole('button', { name: /lunch/i }));
     for (const name of [/^edit$/i, /^delete$/i]) expect(screen.getByRole('button', { name })).toHaveClass('min-h-11');
+  });
+
+  it('shows Edit and Delete only for the entry that was tapped', () => {
+    open([entry(3, 'Lunch'), entry(4, 'Dinner')]);
+    goTo(/transactions/i);
+    const row = (name: RegExp) => screen.getByRole('button', { name });
+    const actions = () => screen.queryAllByRole('button', { name: /^(edit|delete)$/i });
+    expect(actions()).toHaveLength(0);
+    fireEvent.click(row(/lunch/i));
+    expect(row(/lunch/i)).toHaveAttribute('aria-expanded', 'true');
+    expect(actions()).toHaveLength(2);
+    fireEvent.click(row(/dinner/i));
+    expect(row(/lunch/i)).toHaveAttribute('aria-expanded', 'false');
+    expect(actions()).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: /^edit$/i }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByLabelText(/^note/i)).toHaveValue('Dinner');
+    fireEvent.click(screen.getByRole('button', { name: /^cancel/i }));
+    fireEvent.click(row(/dinner/i));
+    expect(actions()).toHaveLength(0);
   });
 });

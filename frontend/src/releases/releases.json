@@ -1,7 +1,22 @@
 [
   {
+    "version": "3.1.2",
+    "date": "2026-12-30",
+    "new": [
+      "My account, at the bottom of the menu on wide screens: go straight to any setting, or log out.",
+      "Tap a figure at the top of Insights to see what is behind it, such as which budgets are at risk and why."
+    ],
+    "improved": [
+      "Text is easier to read: Trakoria uses your device's own font, without the wide capital letters.",
+      "Overview starts with one clear message about your month. The budget details are under \"How this is worked out\".",
+      "Transactions are tidier: tap an entry to edit or delete it. Days read like \"Mon, 28 Dec\", each category has an icon, and on phones the filters fit on one line.",
+      "Buttons and fields look and work the same on every screen, from signing in to editing a budget."
+    ],
+    "fixed": ["A green square no longer appears around the amount when you add an entry."]
+  },
+  {
     "version": "3.1.1",
-    "date": null,
+    "date": "2026-12-29",
     "new": [
       "Choose how Trakoria looks: light, dark or the same as your device. You find it in Settings, under Appearance.",
       "Explore Trakoria with sample data before you create an account.",
@@ -26,14 +41,14 @@
     ]
   },
   {
-    "version": null,
+    "version": "3.1.0",
     "date": "2026-12-28",
     "new": ["Contact support from inside the app, and read what happens to your request."],
     "improved": [],
     "fixed": []
   },
   {
-    "version": null,
+    "version": "3.0.0",
     "date": "2026-12-25",
     "new": [
       "Install Trakoria on your phone like an app.",
@@ -59,14 +74,14 @@
     ]
   },
   {
-    "version": null,
+    "version": "2.0.1",
     "date": "2026-12-20",
     "new": [],
     "improved": ["Stronger protection in the browser against code from other websites."],
     "fixed": []
   },
   {
-    "version": null,
+    "version": "2.0.0",
     "date": "2026-12-19",
     "new": ["Exports contain every transaction, not only the month on screen."],
     "improved": [
