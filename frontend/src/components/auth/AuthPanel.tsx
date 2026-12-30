@@ -146,7 +146,7 @@ export default function AuthPanel() {
   return (
     <>
     {page && (
-      <div className="min-h-screen bg-page px-4 py-6 font-mono text-ink md:py-10">
+      <div className="min-h-screen bg-page px-4 py-6 text-ink md:py-10">
         <main className={`mx-auto ${page === 'whats-new' ? 'max-w-3xl' : 'max-w-5xl'}`}>
           <div className="sticky top-0 z-10 mb-2 bg-page"><BackButton label={pages.views.length > 1 ? 'Back' : isSignup ? 'Back to sign up' : 'Back to sign in'} onClick={pages.back} /></div>
           {page === 'whats-new' ? <ReleaseNotes /> : <LegalReader page={page} onOpen={pages.open} />}
@@ -155,15 +155,15 @@ export default function AuthPanel() {
     )}
     {/* Hidden, not removed: what was typed is still there after reading. */}
     <div hidden={Boolean(page)}>
-    <div className="min-h-screen bg-void text-bright font-mono flex flex-col items-center justify-center p-4 selection:bg-bright selection:text-on-bright">
+    <div className="min-h-screen bg-void text-bright flex flex-col items-center justify-center p-4 selection:bg-bright selection:text-on-bright">
       <section
         aria-labelledby="auth-heading"
         className="w-full max-w-[26.5rem] border border-zinc-800 bg-card p-5 sm:p-8 relative overflow-hidden shadow-[0_0_40px_rgba(255,255,255,0.04)]"
       >
         <div className="absolute top-0 left-0 w-full h-[2px] bg-bright/10 animate-[scan_4s_linear_infinite]" />
 
-        <h1 id="auth-heading" className="text-2xl tracking-[0.2em] uppercase mb-1 font-bold">Trakoria</h1>
-        <p className="text-[11px] text-zinc-400 mb-6 tracking-widest uppercase">Track money. Own your data.</p>
+        <h1 id="auth-heading" className="text-2xl mb-1 font-bold">Trakoria</h1>
+        <p className="text-[13px] text-zinc-400 mb-6">Track money. Own your data.</p>
 
         {isForgot ? (
           <p className="mb-5 text-sm leading-6 text-zinc-300">Enter your email to get a link for a new password.</p>
@@ -176,7 +176,7 @@ export default function AuthPanel() {
                 role="tab"
                 disabled={submitting}
                 aria-selected={mode === value}
-                className={`min-h-11 text-xs uppercase tracking-widest ${mode === value ? 'bg-bright text-on-bright' : 'text-zinc-400 hover:text-bright'}`}
+                className={`min-h-11 text-sm ${mode === value ? 'bg-bright text-on-bright' : 'text-zinc-400 hover:text-bright'}`}
                 onClick={() => switchTo(value)}
               >
                 {label}
@@ -186,7 +186,7 @@ export default function AuthPanel() {
         )}
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
-          <label className="flex flex-col gap-2 text-[11px] uppercase tracking-widest text-zinc-400">
+          <label className="flex flex-col gap-2 text-[13px] text-zinc-400">
             Email
             <input
               ref={emailField}
@@ -202,7 +202,7 @@ export default function AuthPanel() {
 
           {!isForgot && (
             <>
-              <label className="flex flex-col gap-2 text-[11px] uppercase tracking-widest text-zinc-400">
+              <label className="flex flex-col gap-2 text-[13px] text-zinc-400">
                 Password
                 <span className="flex">
                   <input
@@ -219,7 +219,7 @@ export default function AuthPanel() {
                   <button
                     type="button"
                     onClick={() => setShowPassword((current) => !current)}
-                    className="border border-l-0 border-zinc-700 px-3 text-[11px] uppercase tracking-widest text-zinc-300"
+                    className="border border-l-0 border-zinc-700 px-3 text-[13px] text-zinc-300"
                     disabled={disabled}
                   >
                     {showPassword ? 'Hide' : 'Show'}
@@ -235,7 +235,7 @@ export default function AuthPanel() {
               )}
 
               {isSignup && (
-                <label className="flex flex-col gap-2 text-[11px] uppercase tracking-widest text-zinc-400">
+                <label className="flex flex-col gap-2 text-[13px] text-zinc-400">
                   Confirm Password
                   <input
                     type={showPassword ? 'text' : 'password'}
@@ -274,7 +274,7 @@ export default function AuthPanel() {
           <button
             type="submit"
             disabled={disabled}
-            className="bg-bright text-on-bright font-bold uppercase text-xs tracking-widest min-h-12 mt-1 hover:bg-zinc-300 transition-colors disabled:opacity-50"
+            className="bg-bright text-on-bright font-bold text-sm min-h-12 mt-1 hover:bg-zinc-300 transition-colors disabled:opacity-50"
           >
             {submitting ? 'Working...' : isForgot ? 'Send Recovery Link' : isSignup ? 'Create Account' : 'Sign In'}
           </button>
@@ -293,7 +293,7 @@ export default function AuthPanel() {
               type="button"
               disabled={disabled}
               onClick={handleGoogleSignIn}
-              className="min-h-11 w-full border border-zinc-700 text-bright font-bold uppercase text-xs tracking-widest hover:border-bright transition-colors disabled:opacity-50"
+              className="min-h-11 w-full border border-zinc-700 text-bright font-bold text-sm hover:border-bright transition-colors disabled:opacity-50"
             >
               Continue With Google
             </button>

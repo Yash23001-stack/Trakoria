@@ -22,7 +22,7 @@ const PERIOD_PLANS: Record<BudgetPeriod, string> = {
   weekly: 'Each week', monthly: 'Each month', yearly: 'Each year', custom: 'Between these dates',
 };
 
-const FIELD = 'flex flex-col gap-1 text-[10px] uppercase tracking-widest text-muted';
+const FIELD = 'flex flex-col gap-1 text-[13px] text-muted';
 const INPUT = 'h-11 w-full min-w-0 rounded-md border border-line-strong bg-field px-3 text-xs text-bright outline-none';
 const HINT = 'mt-1 text-xs text-faint';
 
@@ -158,11 +158,11 @@ export default function BudgetForm({ editing, headingRef, onSave, onCancel }: {
       )}
       {error && <div role="alert" className="mt-3 text-xs text-danger">{error}</div>}
       <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-        <button type="submit" disabled={saving} className="h-11 rounded-md bg-accent px-6 text-xs font-bold uppercase tracking-[0.12em] text-on-accent transition-colors hover:bg-accent-hover disabled:opacity-60">
+        <button type="submit" disabled={saving} className="h-11 rounded-md bg-accent px-6 text-sm font-bold text-on-accent transition-colors hover:bg-accent-hover disabled:opacity-60">
           {saving ? 'Saving...' : editing ? 'Update Budget' : 'Add Budget'}
         </button>
         {editing && (
-          <button type="button" onClick={onCancel} disabled={saving} className="h-11 rounded-md border border-line-strong px-4 text-[10px] uppercase tracking-widest text-muted hover:text-bright">
+          <button type="button" onClick={onCancel} disabled={saving} className="h-11 rounded-md border border-line-strong px-4 text-[13px] text-muted hover:text-bright">
             Cancel
           </button>
         )}

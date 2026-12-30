@@ -53,9 +53,9 @@ export default function FilterDropdown<T extends string>({
         aria-expanded={open}
         aria-controls={listId}
         onClick={() => setOpen((current) => !current)}
-        className="flex h-11 w-full items-center justify-between gap-2 rounded-md border border-line-strong bg-field px-3 text-left text-xs uppercase text-bright focus:outline-none focus:ring-2 focus:ring-accent"
+        className="flex h-11 w-full items-center justify-between gap-2 rounded-md border border-line-strong bg-field px-3 text-left text-sm text-bright focus:outline-none focus:ring-2 focus:ring-accent"
       >
-        <span className="truncate">{selected.label}</span>
+        <span className="truncate first-letter:uppercase">{selected.label}</span>
         <span aria-hidden="true" className="text-accent">⌄</span>
       </button>
       {open && (
@@ -76,11 +76,11 @@ export default function FilterDropdown<T extends string>({
                 onChange(option.value);
                 setOpen(false);
               }}
-              className={`flex min-h-10 w-full items-center rounded px-3 text-left text-xs uppercase tracking-[0.08em] focus:outline-none focus:ring-2 focus:ring-accent ${
+              className={`flex min-h-10 w-full items-center rounded px-3 text-left text-sm focus:outline-none focus:ring-2 focus:ring-accent ${
                 option.value === value ? 'bg-raised text-accent' : 'text-ink hover:bg-panel'
               }`}
             >
-              {option.label}
+              <span className="first-letter:uppercase">{option.label}</span>
             </button>
           ))}
         </div>

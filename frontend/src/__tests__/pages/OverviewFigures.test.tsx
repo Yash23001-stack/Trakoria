@@ -32,6 +32,7 @@ function show({ income = [], expenses = [], limits = [], today = new Date(2026, 
 }
 
 const cash = () => screen.getByRole('region', { name: 'Net cash flow' });
+const headline = () => within(cash()).getByRole('heading').textContent;
 const budget = () => screen.getByRole('region', { name: 'Budget remaining' });
 /** The amount on a line of a card, or null when the line is not shown. */
 function line(card: HTMLElement, label: string): string | null {
@@ -46,20 +47,17 @@ describe('Overview figures', () => {
     show({ income: ['5000.00'], expenses: [['food', '1200.00']] });
     expect(line(cash(), 'Income')).toBe('₹5,000');
     expect(line(cash(), 'Total expenses')).toBe('₹1,200');
-    expect(cash()).toHaveTextContent('+₹3,800');
-    expect(cash()).toHaveTextContent('You earned ₹3,800 more than you spent.');
+    expect(headline()).toBe('You earned ₹3,800 more than you spent');
   });
 
   it('2. income equal to expenses', () => {
     show({ income: ['1200.00'], expenses: [['food', '1200.00']] });
-    expect(within(cash()).getByText('₹0')).toBeInTheDocument();
-    expect(cash()).toHaveTextContent('You spent exactly what you earned.');
+    expect(headline()).toBe('You spent exactly what you earned');
   });
 
   it('3. expenses greater than income', () => {
     show({ income: ['1000.00'], expenses: [['food', '1200.00']] });
-    expect(within(cash()).getByText('-₹200')).toBeInTheDocument();
-    expect(cash()).toHaveTextContent('You spent ₹200 more than you earned.');
+    expect(headline()).toBe('You spent ₹200 more than you earned');
   });
 
   it('4. budgeted expenses only', () => {
@@ -87,7 +85,8 @@ describe('Overview figures', () => {
     expect(line(budget(), 'Total budget')).toBe('₹9,000');
     expect(line(budget(), 'Spent within budgets')).toBe('₹6,000');
     expect(line(budget(), 'Spent outside budgets')).toBe('₹4,500');
-    expect(cash()).toHaveTextContent('You spent ₹500 more than you earned. You still have ₹3,000 left in your monthly budgets because ₹4,500 of your spending was outside them.');
+    expect(headline()).toBe('You spent ₹500 more than you earned');
+    expect(cash()).toHaveTextContent('₹4,500 of your spending was outside your monthly budgets.');
     expect(within(budget()).getByText('Within budget pace')).toBeInTheDocument();
     // 6,000 / 29 x 31, without the 4,500 outside.
     expect(line(budget(), 'Projected budget spending')).toBe('₹6,414');
@@ -96,12 +95,15 @@ describe('Overview figures', () => {
 
   it('17b. gives the other reason when the budgets themselves exceed the income', () => {
     show({ income: ['1000.00'], expenses: [['food', '1500.00'], ['travel', '100.00']], limits: [['food', '3000.00', '1500.00', '1500.00']] });
-    expect(cash()).toHaveTextContent('You spent ₹600 more than you earned. You still have ₹1,500 left in your monthly budgets because they add up to more than your income.');
+    expect(headline()).toBe('You spent ₹600 more than you earned');
+    expect(cash()).toHaveTextContent('Your monthly budgets add up to more than your income.');
   });
 
   it('17c. does not blame spending when no income was added', () => {
     show({ expenses: [['food', '400.00']], limits: [['food', '1000.00', '400.00', '600.00']] });
-    expect(cash()).toHaveTextContent('You have not added any income for this month, so your expenses make this negative. You still have ₹600 left in your monthly budgets.');
+    expect(headline()).toBe('You spent ₹400');
+    expect(cash()).toHaveTextContent('No income added for this month yet.');
+    expect(cash()).not.toHaveTextContent('more than you earned');
   });
 
   it('7. no budgets', () => {
@@ -113,7 +115,7 @@ describe('Overview figures', () => {
 
   it('8. no transactions', () => {
     show({ limits: [['food', '1000.00', '0.00', '1000.00']] });
-    expect(cash()).toHaveTextContent('No income or expenses this month yet.');
+    expect(cash()).toHaveTextContent('No income or expenses this month yet');
     expect(line(budget(), 'Projected budget spending')).toBeNull();
   });
 
@@ -133,12 +135,14 @@ describe('Overview figures', () => {
     show({ income: ['5000.00'], expenses: [['food', '1300.00']], limits: [['food', '1000.00', '1300.00', '-300.00']] });
     expect(within(budget()).getByText('Over by ₹300')).toBeInTheDocument();
     expect(within(budget()).getByText('Over budget')).toBeInTheDocument();
-    expect(cash()).toHaveTextContent('You earned ₹3,700 more than you spent. You still spent ₹300 more than your monthly budgets allow.');
+    expect(headline()).toBe('You earned ₹3,700 more than you spent');
+    expect(cash()).toHaveTextContent('You are ₹300 over your monthly budgets.');
   });
 
   it('18b. over budget pace with positive cash flow', () => {
     show({ income: ['5000.00'], expenses: [['food', '800.00']], limits: [['food', '1000.00', '800.00', '200.00']] });
-    expect(cash()).toHaveTextContent('You earned ₹4,200 more than you spent. But you are using your monthly budgets faster than planned.');
+    expect(headline()).toBe('You earned ₹4,200 more than you spent');
+    expect(cash()).toHaveTextContent('You are using your monthly budgets faster than planned.');
   });
 
   it('12. several budgets: the parts add up to the totals', () => {
@@ -225,13 +229,20 @@ describe('Overview figures', () => {
     expect(line(budget(), 'Spent outside budgets')).toBe('₹500');
     expect(line(budget(), 'Projected budget spending')).toBe('₹855'); // 800 / 29 x 31
     expect(within(budget()).getByRole('note')).toHaveTextContent('Their limits are added together, and each expense is counted once.');
-    expect(cash()).not.toHaveTextContent('more than your monthly budgets allow');
+    expect(cash()).not.toHaveTextContent('over your monthly budgets');
     expect(screen.getByText('₹300 over · 160% used')).toBeInTheDocument(); // the smaller budget still says so
   });
 
   it('never shows a small difference as zero', () => {
     show({ income: ['100.00'], expenses: [['food', '100.30']] });
-    expect(within(cash()).getByText('-₹0.30')).toBeInTheDocument();
-    expect(cash()).toHaveTextContent('You spent ₹0.30 more than you earned.');
+    expect(headline()).toBe('You spent ₹0.30 more than you earned');
+  });
+
+  it('leads with one message and keeps the budget working behind a control', () => {
+    show({ income: ['1000.00'], expenses: [['food', '1500.00']], limits: [['food', '3000.00', '1500.00', '1500.00']] });
+    const details = within(budget()).getByText('How this is worked out').closest('details')!;
+    expect(details.open).toBe(false);
+    expect(details).toHaveTextContent('Spent within budgets');
+    expect(within(budget()).getByText('₹1,500 left · 50% used')).toBeInTheDocument();
   });
 });

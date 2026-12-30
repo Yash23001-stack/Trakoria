@@ -8,25 +8,34 @@ type BudgetSide = {
   tooFast: boolean;
 };
 
-/** Says whether more came in than went out, and why the budgets can tell a different story. */
-export function explainCashFlow(earned: Paise, spent: Paise, budgets: BudgetSide | null, money: (amount: Paise) => string): string {
-  if (earned === 0 && spent === 0) return 'No income or expenses this month yet.';
+export type CashFlowMessage = {
+  /** `{amount}` marks where the amount goes, so that the screen can colour it. */
+  headline: string;
+  amount: string | null;
+  tone: 'good' | 'bad' | 'plain';
+  /** At most one short line that puts the headline in context. */
+  detail: string;
+};
+
+/** The one message at the top of Overview: whether more came in than went out. */
+export function describeCashFlow(earned: Paise, spent: Paise, budgets: BudgetSide | null, money: (amount: Paise) => string): CashFlowMessage {
+  if (earned === 0 && spent === 0) return { headline: 'No income or expenses this month yet', amount: null, tone: 'plain', detail: '' };
   const net = earned - spent;
-  const start = earned === 0 ? 'You have not added any income for this month, so your expenses make this negative.'
-    : net < 0 ? `You spent ${money(-net)} more than you earned.`
-      : net > 0 ? `You earned ${money(net)} more than you spent.` : 'You spent exactly what you earned.';
-  const rest = budgets ? besideBudgets(earned, net, budgets, money) : '';
-  return rest ? `${start} ${rest}` : start;
+  const detail = budgets ? besideBudgets(earned, net, budgets, money) : '';
+  if (earned === 0) {
+    return { headline: 'You spent {amount}', amount: money(spent), tone: 'plain', detail: ['No income added for this month yet.', detail].filter(Boolean).join(' ') };
+  }
+  if (net < 0) return { headline: 'You spent {amount} more than you earned', amount: money(-net), tone: 'bad', detail };
+  if (net > 0) return { headline: 'You earned {amount} more than you spent', amount: money(net), tone: 'good', detail };
+  return { headline: 'You spent exactly what you earned', amount: null, tone: 'plain', detail };
 }
 
 function besideBudgets(earned: Paise, net: Paise, { remaining, outside, tooFast }: BudgetSide, money: (amount: Paise) => string): string {
-  if (remaining < 0) return `You ${net < 0 ? 'also' : 'still'} spent ${money(-remaining)} more than your monthly budgets allow.`;
-  if (net >= 0) return tooFast ? 'But you are using your monthly budgets faster than planned.' : '';
-  if (remaining === 0) return '';
-  const left = `You still have ${money(remaining)} left in your monthly budgets`;
-  if (earned === 0) return `${left}. Budgets are limits you set and do not look at income.`;
+  if (remaining < 0) return `You are ${money(-remaining)} over your monthly budgets.`;
+  if (net >= 0) return tooFast ? 'You are using your monthly budgets faster than planned.' : '';
+  if (remaining === 0 || earned === 0) return '';
   // Without the outside spending there would be no shortfall; otherwise the budgets themselves exceed the income.
   return outside >= -net
-    ? `${left} because ${money(outside)} of your spending was outside them.`
-    : `${left} because they add up to more than your income.`;
+    ? `${money(outside)} of your spending was outside your monthly budgets.`
+    : 'Your monthly budgets add up to more than your income.';
 }

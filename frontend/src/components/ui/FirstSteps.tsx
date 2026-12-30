@@ -38,7 +38,7 @@ export default function FirstSteps({ hasEntries, onAdd, onOpen }: {
                 <span className="text-xs text-muted">{detail}</span>
               </span>
             </span>
-            {!done && <button type="button" onClick={run} className="min-h-11 rounded-md bg-accent px-4 text-xs font-bold uppercase tracking-[0.12em] text-on-accent">{action}</button>}
+            {!done && <button type="button" onClick={run} className="min-h-11 rounded-md bg-accent px-4 text-sm font-bold text-on-accent">{action}</button>}
           </li>
         ))}
       </ol>

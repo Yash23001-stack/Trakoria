@@ -45,6 +45,7 @@ describe('Escape closes dialogs', () => {
     const user = userEvent.setup();
     const props = renderPage();
     await user.click(screen.getAllByRole('button', { name: /transactions/i })[0]);
+    await user.click(screen.getByRole('button', { name: /dinner/i }));
     await user.click(screen.getByRole('button', { name: /^edit$/i }));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     await user.keyboard('{Escape}');
@@ -56,6 +57,7 @@ describe('Escape closes dialogs', () => {
     const user = userEvent.setup();
     const props = renderPage();
     await user.click(screen.getAllByRole('button', { name: /transactions/i })[0]);
+    await user.click(screen.getByRole('button', { name: /dinner/i }));
     await user.click(screen.getByRole('button', { name: /^delete$/i }));
     expect(screen.getByRole('dialog')).toHaveTextContent(/delete this transaction/i);
     await user.keyboard('{Escape}');

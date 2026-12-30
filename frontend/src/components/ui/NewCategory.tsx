@@ -48,7 +48,7 @@ export default function NewCategory({ type, onAdded }: { type: TransactionType; 
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="rounded-full border border-dashed border-accent px-3 py-2 text-[11px] uppercase tracking-[0.1em] text-accent">+ New</button>
+      <button type="button" onClick={() => setOpen(true)} className="rounded-full border border-dashed border-accent px-3 py-2 text-[13px] text-accent">+ New</button>
     );
   }
   return (
@@ -59,8 +59,8 @@ export default function NewCategory({ type, onAdded }: { type: TransactionType; 
           aria-label={`New ${type} category`} placeholder="Gym, gifts, school fees..."
           className="h-11 min-w-0 basis-full rounded-md sm:flex-1 sm:basis-0 border border-line-strong bg-field px-3 text-sm text-bright"
         />
-        <button type="button" onClick={() => void submit()} disabled={busy} className="h-11 rounded-md border border-accent px-4 text-xs font-bold uppercase tracking-[0.12em] text-accent disabled:opacity-60">{busy ? 'Adding...' : 'Add category'}</button>
-        <button type="button" onClick={close} disabled={busy} className="h-11 rounded-md border border-line-strong px-3 text-xs uppercase tracking-[0.12em] text-muted">Close</button>
+        <button type="button" onClick={() => void submit()} disabled={busy} className="h-11 rounded-md border border-accent px-4 text-sm font-bold text-accent disabled:opacity-60">{busy ? 'Adding...' : 'Add category'}</button>
+        <button type="button" onClick={close} disabled={busy} className="h-11 rounded-md border border-line-strong px-3 text-sm text-muted">Close</button>
       </div>
       {error && <div role="alert" className="mt-2 text-xs text-danger">{error}</div>}
     </div>

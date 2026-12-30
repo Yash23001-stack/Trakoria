@@ -3,7 +3,7 @@ import NewCategory from '../../components/ui/NewCategory';
 import type { TransactionType } from '../../types/transaction';
 import { MAX_CATEGORY_NAME, sortCategories, useCategoryStore, type Category } from '../../utils/categories';
 
-const SMALL_BUTTON = 'min-h-9 rounded-md border border-line-strong px-3 text-[11px] uppercase tracking-[0.08em] text-muted hover:text-bright disabled:opacity-50';
+const SMALL_BUTTON = 'min-h-9 rounded-md border border-line-strong px-3 text-[13px] text-muted hover:text-bright disabled:opacity-50';
 
 function CategoryRow({ category }: { category: Category }) {
   const { rename, setHidden, editable } = useCategoryStore();
@@ -61,7 +61,7 @@ function CategoryRow({ category }: { category: Category }) {
 function CategoryGroup({ title, type, categories }: { title: string; type: TransactionType; categories: Category[] }) {
   return (
     <section>
-      <h3 className="text-[11px] uppercase tracking-[0.14em] text-muted">{title}</h3>
+      <h3 className="text-[13px] text-muted">{title}</h3>
       <ul className="mb-3 mt-1 divide-y divide-line-soft">
         {sortCategories(categories.filter((item) => item.type === type), type).map((item) => <CategoryRow key={item.id} category={item} />)}
       </ul>

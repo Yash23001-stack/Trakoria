@@ -7,8 +7,8 @@ import {
 import { APP_BUILD } from '../../utils/feedback';
 
 const FIELD = 'mt-2 w-full rounded-md border border-line-strong bg-field p-3 text-sm normal-case tracking-normal text-bright';
-const LABEL = 'text-[10px] uppercase tracking-[0.14em] text-muted';
-const PLAIN_BUTTON = 'min-h-11 rounded-md border border-line-strong px-4 py-3 text-xs font-bold uppercase tracking-[0.12em] text-ink';
+const LABEL = 'text-[13px] text-muted';
+const PLAIN_BUTTON = 'min-h-11 rounded-md border border-line-strong px-4 py-3 text-sm font-bold text-ink';
 const EMPTY: SupportRequest = { category: 'Bug Report', subject: '', description: '', email: '' };
 
 const FAILURES: Record<Exclude<SupportOutcome, 'accepted'>, string> = {
@@ -127,7 +127,7 @@ export default function SupportForm({ accountEmail }: { accountEmail?: string })
           )}
         </div>
       )}
-      <button type="submit" disabled={busy} className="min-h-11 rounded-md bg-accent px-4 py-3 text-xs font-bold uppercase tracking-[0.12em] text-on-accent disabled:opacity-60">
+      <button type="submit" disabled={busy} className="min-h-11 rounded-md bg-accent px-4 py-3 text-sm font-bold text-on-accent disabled:opacity-60">
         {busy ? 'Sending...' : 'Send request'}
       </button>
     </form>

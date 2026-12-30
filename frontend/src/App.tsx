@@ -85,7 +85,7 @@ function AuthenticatedShell() {
 
   if (authLoading || loading) {
     return (
-      <div className="min-h-screen bg-void text-bright font-mono flex items-center justify-center uppercase tracking-widest text-xs">
+      <div className="min-h-screen bg-void text-bright flex items-center justify-center text-xs">
         {reconnecting ? 'Reconnecting to the server. This can take up to a minute...' : 'Opening your account...'}
       </div>
     );
@@ -97,7 +97,7 @@ function AuthenticatedShell() {
 
   if (identityLoading || !identityVerified) {
     return (
-      <div className="min-h-screen bg-void text-bright font-mono flex items-center justify-center p-4">
+      <div className="min-h-screen bg-void text-bright flex items-center justify-center p-4">
         <div className="w-full max-w-md flex flex-col gap-4">
           <AccountBoard
             email={user?.email}

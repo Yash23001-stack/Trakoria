@@ -1,7 +1,7 @@
 import type { Screen } from '../pages/DashboardPage';
 
 const TIPS: Partial<Record<Screen, string>> = {
-  overview: 'Net cash flow is income minus everything you spent. Budget remaining only looks at the limits you set. That is why one can be negative while the other still has room.',
+  overview: 'The first line compares what you earned with everything you spent. Budget remaining only looks at the limits you set.',
   transactions: 'Everything you earn or spend is one entry with an amount, a category and a date. Add one to see the figures change.',
   budgets: 'A budget is a limit for one category. Trakoria compares how much you used with how many days have passed.',
   insights: 'Where the money went this month, compared with the same days of last month.',
@@ -18,7 +18,7 @@ export default function PreviewBanner({ screen }: { screen: Screen }) {
           <p className="mt-1 text-xs leading-5 text-muted">All entries and amounts here are invented. What you change stays on this page and is never sent.</p>
         </div>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          <a href="/signup" className="inline-flex min-h-11 items-center rounded-md bg-accent px-4 text-xs font-bold uppercase tracking-[0.12em] text-on-accent">Create your account</a>
+          <a href="/signup" className="inline-flex min-h-11 items-center rounded-md bg-accent px-4 text-sm font-bold text-on-accent">Create your account</a>
           <a href="/" className="inline-flex min-h-11 items-center text-xs text-accent underline">Back to sign in</a>
         </div>
       </div>

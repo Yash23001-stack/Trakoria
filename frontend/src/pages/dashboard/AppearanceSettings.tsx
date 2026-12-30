@@ -20,7 +20,7 @@ export default function AppearanceSettings() {
         {CHOICES.map(({ value, label }) => (
           <label
             key={value}
-            className={`relative flex min-h-11 cursor-pointer items-center justify-center rounded text-xs font-bold uppercase tracking-[0.12em] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent ${choice === value ? 'bg-ink text-panel' : 'text-muted hover:text-bright'}`}
+            className={`relative flex min-h-11 cursor-pointer items-center justify-center rounded text-sm font-bold has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent ${choice === value ? 'bg-ink text-panel' : 'text-muted hover:text-bright'}`}
           >
             <input type="radio" name="appearance" value={value} checked={choice === value} onChange={() => setThemeChoice(value)} className="absolute inset-0 cursor-pointer opacity-0" />
             {label}

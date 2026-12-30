@@ -6,7 +6,7 @@ export default function AppStatus({ onUpdate = () => window.location.reload() }:
   const online = useOnline();
   const newVersion = useNewVersion();
   return (
-    <div aria-live="polite" className="sticky top-[env(safe-area-inset-top)] z-30 font-mono text-xs">
+    <div aria-live="polite" className="sticky top-[env(safe-area-inset-top)] z-30 text-xs">
       {!online && (
         <p className="border-b border-notice-line bg-notice-tint px-4 py-3 text-notice">
           You're offline. Figures may be out of date, and changes can't be saved until you reconnect.

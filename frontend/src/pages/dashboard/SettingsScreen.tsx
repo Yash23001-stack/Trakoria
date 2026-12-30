@@ -22,7 +22,7 @@ type Section = (typeof SECTIONS)[number]['id'];
 const PREVIEW_SECTIONS: readonly Section[] = ['appearance', 'format'];
 
 const FIELD = 'mt-2 h-11 w-full rounded-md border border-line-strong bg-field px-3 text-sm normal-case tracking-normal text-bright';
-const LABEL = 'text-[10px] uppercase tracking-[0.14em] text-muted';
+const LABEL = 'text-[13px] text-muted';
 
 function PasswordForm({ onChangePassword }: { onChangePassword: (password: string) => Promise<void> }) {
   const [password, setPassword] = useState('');
@@ -56,8 +56,8 @@ function PasswordForm({ onChangePassword }: { onChangePassword: (password: strin
       {error && <div role="alert" className="text-xs text-danger md:col-span-2">{error}</div>}
       {message && <div role="status" className="text-xs text-accent md:col-span-2">{message}</div>}
       <div className="flex justify-between gap-3 md:col-span-2">
-        <button type="button" onClick={() => setShow((value) => !value)} className="h-11 rounded-md border border-line-strong px-4 text-xs uppercase tracking-[0.12em] text-muted">{show ? 'Hide' : 'Show'}</button>
-        <button disabled={!canSubmit} className="h-11 rounded-md bg-accent px-4 text-xs font-bold uppercase tracking-[0.12em] text-on-accent disabled:opacity-40">Update password</button>
+        <button type="button" onClick={() => setShow((value) => !value)} className="h-11 rounded-md border border-line-strong px-4 text-sm text-muted">{show ? 'Hide' : 'Show'}</button>
+        <button disabled={!canSubmit} className="h-11 rounded-md bg-accent px-4 text-sm font-bold text-on-accent disabled:opacity-40">Update password</button>
       </div>
     </form>
   );
@@ -106,7 +106,7 @@ export default function SettingsScreen({ preview = false, email, onLogout, onCha
         {SECTIONS.filter(({ id }) => !preview || PREVIEW_SECTIONS.includes(id)).map(({ id, label }) => (
           <button
             key={id} type="button" onClick={() => setSection(id)} aria-current={section === id ? 'true' : undefined}
-            className={`min-h-11 rounded-md px-3 text-left text-[11px] uppercase tracking-[0.12em] transition-colors ${section === id ? 'bg-track font-bold text-ink' : 'text-muted hover:bg-raised hover:text-bright'}`}
+            className={`min-h-11 rounded-md px-3 text-left text-[13px] transition-colors ${section === id ? 'bg-track font-bold text-ink' : 'text-muted hover:bg-raised hover:text-bright'}`}
           >
             {label}
           </button>
@@ -130,15 +130,15 @@ export default function SettingsScreen({ preview = false, email, onLogout, onCha
           <div className="text-sm text-muted"><PrivacyFacts /></div>
           <div className="mt-5"><LegalLinks onOpen={onDocument} /></div>
           <div className="mt-5 flex flex-wrap gap-3">
-            <button type="button" onClick={() => onOpen('help')} className="min-h-11 rounded-md border border-accent px-4 text-xs font-bold uppercase tracking-[0.12em] text-accent">Contact support</button>
-            <button type="button" onClick={() => onOpen('data')} className="min-h-11 rounded-md border border-line-strong px-4 text-xs uppercase tracking-[0.12em] text-muted hover:text-bright">Get a copy of your data</button>
+            <button type="button" onClick={() => onOpen('help')} className="min-h-11 rounded-md border border-accent px-4 text-sm font-bold text-accent">Contact support</button>
+            <button type="button" onClick={() => onOpen('data')} className="min-h-11 rounded-md border border-line-strong px-4 text-sm text-muted hover:text-bright">Get a copy of your data</button>
           </div>
         </Card>
       </div>
       <div hidden={section !== 'session'}>
         <Card title="Session">
           <p className="text-sm text-muted">Logging out ends your session on this device. Your data stays in your account.</p>
-          <button type="button" onClick={onLogout} className="mt-4 h-11 rounded-md bg-danger px-4 text-xs font-bold uppercase tracking-[0.12em] text-on-bright">Log out</button>
+          <button type="button" onClick={onLogout} className="mt-4 h-11 rounded-md bg-danger px-4 text-sm font-bold text-on-bright">Log out</button>
         </Card>
       </div>
       </>

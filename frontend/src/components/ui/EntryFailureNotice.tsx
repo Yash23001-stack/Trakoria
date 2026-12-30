@@ -9,7 +9,7 @@ export default function EntryFailureNotice({ message, onDismiss }: EntryFailureN
   return (
     <div role="alert" className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-md border border-danger-line bg-danger-tint p-3 text-xs text-danger">
       <span>{message}</span>
-      <button type="button" onClick={onDismiss} className="rounded-md border border-danger px-3 py-2 font-bold uppercase tracking-[0.12em]">Dismiss</button>
+      <button type="button" onClick={onDismiss} className="rounded-md border border-danger px-3 py-2 font-bold">Dismiss</button>
     </div>
   );
 }

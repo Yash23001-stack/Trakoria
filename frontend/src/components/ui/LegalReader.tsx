@@ -29,7 +29,7 @@ function ProviderCard({ provider }: { provider: Provider }) {
         <dl className="flex flex-col gap-3">
           {facts.map(([term, value]) => (
             <div key={term} className="sm:grid sm:grid-cols-[90px_minmax(0,1fr)] sm:gap-3">
-              <dt className="text-xs uppercase tracking-[0.08em] text-faint sm:pt-0.5">{term}</dt>
+              <dt className="text-xs text-faint sm:pt-0.5">{term}</dt>
               <dd>{value}</dd>
             </div>
           ))}
@@ -95,12 +95,12 @@ export default function LegalReader({ page, onOpen, onContact }: { page: LegalDo
         <div className="flex items-start gap-4">
           <span className="grid h-12 w-12 shrink-0 place-items-center rounded-lg bg-accent-wash text-accent"><NavIcon name={page.icon} /></span>
           <div className="min-w-0">
-            <h1 ref={heading} tabIndex={-1} className="text-2xl font-black leading-8 text-ink outline-none">{page.title}</h1>
+            <h1 ref={heading} tabIndex={-1} className="text-2xl font-bold leading-8 text-ink outline-none">{page.title}</h1>
             <p className="mt-1 leading-6 text-muted">{page.summary}</p>
           </div>
         </div>
         <p className="mt-4 text-xs leading-5 text-muted">Last updated {page.updated}. Operated by {OPERATOR}.</p>
-        <h2 className="mt-6 text-[11px] uppercase tracking-[0.16em] text-muted">Key points</h2>
+        <h2 className="mt-6 text-sm font-semibold text-muted">Key points</h2>
         <ul className="mt-3 grid gap-2 sm:grid-cols-2">
           {page.highlights.map(({ title, text }) => (
             <li key={title} className="rounded-lg border border-line bg-page p-4">
@@ -113,11 +113,11 @@ export default function LegalReader({ page, onOpen, onContact }: { page: LegalDo
 
       <div className="mt-4 grid items-start gap-4 xl:grid-cols-[220px_minmax(0,1fr)]">
         <nav aria-label="On this page" className={`${PANEL} sticky top-14 hidden max-h-[calc(100vh-4.5rem)] overflow-y-auto p-5 xl:block`}>
-          <p className="mb-2 text-[11px] uppercase tracking-[0.16em] text-muted">On this page</p>
+          <p className="mb-2 text-sm font-semibold text-muted">On this page</p>
           <Contents page={page} />
         </nav>
         <details className={`${PANEL} px-5 py-2 xl:hidden`}>
-          <summary className="flex min-h-11 items-center text-[11px] uppercase tracking-[0.16em] text-muted">On this page</summary>
+          <summary className="flex min-h-11 items-center text-sm font-semibold text-muted">On this page</summary>
           <Contents page={page} />
         </details>
         <div className={`${PANEL} min-w-0 divide-y divide-line px-5 md:px-8`}>

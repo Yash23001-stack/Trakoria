@@ -3456,3 +3456,17 @@ Requested by the owner. On `dev` over `5e2b417`, uncommitted, not deployed. Fron
 - **Evidence:** frontend 855 passed. TypeScript, ESLint, Vite build, `git diff --check`: exit 0. Headless Chrome on a local copy of Cloudflare's rules: all public, sign-in return and unknown addresses at 375 and 1280 px.
 - **Not run:** the change on a Cloudflare deployment, Google's Rich Results Test, a real phone, a screen reader.
 - **Later that day:** the Search Console tag was added to `frontend/index.html`. The Cloudflare preview site of `b9aadc6` served all seven public pages with their own title and canonical address, and `robots.txt` and the sitemap as files.
+
+## 2026-12-30 - Small design refresh after v3.1.1
+
+Requested by the owner after user comments about the design. On `dev` over `78c05ed`, uncommitted, not released. Frontend only. No dependency, API, database, hosting or calculation change. A full redesign was considered and postponed.
+
+- **Font:** the monospace font and spaced capitals are gone from every live screen. Text uses the device's own interface font, so nothing is downloaded and the content policy is unchanged. Small labels grew from 10-11 px to 12-14 px. Category names are stored in lowercase and get a capital first letter by CSS.
+- **Overview:** one headline ("You spent X more than you earned") with at most one short line under it, then income and total expenses. Budget remaining moved into the budgets card. The pace explanation, totals and projection are still there, under "How this is worked out". Same figures as before.
+- **Transactions:** Edit and Delete appear when an entry is tapped, one entry at a time. The row is a button with `aria-expanded`, so it works from the keyboard. Deleting still asks first.
+- **Not changed:** colours, navigation, layout of the other screens, and unused legacy components such as `Header.tsx` and `LedgerStream.tsx`.
+- **Version:** 3.1.2 in `package.json` and What's new, with no date until it is released. v3.1.1 now shows 29 December 2026, the day it was merged to `main`.
+- **Tests:** wording and the extra tap were updated in the tests; two were added (one open entry at a time, closed budget details).
+- **Known flaky test:** `AuthLifecycle` "handles a rejected restoration promise without hanging" failed once in a full run and passed three times alone. It reads the error just before it is set. Not part of this change, not fixed.
+- **Browser, built site, sample data:** Overview and Transactions in dark at 1360 px and light at 375 px; Budgets, Insights and the entry form in dark at 1360 px; sign-in in light at 375 px. No sideways scrolling at 320 px on Home, Txns, Budgets and More.
+- **Not run:** a real account, a real phone, a screen reader, backend tests (unchanged).

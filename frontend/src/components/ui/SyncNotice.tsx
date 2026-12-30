@@ -23,7 +23,7 @@ export default function SyncNotice({ error, reconnecting, showingData, onRetry }
         {error}
         {showingData && ' These are the last figures we loaded and may be out of date.'}
       </span>
-      <button type="button" onClick={onRetry} className="rounded-md border border-danger px-3 py-2 font-bold uppercase tracking-[0.12em]">Try again</button>
+      <button type="button" onClick={onRetry} className="rounded-md border border-danger px-3 py-2 font-bold">Try again</button>
     </div>
   );
 }

@@ -97,6 +97,7 @@ it('asks for a category when every one is hidden, instead of saving a wrong one'
 it('editing an entry or budget keeps its hidden category', async () => {
   const { user, save } = setup();
   await go('Transactions');
+  await user.click(screen.getByRole('button', { name: /^tea/i }));
   await user.click(screen.getByRole('button', { name: /^edit$/i }));
   expect(within(screen.getByRole('dialog')).getByLabelText(/category/i)).toHaveValue('drink');
   await user.keyboard('{Escape}');
