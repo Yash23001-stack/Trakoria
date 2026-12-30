@@ -180,7 +180,7 @@ describe('DashboardPage V2', () => {
 
     await waitFor(() => expect(props.onChangePassword).toHaveBeenCalledWith('strongpass1'));
     await user.click(screen.getByRole('button', { name: /^session$/i }));
-    await user.click(screen.getByRole('button', { name: /log out/i }));
+    await user.click(within(screen.getByRole('main')).getByRole('button', { name: /log out/i }));
     expect(props.onLogout).toHaveBeenCalled();
   });
 });

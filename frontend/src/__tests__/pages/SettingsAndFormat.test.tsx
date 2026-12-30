@@ -39,7 +39,7 @@ it('each settings entry opens its own section, without a terminal lock, and keep
   await user.click(sections().getByRole('button', { name: 'Password' }));
   await user.type(screen.getByLabelText(/^new password/i), 'half');
   await user.click(sections().getByRole('button', { name: 'Session' }));
-  expect(screen.getByRole('button', { name: /log out/i })).toBeVisible();
+  expect(within(screen.getByRole('main')).getByRole('button', { name: /log out/i })).toBeVisible();
   expect(screen.getByLabelText(/^new password/i)).not.toBeVisible();
   await user.click(sections().getByRole('button', { name: 'Password' }));
   expect(screen.getByLabelText(/^new password/i)).toHaveValue('half');

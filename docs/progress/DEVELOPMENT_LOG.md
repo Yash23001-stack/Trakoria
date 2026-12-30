@@ -3470,3 +3470,15 @@ Requested by the owner after user comments about the design. On `dev` over `78c0
 - **Known flaky test:** `AuthLifecycle` "handles a rejected restoration promise without hanging" failed once in a full run and passed three times alone. It reads the error just before it is set. Not part of this change, not fixed.
 - **Browser, built site, sample data:** Overview and Transactions in dark at 1360 px and light at 375 px; Budgets, Insights and the entry form in dark at 1360 px; sign-in in light at 375 px. No sideways scrolling at 320 px on Home, Txns, Budgets and More.
 - **Not run:** a real account, a real phone, a screen reader, backend tests (unchanged).
+
+## 2026-12-30 - Account menu in the sidebar (v3.1.2)
+
+Requested by the owner. On `dev` over `4bae4f1`, uncommitted, not released. Frontend only; no dependency, API, sign-in or database change.
+
+- **My account:** the box at the bottom of the sidebar is now a button with the name and the address. It opens shortcuts to each part of Settings. Escape or a press outside closes it.
+- **Log out:** always in view under it, one press, same action as Settings, Session. Not shown in the preview, which has no account.
+- **Sidebar:** stays in place while the page scrolls; on short windows only its links scroll. The app icon stands next to the name.
+- **Settings:** the open part is now held by `DashboardPage` so the menu can choose it. A half-typed password still survives a look at another part. The list of parts moved to `utils/settingsSections.ts`.
+- **Phones:** unchanged; Log out is under More, Session.
+- **Tests:** `AccountMenu.test.tsx` is new; two tests now look for Log out inside the page, because the sidebar has one too.
+- **Not run:** a real account, a real phone, a screen reader.

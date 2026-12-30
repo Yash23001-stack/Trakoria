@@ -3,6 +3,7 @@ import BudgetManager from '../components/BudgetManager';
 import PaceBadge from '../components/budgets/PaceBadge';
 import { downloadBlob } from '../components/activity/download';
 import EntryFailureNotice from '../components/ui/EntryFailureNotice';
+import AccountMenu from '../components/ui/AccountMenu';
 import BackButton from '../components/ui/BackButton';
 import LegalReader from '../components/ui/LegalReader';
 import MoreScreens from '../components/ui/MoreScreens';
@@ -36,6 +37,7 @@ import { CategoriesContext, DEFAULT_CATEGORY_STORE, categoryNames, useCategorySt
 import { currentMonthKey, monthDateFromKey, monthKeysAround, monthName, shiftMonthKey, todayISO } from '../utils/date';
 import { compactPaise, parseMoneyInput, ratio, sumPaise, toPaise, type Paise } from '../utils/money';
 import { DEFAULT_MONEY_FORMAT, MoneyFormatContext, loadMoneyFormat, saveMoneyFormat, useMoney, type FormatMoney, type MoneyFormat } from '../utils/moneyFormat';
+import { firstSection, type SettingsSection } from '../utils/settingsSections';
 import HelpScreen, { type HelpTopic } from './dashboard/HelpScreen';
 import InsightsScreen from './dashboard/InsightsScreen';
 import SettingsScreen from './dashboard/SettingsScreen';
@@ -122,10 +124,6 @@ function groupedByDay(transactions: Transaction[]) {
   }, {});
 }
 
-function initials(email?: string) {
-  return (email || 'TR').slice(0, 2).toUpperCase();
-}
-
 function parseSearch(query: string, txn: Transaction) {
   const normalized = query.trim().toLowerCase();
   if (!normalized) return true;
@@ -155,28 +153,35 @@ function Sidebar({
   active,
   email,
   onNavigate,
+  onOpenSettings,
+  onLogout,
 }: {
   preview: boolean;
   newRelease: boolean;
   active: Screen;
   email?: string;
   onNavigate: (screen: Screen) => void;
+  onOpenSettings: (section: SettingsSection) => void;
+  onLogout: () => void;
 }) {
   return (
-    <aside className="hidden lg:flex w-72 shrink-0 flex-col gap-8 border-r border-line bg-page px-5 py-6">
-      <div>
-        <div className="text-[22px] font-bold text-ink">Trakoria</div>
-        <div className="mt-1 text-[13px] text-faint">Track Money. Own Your Data.</div>
+    <aside className="sticky top-0 hidden h-dvh w-72 shrink-0 flex-col gap-6 border-r border-line bg-page px-5 pb-4 pt-6 lg:flex">
+      <div className="flex items-center gap-3 px-1">
+        <img src="/favicon.svg" alt="" className="h-10 w-10 shrink-0 rounded-lg" />
+        <div>
+          <div className="text-xl font-bold leading-6 text-ink">Trakoria</div>
+          <div className="text-xs text-faint">Track Money. Own Your Data.</div>
+        </div>
       </div>
-      <nav className="flex flex-col gap-1" aria-label="Primary">
+      <nav className="-m-1 flex min-h-0 flex-col gap-1 overflow-y-auto p-1" aria-label="Primary">
         {NAV.filter(({ id }) => !(preview && id === 'data')).map((item) => (
           <button
             key={item.id}
             type="button"
             onClick={() => onNavigate(item.id)}
             aria-current={active === item.id ? 'page' : undefined}
-            className={`flex h-11 items-center gap-3 rounded-md px-3 text-left text-sm transition-colors ${
-              active === item.id ? 'bg-raised text-ink shadow-[inset_2px_0_0_var(--accent)]' : 'text-muted hover:bg-panel hover:text-bright'
+            className={`flex h-11 shrink-0 items-center gap-3 rounded-md px-3 text-left text-sm transition-colors ${
+              active === item.id ? 'bg-raised font-semibold text-ink shadow-[inset_2px_0_0_var(--accent)]' : 'text-muted hover:bg-panel hover:text-bright'
             }`}
           >
             <NavIcon name={item.id} />
@@ -184,12 +189,7 @@ function Sidebar({
           </button>
         ))}
       </nav>
-      <div className="mt-auto rounded-md border border-line p-3">
-        <div className="flex items-center gap-3">
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-line text-xs font-bold text-bright">{initials(email)}</span>
-          <span className="min-w-0 truncate text-[11px] text-muted">{email || 'Unknown account'}</span>
-        </div>
-      </div>
+      <AccountMenu preview={preview} email={email} onOpen={onOpenSettings} onLogout={onLogout} />
     </aside>
   );
 }
@@ -1002,9 +1002,15 @@ export default function DashboardPage({
     }
     overlay.open(view);
   };
+  const [settingsSection, setSettingsSection] = useState<SettingsSection>(() => firstSection(preview));
   const navigate = (next: Screen, topic?: HelpTopic) => {
     overlay.reset(topic);
+    if (next !== screen) setSettingsSection(firstSection(preview));
     setScreen(next);
+  };
+  const openSettings = (section: SettingsSection) => {
+    navigate('settings');
+    setSettingsSection(section);
   };
   const [ownMonth, setOwnMonth] = useState(currentMonthKey);
   const selectedMonth = selectedMonthProp ?? ownMonth;
@@ -1032,7 +1038,7 @@ export default function DashboardPage({
     <MoneyFormatContext.Provider value={format}>
     <div className="min-h-screen bg-page text-ink selection:bg-accent selection:text-on-bright">
       <div className="flex min-h-screen">
-        <Sidebar preview={preview} newRelease={newRelease} active={screen} email={accountEmail} onNavigate={navigate} />
+        <Sidebar preview={preview} newRelease={newRelease} active={screen} email={accountEmail} onNavigate={navigate} onOpenSettings={openSettings} onLogout={onLogout} />
         <main className="min-w-0 flex-1 px-4 pb-28 pt-5 md:px-8 lg:pb-10">
           {preview && <PreviewBanner screen={screen} />}
           <TopBar screen={screen} selectedMonth={selectedMonth} onMonthChange={setSelectedMonth} onAdd={() => setAddOpen(true)} />
@@ -1075,6 +1081,8 @@ export default function DashboardPage({
             {screen === 'settings' && (
               <SettingsScreen
                 preview={preview}
+                section={settingsSection}
+                onSection={setSettingsSection}
                 email={accountEmail}
                 onLogout={onLogout}
                 onChangePassword={onChangePassword}
