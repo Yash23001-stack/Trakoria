@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { budgetStart, currentMonthKey, dayLabel, monthDateFromKey, monthKeysAround, todayISO } from '../../utils/date';
+import { budgetStart, currentMonthKey, dayLabel, monthDateFromKey, todayISO } from '../../utils/date';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -36,14 +36,6 @@ describe('date utilities', () => {
 
   it.each(['2026-13', '2026-00', '2026-1', '26-01', ''])('rejects invalid month key %j', (key) => {
     expect(() => monthDateFromKey(key)).toThrow(RangeError);
-  });
-
-  it('offers the previous, current and next year in the month picker', () => {
-    const keys = monthKeysAround(new Date(2028, 5, 1));
-    expect(keys[0]).toBe('2027-01');
-    expect(keys.at(-1)).toBe('2029-12');
-    expect(keys).toHaveLength(36);
-    expect(keys).toContain('2028-06');
   });
 
   it.each([

@@ -28,7 +28,7 @@ const TEXT = ['bright', 'ink', 'prose', 'muted', 'faint', 'accent', 'danger', 'w
 /** Text on its own background, as used in the components. */
 const PAIRS = [
   ...SURFACES.flatMap((surface) => TEXT.map((text) => [text, surface])),
-  ['ink', 'raised'], ['accent', 'raised'], ['bright', 'line'],
+  ['ink', 'raised'], ['muted', 'raised'], ['danger', 'raised'], ['ink', 'heat-1'], ['ink', 'heat-2'], ['ink', 'heat-3'], ['accent', 'raised'], ['bright', 'line'],
   ['on-accent', 'accent'], ['on-accent', 'accent-hover'], ['on-bright', 'bright'], ['on-bright', 'danger'], ['on-bright', 'accent'], ['panel', 'ink'],
   ['accent', 'accent-tint'], ['accent-soft', 'accent-tint'], ['ink', 'accent-tint'], ['muted', 'accent-tint'], ['danger-soft', 'accent-tint'], ['danger-soft', 'panel'],
   ['accent', 'accent-wash'], ['danger', 'danger-tint'], ['warn', 'warn-tint'], ['notice', 'notice-tint'],

@@ -137,9 +137,8 @@ describe('budget figures on the dashboard', () => {
     const user = userEvent.setup();
     const onMonthChange = vi.fn();
     renderPage(config(), { selectedMonth: '2026-10', onMonthChange });
-    const select = screen.getByLabelText('Change month') as HTMLSelectElement;
-    expect(select.value).toBe('2026-10');
-    await user.selectOptions(select, '2026-09');
+    await user.click(screen.getByRole('button', { name: 'Change month, Oct 2026' }));
+    await user.click(screen.getByRole('button', { name: 'September 2026' }));
     expect(onMonthChange).toHaveBeenCalledWith('2026-09');
   });
 

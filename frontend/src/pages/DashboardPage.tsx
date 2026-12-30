@@ -1,11 +1,13 @@
 import { FormEvent, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import BudgetManager from '../components/BudgetManager';
+import TransactionCalendar from '../components/TransactionCalendar';
 import PaceBadge from '../components/budgets/PaceBadge';
 import { downloadBlob } from '../components/activity/download';
 import EntryFailureNotice from '../components/ui/EntryFailureNotice';
 import AccountMenu from '../components/ui/AccountMenu';
 import BackButton from '../components/ui/BackButton';
 import LegalReader from '../components/ui/LegalReader';
+import MonthPicker from '../components/ui/MonthPicker';
 import MoreScreens from '../components/ui/MoreScreens';
 import NewBadge from '../components/ui/NewBadge';
 import PreviewBanner from '../preview/PreviewBanner';
@@ -35,10 +37,10 @@ import type { ExportKind } from '../services/api';
 import { UNIT_LABELS, explainPace, monthlyPace, outsideSpend, shownProjection } from '../utils/budgetPace';
 import { describeCashFlow } from '../utils/cashFlow';
 import { CategoriesContext, DEFAULT_CATEGORY_STORE, categoryNames, useCategoryStore, type CategoryStore } from '../utils/categories';
-import { currentMonthKey, monthDateFromKey, monthKeysAround, monthName, shiftMonthKey, todayISO, weekdayLabel } from '../utils/date';
-import { compactPaise, parseMoneyInput, ratio, sumPaise, toPaise, type Paise } from '../utils/money';
+import { currentMonthKey, monthDateFromKey, monthName, todayISO, weekdayLabel } from '../utils/date';
+import { parseMoneyInput, ratio, sumPaise, toPaise } from '../utils/money';
 import { DEFAULT_MONEY_FORMAT, MoneyFormatContext, loadMoneyFormat, saveMoneyFormat, useMoney, type FormatMoney, type MoneyFormat } from '../utils/moneyFormat';
-import { ACTIONS, DANGER_BUTTON, DELETE_BUTTON, FIELD, PRIMARY_BUTTON, SECONDARY_BUTTON } from '../utils/styles';
+import { ACTIONS, DANGER_BUTTON, DELETE_BUTTON, FIELD, ITEM_ACTIONS, PRIMARY_BUTTON, SECONDARY_BUTTON } from '../utils/styles';
 import { firstSection, type SettingsSection } from '../utils/settingsSections';
 import HelpScreen, { type HelpTopic } from './dashboard/HelpScreen';
 import InsightsScreen from './dashboard/InsightsScreen';
@@ -201,36 +203,25 @@ function Sidebar({
 
 function TopBar({
   screen,
+  showMonth,
   selectedMonth,
   onMonthChange,
   onAdd,
 }: {
   screen: Screen;
+  showMonth: boolean;
   selectedMonth: string;
   onMonthChange: (value: string) => void;
   onAdd: () => void;
 }) {
   return (
-    <header className="flex flex-wrap items-center justify-between gap-4">
+    <header className="relative flex flex-wrap items-center justify-between gap-4">
       <div>
         <h1 className="text-2xl font-bold capitalize text-ink">{screen}</h1>
         <p className="mt-1 text-xs text-muted">{new Date().toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short' })}</p>
       </div>
       <div className="flex items-center gap-2">
-        <div className="field-box flex h-11 items-center rounded-md border border-line-strong bg-panel">
-        <button type="button" onClick={() => onMonthChange(shiftMonthKey(selectedMonth, -1))} aria-label="Previous month" className="h-full px-3 text-lg text-muted hover:text-bright">‹</button>
-        <select
-          value={selectedMonth}
-          onChange={(event) => onMonthChange(event.target.value)}
-          aria-label="Change month"
-          className="h-full appearance-none bg-panel text-center text-sm font-bold text-ink"
-        >
-          {Array.from(new Set([...monthKeysAround(), selectedMonth])).sort().map((key) => (
-            <option key={key} value={key}>{monthLabel(key)}</option>
-          ))}
-        </select>
-        <button type="button" onClick={() => onMonthChange(shiftMonthKey(selectedMonth, 1))} aria-label="Next month" className="h-full px-3 text-lg text-muted hover:text-bright">›</button>
-        </div>
+        {showMonth && <MonthPicker value={selectedMonth} onChange={onMonthChange} />}
         <button
           type="button"
           onClick={onAdd}
@@ -652,7 +643,9 @@ function TransactionsScreen({
   const [type, setType] = useState<'all' | TransactionType>('all');
   const [category, setCategory] = useState('all');
   const [dateFilter, setDateFilter] = useState<DateFilter>('month');
-  const [selectedDay, setSelectedDay] = useState('');
+  const [chosenDay, setSelectedDay] = useState('');
+  // Applies in its own month only: elsewhere it would hide every entry, with no day marked in the calendar.
+  const selectedDay = chosenDay.startsWith(selectedMonth) ? chosenDay : '';
   /** The entry whose Edit and Delete are showing. */
   const [openId, setOpenId] = useState<string | null>(null);
   const [editing, setEditing] = useState<Transaction | null>(null);
@@ -774,12 +767,12 @@ function TransactionsScreen({
                     </div>
                     <div className="divide-y divide-line-soft">
                       {rows.map((txn) => (
-                        <div key={txn.id}>
+                        <div key={txn.id} className={openId === txn.id ? 'rounded-lg bg-raised' : undefined}>
                           <button
                             type="button"
                             aria-expanded={openId === txn.id}
                             onClick={() => setOpenId(openId === txn.id ? null : txn.id)}
-                            className="grid min-h-14 w-full grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-3 rounded-md py-2 text-left hover:bg-raised sm:px-2"
+                            className="grid min-h-14 w-full grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-raised"
                           >
                             <CategoryIcon category={txn.category} income={txn.type.toLowerCase() === 'income'} />
                             <span className="min-w-0">
@@ -790,7 +783,7 @@ function TransactionsScreen({
                             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`h-4 w-4 text-muted transition-transform ${openId === txn.id ? 'rotate-180' : ''}`}><path d="M6 9l6 6 6-6" /></svg>
                           </button>
                           {openId === txn.id && (
-                            <div className="flex justify-end gap-2 pb-3 sm:px-2">
+                            <div className={`px-2 pb-3 pt-1 ${ITEM_ACTIONS}`}>
                               <button type="button" onClick={() => setEditing(txn)} className={SECONDARY_BUTTON}>Edit</button>
                               <button type="button" onClick={() => { setDeleteError(''); setDeleting(txn); }} className={DELETE_BUTTON}>Delete</button>
                             </div>
@@ -818,48 +811,6 @@ function TransactionsScreen({
         />
       )}
     </div>
-  );
-}
-
-function TransactionCalendar({ txns, selectedMonth, selectedDay, onSelect }: { txns: Transaction[]; selectedMonth: string; selectedDay: string; onSelect: (date: string) => void }) {
-  const money = useMoney();
-  const { grouping } = useContext(MoneyFormatContext);
-  const today = new Date();
-  const { year, month } = monthDateFromKey(selectedMonth);
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const blanks = Array.from({ length: new Date(year, month, 1).getDay() }, (_, i) => i);
-  const totals = txns.reduce<Record<string, Paise>>((acc, txn) => {
-    if (txn.type.toLowerCase() === 'expense') acc[txn.date] = (acc[txn.date] || 0) + toPaise(txn.amount);
-    return acc;
-  }, {});
-  return (
-    <aside className="rounded-xl border border-line bg-panel p-4">
-      <h2 className="mb-4 text-sm font-semibold text-muted">Filter by day</h2>
-      <div className="grid grid-cols-7 gap-1 text-center text-[13px] text-faint">
-        {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((day, index) => <div key={`${day}-${index}`}>{day}</div>)}
-      </div>
-      <div className="mt-2 grid grid-cols-7 gap-1">
-        {blanks.map((blank) => <div key={`blank-${blank}`} className="h-12" />)}
-        {Array.from({ length: daysInMonth }, (_, index) => index + 1).map((day) => {
-          const date = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-          const upcoming = new Date(`${date}T00:00:00`) > new Date(today.getFullYear(), today.getMonth(), today.getDate());
-          const total = totals[date] || 0;
-          return (
-            <button
-              key={date}
-              type="button"
-              disabled={upcoming}
-              onClick={() => onSelect(selectedDay === date ? '' : date)}
-              aria-label={`${date}${total ? `, expenses ${money(total)}` : ', no expenses'}${selectedDay === date ? ', selected' : ''}`}
-              className={`min-h-12 rounded border p-1 text-left text-[10px] transition-colors disabled:cursor-not-allowed disabled:opacity-30 ${selectedDay === date ? 'border-accent bg-accent-tint' : 'border-line hover:border-ink'}`}
-            >
-              <span className="block text-ink">{day}</span>
-              {total > 0 && <span className="block truncate text-right text-danger-soft">{compactPaise(total, grouping)}</span>}
-            </button>
-          );
-        })}
-      </div>
-    </aside>
   );
 }
 
@@ -941,7 +892,7 @@ function StatePanel({ title, subtitle, action, onAction }: { title: string; subt
   );
 }
 
-function DataScreen({ accountEmail, identityVerified, onExport }: { accountEmail?: string; identityVerified: boolean; onExport?: (kind: ExportKind) => Promise<Blob> }) {
+function DataScreen({ accountEmail, selectedMonth, identityVerified, onExport }: { accountEmail?: string; selectedMonth: string; identityVerified: boolean; onExport?: (kind: ExportKind) => Promise<Blob> }) {
   // Exports come from the server and contain every transaction (BUG-009);
   // the dashboard itself only holds the viewed month.
   const [busy, setBusy] = useState<ExportKind | null>(null);
@@ -963,11 +914,11 @@ function DataScreen({ accountEmail, identityVerified, onExport }: { accountEmail
   return (
     <section className="rounded-xl border border-line bg-panel p-6">
       <h2 className="text-sm font-semibold text-muted">Data operations</h2>
-      <p className="mt-3 text-sm text-muted">Exports include every transaction in {accountEmail || 'this account'}, not only the month on screen. Keep them somewhere safe: they cannot be loaded back into Trakoria yet.</p>
+      <p className="mt-3 text-sm text-muted">Exports include every transaction in {accountEmail || 'this account'}, from every month. Keep them somewhere safe: they cannot be loaded back into Trakoria yet.</p>
       {exportError && <div role="alert" className="mt-3 text-xs text-danger">{exportError}</div>}
       <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <button disabled={disabled} onClick={() => void runExport('csv')} className="rounded-md border border-line-strong p-4 text-left disabled:opacity-40"><span className="block text-sm font-bold text-bright">{busy === 'csv' ? 'Exporting...' : 'CSV'}</span><span className="text-xs text-muted">All transactions, spreadsheet-friendly</span></button>
-        <button disabled={disabled} onClick={() => void runExport('json')} className="rounded-md border border-line-strong p-4 text-left disabled:opacity-40"><span className="block text-sm font-bold text-bright">{busy === 'json' ? 'Exporting...' : 'JSON'}</span><span className="text-xs text-muted">All transactions and budgets</span></button>
+        <button disabled={disabled} onClick={() => void runExport('json')} className="rounded-md border border-line-strong p-4 text-left disabled:opacity-40"><span className="block text-sm font-bold text-bright">{busy === 'json' ? 'Exporting...' : 'JSON'}</span><span className="text-xs text-muted">All transactions and budgets, with budget figures for {monthLabel(selectedMonth)}</span></button>
         <div className="rounded-md border border-line-strong p-4"><span className="block text-sm font-bold text-bright">Status</span><span className="text-xs text-muted">{identityVerified ? 'Signed in and ready to export' : 'Account access unavailable'}</span></div>
       </div>
     </section>
@@ -1038,8 +989,10 @@ export default function DashboardPage({
   const budgets = config.budgetItems || [];
   const monthTxns = useMemo(() => txns.filter((txn) => isSameMonth(txn.date, selectedMonth)), [selectedMonth, txns]);
 
-  // Never present missing data as zeros. Data, Settings and Help do not show the month.
-  const waitingForMonth = !dataReady && !['data', 'settings', 'help'].includes(screen);
+  // Data, Settings and Help do not show the month, so they neither offer it nor wait for it.
+  const showsMonth = !['data', 'settings', 'help'].includes(screen);
+  // Never present missing data as zeros.
+  const waitingForMonth = !dataReady && showsMonth;
 
   const addTransaction = async (transaction: TransactionInput) => {
     const result = await onAddTransaction(transaction);
@@ -1054,7 +1007,7 @@ export default function DashboardPage({
         <Sidebar preview={preview} newRelease={newRelease} active={screen} email={accountEmail} onNavigate={navigate} onOpenSettings={openSettings} onLogout={onLogout} />
         <main className="min-w-0 flex-1 px-4 pb-28 pt-5 md:px-8 lg:pb-10">
           {preview && <PreviewBanner screen={screen} />}
-          <TopBar screen={screen} selectedMonth={selectedMonth} onMonthChange={setSelectedMonth} onAdd={() => setAddOpen(true)} />
+          <TopBar screen={screen} showMonth={showsMonth} selectedMonth={selectedMonth} onMonthChange={setSelectedMonth} onAdd={() => setAddOpen(true)} />
           <SyncNotice error={financialError} reconnecting={reconnecting} showingData={dataReady} onRetry={() => void onRetryLoad()} />
           <EntryFailureNotice message={entryFailure} onDismiss={() => setEntryFailure(null)} />
           <div className="mt-5">
@@ -1088,7 +1041,7 @@ export default function DashboardPage({
               />
             )}
             {screen === 'insights' && <InsightsScreen txns={monthTxns} budgets={budgets} selectedMonth={selectedMonth} loadMonth={loadMonth} onOpen={navigate} />}
-            {screen === 'data' && <DataScreen accountEmail={accountEmail} identityVerified={identityVerified} onExport={onExport} />}
+            {screen === 'data' && <DataScreen accountEmail={accountEmail} selectedMonth={selectedMonth} identityVerified={identityVerified} onExport={onExport} />}
             {screen === 'help' && <HelpScreen preview={preview} newRelease={newRelease} accountEmail={accountEmail} topic={helpTopic} onOpen={openPage} onBack={overlay.back} onOpenData={() => navigate('data')} />}
             {screen === 'settings' && <MoreScreens preview={preview} newRelease={newRelease} onOpen={navigate} />}
             {screen === 'settings' && (

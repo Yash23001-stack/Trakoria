@@ -40,6 +40,10 @@
   --color-notice-tint: var(--notice-tint);
   --color-notice-line: var(--notice-line);
   --color-income: var(--income);
+  /* How much was spent on a day in the calendar. Text on them is ink. */
+  --color-heat-1: var(--heat-1);
+  --color-heat-2: var(--heat-2);
+  --color-heat-3: var(--heat-3);
   --color-shade: var(--shade);
   --color-bar: var(--bar);
   --color-bar-dim: var(--bar-dim);
@@ -89,6 +93,9 @@
   --notice-tint: #1A160E;
   --notice-line: #5A4A20;
   --income: #7DD3FC;
+  --heat-1: #2A1E20;
+  --heat-2: #45292A;
+  --heat-3: #6A3835;
 
   /* Shadow under an open list */
   --shade: rgb(0 0 0 / 0.7);
@@ -140,6 +147,9 @@
   --notice-tint: #FAF0D7;
   --notice-line: #D9BC78;
   --income: #075E8C;
+  --heat-1: #F6E4DF;
+  --heat-2: #EDC9C3;
+  --heat-3: #E0A69F;
 
   --bar: #4B5058;
   --bar-dim: #8B8F96;

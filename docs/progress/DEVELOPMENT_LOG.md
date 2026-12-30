@@ -3514,3 +3514,24 @@ Requested by the owner. On `dev` over `eb22c33`, uncommitted. Frontend only; no 
 - **Same rules:** 80% used is still the limit for "at risk". Pace and coverage come from `budgetPace.ts`, so Insights and Budgets cannot disagree.
 - **Tests:** `InsightDetails.test.tsx` is new.
 - **Not run:** a real account, a real phone, a screen reader.
+
+## 2026-12-30 - Month selector only where it matters; stuck calendar day
+
+Requested by the owner. On `dev` over `6e056dd`, uncommitted, after v3.1.2 went live. No version number or release note yet. Frontend only; no dependency, API, database or calculation change.
+
+- **Month selector:** hidden on Data, Settings and Help & feedback. It stays on Overview, Transactions, Budgets and Insights. The chosen month is kept in `App.tsx`, so it is the same after visiting the other screens.
+- **Data:** exports always hold every month, so the selector suggested a filter that does not exist. The budget figures inside the JSON backup are for the chosen month, so its button now names that month.
+- **Calendar fix:** a day chosen in one month stayed active in the next one and hid every entry, with no day marked. It now applies in its own month only, and is back when that month is.
+- **Tests:** `MonthSelector.test.tsx` is new.
+- **Not run:** a real account, a real phone, a screen reader.
+
+## 2026-12-30 - Calendar look, month list, Edit and Delete
+
+Requested by the owner. On `dev` over `b0b6593`, uncommitted. No version number or release note yet. Frontend only; no dependency, API, database or calculation change.
+
+- **Calendar** (`components/TransactionCalendar.tsx`, moved out of `DashboardPage.tsx`): days with entries are filled, empty days are plain, today has a green ring and the chosen day is solid green. A dot marks income, which was not shown before. A day ahead can be chosen when it has an entry. The panel is as tall as the calendar, and stays in view beside a long list on wide screens.
+- **Calendar, second step:** three shades show the lighter and heavier spending days, by rank so that one large expense does not flatten the rest. Under the days: spent, income and days without spending for the month, or the same for the chosen day with "Show all days". New colours `heat-1` to `heat-3` in both themes.
+- **Month list** (`components/ui/MonthPicker.tsx`): replaces the browser's own list. Twelve months at a time, a step by year, and "Go to this month". `monthKeysAround` is gone with the old list.
+- **Edit and Delete:** the same size, inside the open entry; half the width each on phones. Budgets use the same row (`ITEM_ACTIONS` in `utils/styles.ts`).
+- **Tests:** added to `MonthSelector.test.tsx`; two colour pairs added to the contrast test.
+- **Not run:** a real account, a real phone, a screen reader.
