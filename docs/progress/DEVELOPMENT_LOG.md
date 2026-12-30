@@ -3482,3 +3482,25 @@ Requested by the owner. On `dev` over `4bae4f1`, uncommitted, not released. Fron
 - **Phones:** unchanged; Log out is under More, Session.
 - **Tests:** `AccountMenu.test.tsx` is new; two tests now look for Log out inside the page, because the sidebar has one too.
 - **Not run:** a real account, a real phone, a screen reader.
+
+## 2026-12-30 - Transactions polish (v3.1.2)
+
+Requested by the owner. On `dev` over `8f2621f`, uncommitted, not released. Frontend only; no dependency, API or database change.
+
+- **Days:** the list and the chosen-day chip say "Mon, 28 Dec" instead of `2026-12-28`. Searching "28 dec" works; the old form still works too.
+- **Icons:** each default category has its own line icon (`CategoryIcon.tsx`); a user's own category gets a tag. Hidden from screen readers, because the category is written next to it.
+- **Filters:** on phones type, category and dates share one line, with short names while nothing is chosen. Their lists open wider than the filter. The search field has a magnifier instead of `>`.
+- **Tests:** `TransactionsPolish.test.tsx` is new.
+- **Not run:** a real account, a real phone, a screen reader.
+
+## 2026-12-30 - Same buttons everywhere, release numbers (v3.1.2)
+
+Requested by the owner. On `dev` over `8f2621f`, uncommitted, together with the Transactions polish. Frontend only; no dependency, API, sign-in rule or database change.
+
+- **Green square:** the entry form opens with the amount focused, and the focus rule drew a square ring around the bare field inside its rounded box. Fields now show focus with a stronger edge on the whole box. Buttons and links keep the green ring for keyboard users.
+- **Buttons and fields:** `utils/styles.ts` holds the only styles: main, secondary, delete, danger, field, and the row under a form. In every form Cancel comes before the main action, and on phones they share the width. "Cancel Esc" is now "Cancel"; Escape still closes dialogs. Budgets say "Save changes" like transactions.
+- **Sign-in, age question, recovery, not-found page:** rounded, with the green main button of the app.
+- **Editing an entry:** the amount shows the currency, as when adding one.
+- **Release numbers:** older releases had none. By their size: 19 Dec is 2.0.0, 20 Dec is 2.0.1, 25 Dec is 3.0.0 and 28 Dec is 3.1.0. A test wants a number on every release, in falling order. Documents of v3.1.1 keep their name: they are records of that release.
+- **Tests:** `consistentButtons.test.ts` is new and fails when a screen writes its own filled button.
+- **Not run:** a real account, a real phone, a screen reader.

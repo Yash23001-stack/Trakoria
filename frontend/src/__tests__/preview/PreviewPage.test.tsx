@@ -128,14 +128,14 @@ describe('preview', () => {
     await user.click(screen.getByRole('button', { name: 'Budget category' }));
     await user.click(screen.getByRole('option', { name: 'rent' }));
     await user.type(screen.getByLabelText(/^amount/i), '20000');
-    await user.click(screen.getByRole('button', { name: 'Add Budget' }));
+    await user.click(screen.getByRole('button', { name: 'Add budget' }));
     const card = () => screen.getByRole('heading', { level: 3, name: 'rent' }).closest('article')!;
     await waitFor(() => expect(card()).toHaveTextContent('₹2,000 left'));
     await user.click(within(card()).getByRole('button', { name: 'Edit' }));
     const amount = screen.getByLabelText(/^amount/i);
     await user.clear(amount);
     await user.type(amount, '17000');
-    await user.click(screen.getByRole('button', { name: 'Update Budget' }));
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(card()).toHaveTextContent('₹1,000 over'));
     await user.click(within(card()).getByRole('button', { name: 'Delete' }));
     await user.click(screen.getByRole('button', { name: /delete budget/i }));

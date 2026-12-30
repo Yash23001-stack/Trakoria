@@ -1,6 +1,7 @@
 import { FormEvent, useState } from 'react';
 import { useAuth } from '../auth/useAuth';
 import { passwordFeedback, passwordMismatch } from '../utils/password';
+import { PRIMARY_BUTTON } from '../utils/styles';
 
 export default function PasswordRecoveryPage() {
   const { isPasswordRecovery, loading, session, signOut, updatePassword } = useAuth();
@@ -53,7 +54,7 @@ export default function PasswordRecoveryPage() {
 
   return (
     <div className="min-h-screen bg-void text-bright flex flex-col items-center justify-center p-4">
-      <section aria-labelledby="recovery-heading" className="w-full max-w-[26.5rem] border border-zinc-800 bg-card p-5 sm:p-8">
+      <section aria-labelledby="recovery-heading" className="w-full max-w-[26.5rem] rounded-xl border border-zinc-800 bg-card p-5 sm:p-8">
         <h1 id="recovery-heading" className="text-xl font-bold mb-3">
           Reset Password
         </h1>
@@ -63,7 +64,7 @@ export default function PasswordRecoveryPage() {
         ) : message ? (
           <div role="status" className="flex flex-col gap-3 text-emerald-400 text-[13px] text-center leading-5">
             <span>{message}</span>
-            <button type="button" onClick={returnToSignIn} className="bg-bright px-3 py-2 font-bold text-on-bright">
+            <button type="button" onClick={returnToSignIn} className={PRIMARY_BUTTON}>
               Return To Sign In
             </button>
           </div>
@@ -72,7 +73,7 @@ export default function PasswordRecoveryPage() {
             <p role="alert" className="text-red-500 text-xs leading-5 mb-5">
               Recovery link is missing, expired, or already used. Request a new password reset link.
             </p>
-            <button type="button" onClick={returnToSignIn} className="inline-block bg-bright text-on-bright font-bold text-sm py-3 px-4">
+            <button type="button" onClick={returnToSignIn} className={PRIMARY_BUTTON}>
               Return To Sign In
             </button>
           </>
@@ -85,14 +86,14 @@ export default function PasswordRecoveryPage() {
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
-                  className="bg-field border border-zinc-700 text-bright text-sm tracking-normal p-3 focus:outline-none focus:border-bright transition-colors flex-1 min-w-0"
+                  className="rounded-md bg-field border border-zinc-700 text-bright text-sm p-3 transition-colors rounded-r-none flex-1 min-w-0"
                   autoComplete="new-password"
                   aria-describedby="recovery-password-feedback"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((current) => !current)}
-                  className="border border-l-0 border-zinc-700 px-3 text-[13px] text-zinc-300"
+                  className="rounded-r-md border border-l-0 border-zinc-700 px-3 text-[13px] text-zinc-300"
                 >
                   {showPassword ? 'Hide' : 'Show'}
                 </button>
@@ -104,7 +105,7 @@ export default function PasswordRecoveryPage() {
                 type={showPassword ? 'text' : 'password'}
                 value={confirmation}
                 onChange={(event) => setConfirmation(event.target.value)}
-                className="bg-field border border-zinc-700 text-bright text-sm tracking-normal p-3 focus:outline-none focus:border-bright transition-colors"
+                className="rounded-md bg-field border border-zinc-700 text-bright text-sm p-3 transition-colors"
                 autoComplete="new-password"
               />
             </label>
@@ -120,7 +121,7 @@ export default function PasswordRecoveryPage() {
             <button
               type="submit"
               disabled={submitting || !canSubmit}
-              className="bg-bright text-on-bright font-bold text-sm py-3 mt-1 hover:bg-zinc-300 transition-colors disabled:opacity-50"
+              className={`mt-1 ${PRIMARY_BUTTON}`}
             >
               {submitting ? 'Updating...' : 'Update Password'}
             </button>

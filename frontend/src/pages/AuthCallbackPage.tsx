@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../auth/useAuth';
+import { PRIMARY_BUTTON } from '../utils/styles';
 
 function callbackErrorFromLocation(location: Location): string {
   const searchParams = new URLSearchParams(location.search);
@@ -46,7 +47,7 @@ export default function AuthCallbackPage({ redirectTo }: AuthCallbackPageProps) 
 
   return (
     <div className="min-h-screen bg-void text-bright flex flex-col items-center justify-center p-4">
-      <section aria-labelledby="callback-heading" className="w-full max-w-sm border border-zinc-800 bg-card p-8">
+      <section aria-labelledby="callback-heading" className="w-full max-w-sm rounded-xl border border-zinc-800 bg-card p-8">
         <h1 id="callback-heading" className="text-xl font-bold mb-3">
           Signing you in
         </h1>
@@ -55,7 +56,7 @@ export default function AuthCallbackPage({ redirectTo }: AuthCallbackPageProps) 
             <p role="alert" className="text-red-500 text-xs leading-5 mb-5">
               {message}
             </p>
-            <a href="/" onClick={event => { event.preventDefault(); redirectTo('/'); }} className="inline-block bg-bright text-on-bright font-bold text-sm py-3 px-4">
+            <a href="/" onClick={event => { event.preventDefault(); redirectTo('/'); }} className={PRIMARY_BUTTON}>
               Return To Sign In
             </a>
           </>

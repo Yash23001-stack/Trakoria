@@ -1,4 +1,4 @@
-// BUG-010: dialogs show "Cancel Esc", so Escape must actually close them.
+// BUG-010: Escape must close every dialog.
 import { render, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

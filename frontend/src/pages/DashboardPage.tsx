@@ -13,6 +13,7 @@ import { hasUnseenRelease, markReleaseSeen } from '../releases/releases';
 import { useViewStack } from '../hooks/useViewStack';
 import type { LegalDocument } from '../legal/types';
 import NewCategory from '../components/ui/NewCategory';
+import CategoryIcon from '../components/ui/CategoryIcon';
 import NavIcon from '../components/ui/NavIcon';
 import SyncNotice from '../components/ui/SyncNotice';
 import { ApiRequestError, isUnconfirmedWrite } from '../services/http';
@@ -34,9 +35,10 @@ import type { ExportKind } from '../services/api';
 import { UNIT_LABELS, explainPace, monthlyPace, outsideSpend, shownProjection } from '../utils/budgetPace';
 import { describeCashFlow } from '../utils/cashFlow';
 import { CategoriesContext, DEFAULT_CATEGORY_STORE, categoryNames, useCategoryStore, type CategoryStore } from '../utils/categories';
-import { currentMonthKey, monthDateFromKey, monthKeysAround, monthName, shiftMonthKey, todayISO } from '../utils/date';
+import { currentMonthKey, monthDateFromKey, monthKeysAround, monthName, shiftMonthKey, todayISO, weekdayLabel } from '../utils/date';
 import { compactPaise, parseMoneyInput, ratio, sumPaise, toPaise, type Paise } from '../utils/money';
 import { DEFAULT_MONEY_FORMAT, MoneyFormatContext, loadMoneyFormat, saveMoneyFormat, useMoney, type FormatMoney, type MoneyFormat } from '../utils/moneyFormat';
+import { ACTIONS, DANGER_BUTTON, DELETE_BUTTON, FIELD, PRIMARY_BUTTON, SECONDARY_BUTTON } from '../utils/styles';
 import { firstSection, type SettingsSection } from '../utils/settingsSections';
 import HelpScreen, { type HelpTopic } from './dashboard/HelpScreen';
 import InsightsScreen from './dashboard/InsightsScreen';
@@ -134,6 +136,9 @@ function parseSearch(query: string, txn: Transaction) {
   const below = normalized.match(/^below\s+(\d+(?:\.\d{1,2})?)$/);
   if (below) return toPaise(txn.amount) < toPaise(below[1]);
 
+  // A date the way the list shows it, such as "28 Dec".
+  if (/^\d{1,2} [a-z]/.test(normalized) && weekdayLabel(txn.date).toLowerCase().includes(` ${normalized}`)) return true;
+
   const haystack = `${txn.category} ${txn.note || ''} ${txn.date} ${txn.type}`.toLowerCase();
   return normalized.split(/\s+/).every((part) => haystack.includes(part));
 }
@@ -212,7 +217,7 @@ function TopBar({
         <p className="mt-1 text-xs text-muted">{new Date().toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short' })}</p>
       </div>
       <div className="flex items-center gap-2">
-        <div className="flex h-11 items-center rounded-md border border-line-strong bg-panel">
+        <div className="field-box flex h-11 items-center rounded-md border border-line-strong bg-panel">
         <button type="button" onClick={() => onMonthChange(shiftMonthKey(selectedMonth, -1))} aria-label="Previous month" className="h-full px-3 text-lg text-muted hover:text-bright">‹</button>
         <select
           value={selectedMonth}
@@ -229,7 +234,7 @@ function TopBar({
         <button
           type="button"
           onClick={onAdd}
-          className="hidden h-11 items-center rounded-md bg-accent px-4 text-sm font-bold text-on-accent md:flex"
+          className={`${PRIMARY_BUTTON} max-md:hidden`}
         >
           + Add
         </button>
@@ -282,6 +287,20 @@ function closedFormFailure(entry: TransactionInput, error: unknown, money: Forma
   return `Your last entry (${name}) was not saved. ${error instanceof Error ? error.message : 'Please add it again.'}`;
 }
 
+/** The currency stands inside the box, so the box shows the focus: see .field-box. */
+function AmountField({ value, onChange, autoFocus }: { value: string; onChange: (value: string) => void; autoFocus?: boolean }) {
+  const { currency } = useContext(MoneyFormatContext);
+  return (
+    <label className="flex flex-col gap-2 text-[13px] text-muted">
+      Amount
+      <span className="field-box flex items-center rounded-md border border-line-strong bg-field px-3">
+        <span className="text-sm text-muted">{currency.trim()}</span>
+        <input value={value} onChange={(event) => onChange(event.target.value)} type="number" min="0" step="0.01" className="h-[42px] min-w-0 flex-1 bg-transparent px-2 text-sm text-bright" autoFocus={autoFocus} />
+      </span>
+    </label>
+  );
+}
+
 function AddTransactionDialog({
   open,
   budgets,
@@ -297,7 +316,6 @@ function AddTransactionDialog({
   onFailedAfterClose: (message: string) => void;
 }) {
   const money = useMoney();
-  const { currency } = useContext(MoneyFormatContext);
   const [type, setType] = useState<TransactionType>('expense');
   const [amount, setAmount] = useState('');
   const [chosen, setCategory] = useState('');
@@ -374,8 +392,8 @@ function AddTransactionDialog({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="add-transaction-title">
-      <form onSubmit={save} className="max-h-full w-full max-w-xl overflow-y-auto rounded-lg border border-line-strong bg-panel p-5 shadow-2xl" noValidate>
-        <div className="mb-5 flex items-center justify-between">
+      <form onSubmit={save} className="max-h-full w-full max-w-xl overflow-y-auto rounded-xl border border-line-strong bg-panel p-5 shadow-2xl" noValidate>
+        <div className="mb-5 flex">
           <div className="grid grid-cols-2 rounded-md border border-line-strong p-1">
             {(['expense', 'income'] as TransactionType[]).map((option) => (
               <button
@@ -391,20 +409,13 @@ function AddTransactionDialog({
               </button>
             ))}
           </div>
-          <button type="button" onClick={close} className="min-h-11 px-2 text-sm text-muted">Cancel<span className="hidden lg:inline"> Esc</span></button>
         </div>
         <h2 id="add-transaction-title" className="sr-only">Add transaction</h2>
         <div className="grid gap-4 md:grid-cols-2">
-          <label className="flex flex-col gap-2 text-[13px] text-muted">
-            Amount
-            <span className="flex items-center rounded-md border border-line-strong bg-field px-3">
-              <span className="text-faint">{currency.trim()}</span>
-              <input value={amount} onChange={(event) => setAmount(event.target.value)} type="number" min="0" step="0.01" className="h-12 min-w-0 flex-1 bg-transparent px-2 text-lg text-bright outline-none" autoFocus />
-            </span>
-          </label>
+          <AmountField value={amount} onChange={setAmount} autoFocus />
           <label className="flex flex-col gap-2 text-[13px] text-muted">
             Date
-            <input value={date} onChange={(event) => setDate(event.target.value)} type="date" className="h-12 rounded-md border border-line-strong bg-field px-3 text-bright outline-none" />
+            <input value={date} onChange={(event) => setDate(event.target.value)} type="date" className={FIELD} />
           </label>
         </div>
         <div className="mt-4">
@@ -433,16 +444,17 @@ function AddTransactionDialog({
         </div>
         <label className="mt-4 flex flex-col gap-2 text-[13px] text-muted">
           Note · optional
-          <input value={note} onChange={(event) => setNote(event.target.value)} className="h-12 rounded-md border border-line-strong bg-field px-3 text-bright outline-none" placeholder="Dinner, salary, train..." />
+          <input value={note} onChange={(event) => setNote(event.target.value)} className={FIELD} placeholder="Dinner, salary, train..." />
         </label>
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-          <label className="flex items-center gap-2 text-xs text-muted">
+        <div className="mt-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <label className="flex min-h-11 items-center gap-2 text-[13px] text-muted">
             <input type="checkbox" checked={keepOpen} onChange={(event) => setKeepOpen(event.target.checked)} />
             Keep open to add another
           </label>
-          <button disabled={saving} className="rounded-md bg-accent px-5 py-3 text-sm font-bold text-on-accent disabled:opacity-60">
-            {saving ? 'Saving...' : 'Save Entry'}
-          </button>
+          <div className={ACTIONS}>
+            <button type="button" onClick={close} className={SECONDARY_BUTTON}>Cancel</button>
+            <button disabled={saving} className={PRIMARY_BUTTON}>{saving ? 'Saving...' : 'Save entry'}</button>
+          </div>
         </div>
         {error && <div role="alert" className="mt-4 text-xs text-danger">{error}</div>}
       </form>
@@ -653,16 +665,16 @@ function TransactionsScreen({
 
   const categories = useMemo(() => Array.from(new Set(txns.map((txn) => txn.category))).sort(), [txns]);
   const typeOptions: SelectOption<'all' | TransactionType>[] = [
-    { value: 'all', label: 'All types' },
+    { value: 'all', label: 'All types', short: 'Type' },
     { value: 'expense', label: 'Expense' },
     { value: 'income', label: 'Income' },
   ];
   const categoryOptions = useMemo<SelectOption<string>[]>(() => [
-    { value: 'all', label: 'All categories' },
+    { value: 'all', label: 'All categories', short: 'Category' },
     ...categories.map((cat) => ({ value: cat, label: cat })),
   ], [categories]);
   const dateOptions: SelectOption<DateFilter>[] = [
-    { value: 'month', label: 'Whole month' },
+    { value: 'month', label: 'Whole month', short: 'Dates' },
     { value: 'week', label: 'Last 7 days' },
     { value: 'today', label: 'Today' },
   ];
@@ -688,7 +700,7 @@ function TransactionsScreen({
     search && `Search: ${search}`,
     type !== 'all' && type,
     category !== 'all' && category,
-    selectedDay && selectedDay,
+    selectedDay && weekdayLabel(selectedDay),
     dateFilter !== 'month' && dateOptions.find(({ value }) => value === dateFilter)?.label,
   ].filter((chip): chip is string => Boolean(chip));
   const groups = groupedByDay(filtered);
@@ -726,20 +738,20 @@ function TransactionsScreen({
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
       <section className="rounded-xl border border-line bg-panel">
         <div className="border-b border-line p-4">
-          <div className="grid gap-3 sm:grid-cols-3">
-            <label className="flex h-11 items-center gap-2 rounded-md border border-line-strong bg-field px-3 sm:col-span-3">
-              <span className="font-bold text-accent">&gt;</span>
-              <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search transactions, above 500" className="h-11 min-w-0 flex-1 bg-transparent text-sm text-bright outline-none placeholder:text-faint" />
+          <div className="grid grid-cols-[1fr_1.3fr_1fr] gap-2 sm:grid-cols-3 sm:gap-3">
+            <label className="field-box col-span-3 flex h-11 items-center gap-2 rounded-md border border-line-strong bg-field px-3">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="h-4 w-4 shrink-0 text-muted"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4" /></svg>
+              <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search transactions, above 500" className="h-11 min-w-0 flex-1 bg-transparent text-sm text-bright placeholder:text-faint" />
             </label>
             <FilterDropdown label="Transaction type" value={type} options={typeOptions} onChange={setType} />
             <FilterDropdown label="Transaction category" value={category} options={categoryOptions} onChange={setCategory} />
-            <FilterDropdown label="Date range" value={dateFilter} options={dateOptions} onChange={setDateFilter} />
+            <FilterDropdown label="Date range" value={dateFilter} options={dateOptions} onChange={setDateFilter} align="right" />
           </div>
           {activeChips.length > 0 && (
             <div className="mt-3 flex flex-wrap items-center gap-2 text-[13px]">
               <span className="text-faint">Active:</span>
               {activeChips.map((chip) => <span key={chip} className="rounded-full border border-line-strong px-3 py-1 text-ink first-letter:uppercase">{chip}</span>)}
-              <button onClick={clearFilters} className="text-accent">Clear all</button>
+              <button type="button" onClick={clearFilters} className="min-h-11 px-2 text-accent">Clear all</button>
             </div>
           )}
         </div>
@@ -756,9 +768,9 @@ function TransactionsScreen({
                 const dayIncome = sumPaise(rows.filter((txn) => txn.type.toLowerCase() === 'income').map((txn) => txn.amount));
                 return (
                   <div key={date}>
-                    <div className="mb-2 flex items-center justify-between border-b border-line pb-2 text-[13px] text-muted">
-                      <span>{date}</span>
-                      <span>Spent {money(dayExpense)} · Income {money(dayIncome)}</span>
+                    <div className="mb-2 flex items-center justify-between gap-3 border-b border-line pb-2 text-[13px] text-muted">
+                      <h2 className="shrink-0 font-semibold text-ink"><time dateTime={date}>{weekdayLabel(date)}</time></h2>
+                      <span className="text-right">Spent {money(dayExpense)} · Income {money(dayIncome)}</span>
                     </div>
                     <div className="divide-y divide-line-soft">
                       {rows.map((txn) => (
@@ -767,8 +779,9 @@ function TransactionsScreen({
                             type="button"
                             aria-expanded={openId === txn.id}
                             onClick={() => setOpenId(openId === txn.id ? null : txn.id)}
-                            className="grid min-h-14 w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 rounded-md py-2 text-left hover:bg-raised sm:px-2"
+                            className="grid min-h-14 w-full grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-3 rounded-md py-2 text-left hover:bg-raised sm:px-2"
                           >
+                            <CategoryIcon category={txn.category} income={txn.type.toLowerCase() === 'income'} />
                             <span className="min-w-0">
                               <span className="block break-words text-sm text-ink first-letter:uppercase">{txn.note || txn.category}</span>
                               <span className="mt-0.5 block text-[13px] text-muted first-letter:uppercase">{txn.category}</span>
@@ -778,8 +791,8 @@ function TransactionsScreen({
                           </button>
                           {openId === txn.id && (
                             <div className="flex justify-end gap-2 pb-3 sm:px-2">
-                              <button type="button" onClick={() => setEditing(txn)} className="min-h-11 rounded-md border border-line-strong px-5 text-sm text-ink hover:text-bright">Edit</button>
-                              <button type="button" onClick={() => { setDeleteError(''); setDeleting(txn); }} className="min-h-11 rounded-md border border-danger-line px-5 text-sm text-danger">Delete</button>
+                              <button type="button" onClick={() => setEditing(txn)} className={SECONDARY_BUTTON}>Edit</button>
+                              <button type="button" onClick={() => { setDeleteError(''); setDeleting(txn); }} className={DELETE_BUTTON}>Delete</button>
                             </div>
                           )}
                         </div>
@@ -882,18 +895,18 @@ function EditTransactionDialog({ transaction, onClose, onSave }: { transaction: 
   };
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="edit-title">
-      <form onSubmit={submit} className="max-h-full w-full max-w-lg overflow-y-auto rounded-lg border border-line-strong bg-panel p-5" noValidate>
+      <form onSubmit={submit} className="max-h-full w-full max-w-lg overflow-y-auto rounded-xl border border-line-strong bg-panel p-5" noValidate>
         <h2 id="edit-title" className="mb-4 text-lg font-bold text-bright">Edit transaction</h2>
-        <div className="grid gap-3 md:grid-cols-2">
-          <label className="text-[13px] text-muted">Amount<input value={amount} onChange={(e) => setAmount(e.target.value)} type="number" min="0" step="0.01" className="mt-2 h-11 w-full rounded border border-line-strong bg-field px-3 text-bright" /></label>
-          <label className="text-[13px] text-muted">Date<input value={date} onChange={(e) => setDate(e.target.value)} type="date" className="mt-2 h-11 w-full rounded border border-line-strong bg-field px-3 text-bright" /></label>
-          <label className="text-[13px] text-muted">Category<select value={category} onChange={(e) => setCategory(e.target.value)} className="mt-2 h-11 w-full rounded border border-line-strong bg-field px-3 capitalize text-bright">{categoryNames(categories, transaction.type, transaction.category).map((cat) => <option key={cat}>{cat}</option>)}</select></label>
-          <label className="text-[13px] text-muted">Note<input value={note} onChange={(e) => setNote(e.target.value)} className="mt-2 h-11 w-full rounded border border-line-strong bg-field px-3 text-bright" /></label>
+        <div className="grid gap-4 md:grid-cols-2">
+          <AmountField value={amount} onChange={setAmount} />
+          <label className="flex flex-col gap-2 text-[13px] text-muted">Date<input value={date} onChange={(e) => setDate(e.target.value)} type="date" className={FIELD} /></label>
+          <label className="flex flex-col gap-2 text-[13px] text-muted">Category<select value={category} onChange={(e) => setCategory(e.target.value)} className={`${FIELD} capitalize`}>{categoryNames(categories, transaction.type, transaction.category).map((cat) => <option key={cat}>{cat}</option>)}</select></label>
+          <label className="flex flex-col gap-2 text-[13px] text-muted">Note · optional<input value={note} onChange={(e) => setNote(e.target.value)} className={FIELD} /></label>
         </div>
         {error && <div role="alert" className="mt-4 text-xs text-danger">{error}</div>}
-        <div className="mt-5 flex justify-end gap-3">
-          <button type="button" onClick={onClose} className="min-h-11 rounded border border-line-strong px-4 text-sm text-muted">Cancel<span className="hidden lg:inline"> Esc</span></button>
-          <button disabled={saving} className="min-h-11 rounded bg-accent px-4 py-2 text-sm font-bold text-on-accent">{saving ? 'Saving...' : 'Save changes'}</button>
+        <div className={`mt-5 ${ACTIONS}`}>
+          <button type="button" onClick={onClose} className={SECONDARY_BUTTON}>Cancel</button>
+          <button disabled={saving} className={PRIMARY_BUTTON}>{saving ? 'Saving...' : 'Save changes'}</button>
         </div>
       </form>
     </div>
@@ -904,14 +917,14 @@ function ConfirmDialog({ title, body, error, busy, onCancel, onConfirm }: { titl
   useEscapeToClose(true, onCancel);
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
-      <div className="w-full max-w-md rounded-lg border border-line-strong bg-panel p-5">
+      <div className="w-full max-w-md rounded-xl border border-line-strong bg-panel p-5">
         <h2 id="confirm-title" className="text-lg font-bold text-bright">{title}</h2>
         <p className="mt-2 text-sm text-muted">{body}</p>
         <p className="mt-4 text-sm text-muted">It will also be removed from your budget totals. This cannot be undone.</p>
         {error && <div role="alert" className="mt-4 text-xs text-danger">{error}</div>}
-        <div className="mt-5 flex justify-end gap-3">
-          <button type="button" disabled={busy} onClick={onCancel} className="min-h-11 rounded border border-line-strong px-4 text-sm text-muted">Cancel<span className="hidden lg:inline"> Esc</span></button>
-          <button type="button" disabled={busy} onClick={onConfirm} className="min-h-11 rounded bg-danger px-4 text-sm font-bold text-on-bright disabled:opacity-60">{busy ? 'Deleting...' : 'Delete'}</button>
+        <div className={`mt-5 ${ACTIONS}`}>
+          <button type="button" disabled={busy} onClick={onCancel} className={SECONDARY_BUTTON}>Cancel</button>
+          <button type="button" disabled={busy} onClick={onConfirm} className={DANGER_BUTTON}>{busy ? 'Deleting...' : 'Delete'}</button>
         </div>
       </div>
     </div>
@@ -923,7 +936,7 @@ function StatePanel({ title, subtitle, action, onAction }: { title: string; subt
     <div className="rounded-lg border border-dashed border-line-strong p-8 text-center">
       <h2 className="text-lg font-bold text-ink">{title}</h2>
       <p className="mx-auto mt-2 max-w-lg text-sm text-muted">{subtitle}</p>
-      {action && onAction && <button onClick={onAction} className="mt-5 rounded-md border border-accent px-4 py-2 text-sm font-bold text-accent">{action}</button>}
+      {action && onAction && <button type="button" onClick={onAction} className={`mt-5 ${SECONDARY_BUTTON}`}>{action}</button>}
     </div>
   );
 }

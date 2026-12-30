@@ -61,3 +61,10 @@ export function dayLabel(date: string): string {
   if (!/^\d{4}-(0[1-9]|1[0-2])-\d{2}(T|$)/.test(date)) return date;
   return `${Number(date.slice(8, 10))} ${monthName(date.slice(0, 7), 'short')} ${date.slice(0, 4)}`;
 }
+
+/** "Mon, 28 Dec" for a YYYY-MM-DD date; for lists where the month and year are already chosen. */
+export function weekdayLabel(date: string): string {
+  const [year, month, day] = date.split('-').map(Number);
+  const weekday = new Date(year, month - 1, day).toLocaleString('en-IN', { weekday: 'short' });
+  return `${weekday}, ${day} ${monthName(date.slice(0, 7), 'short')}`;
+}

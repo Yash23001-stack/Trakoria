@@ -1,4 +1,5 @@
 import type { Screen } from '../pages/DashboardPage';
+import { PRIMARY_BUTTON } from '../utils/styles';
 
 const TIPS: Partial<Record<Screen, string>> = {
   overview: 'The first line compares what you earned with everything you spent. Budget remaining only looks at the limits you set.',
@@ -18,7 +19,7 @@ export default function PreviewBanner({ screen }: { screen: Screen }) {
           <p className="mt-1 text-xs leading-5 text-muted">All entries and amounts here are invented. What you change stays on this page and is never sent.</p>
         </div>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          <a href="/signup" className="inline-flex min-h-11 items-center rounded-md bg-accent px-4 text-sm font-bold text-on-accent">Create your account</a>
+          <a href="/signup" className={PRIMARY_BUTTON}>Create your account</a>
           <a href="/" className="inline-flex min-h-11 items-center text-xs text-accent underline">Back to sign in</a>
         </div>
       </div>

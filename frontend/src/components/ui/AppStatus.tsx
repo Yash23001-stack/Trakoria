@@ -1,5 +1,6 @@
 import { useNewVersion } from '../../pwa/newVersion';
 import { useOnline } from '../../pwa/useOnline';
+import { PRIMARY_BUTTON } from '../../utils/styles';
 
 /** App-wide notices. They stay below open forms and never change what is on screen. */
 export default function AppStatus({ onUpdate = () => window.location.reload() }: { onUpdate?: () => void }) {
@@ -15,7 +16,7 @@ export default function AppStatus({ onUpdate = () => window.location.reload() }:
       {online && newVersion && (
         <div className="flex items-center justify-between gap-3 border-b border-line bg-panel px-4 py-2 text-ink">
           <span>New version available. Finish any open entry first.</span>
-          <button type="button" onClick={onUpdate} className="h-11 shrink-0 rounded-md bg-accent px-4 font-bold text-on-accent">Update</button>
+          <button type="button" onClick={onUpdate} className={`shrink-0 ${PRIMARY_BUTTON}`}>Update</button>
         </div>
       )}
     </div>

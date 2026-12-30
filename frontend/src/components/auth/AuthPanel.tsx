@@ -12,6 +12,7 @@ import { SIGN_UP_PATH } from '../../routes';
 import { ABOUT_TEXT, ABOUT_TITLE } from '../../seo/pages';
 import { APP_VERSION } from '../../utils/feedback';
 import { MIN_PASSWORD_LENGTH, passwordFeedback, passwordMismatch } from '../../utils/password';
+import { PRIMARY_BUTTON, SECONDARY_BUTTON } from '../../utils/styles';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -158,7 +159,7 @@ export default function AuthPanel() {
     <div className="min-h-screen bg-void text-bright flex flex-col items-center justify-center p-4 selection:bg-bright selection:text-on-bright">
       <section
         aria-labelledby="auth-heading"
-        className="w-full max-w-[26.5rem] border border-zinc-800 bg-card p-5 sm:p-8 relative overflow-hidden shadow-[0_0_40px_rgba(255,255,255,0.04)]"
+        className="w-full max-w-[26.5rem] rounded-xl border border-zinc-800 bg-card p-5 sm:p-8 relative overflow-hidden shadow-[0_0_40px_rgba(255,255,255,0.04)]"
       >
         <div className="absolute top-0 left-0 w-full h-[2px] bg-bright/10 animate-[scan_4s_linear_infinite]" />
 
@@ -168,7 +169,7 @@ export default function AuthPanel() {
         {isForgot ? (
           <p className="mb-5 text-sm leading-6 text-zinc-300">Enter your email to get a link for a new password.</p>
         ) : (
-          <div className="grid grid-cols-2 border border-zinc-800 mb-5" role="tablist" aria-label="Authentication mode">
+          <div className="grid grid-cols-2 gap-1 rounded-md border border-zinc-800 p-1 mb-5" role="tablist" aria-label="Authentication mode">
             {([['signin', 'Sign In'], ['signup', 'Sign Up']] as const).map(([value, label]) => (
               <button
                 key={value}
@@ -176,7 +177,7 @@ export default function AuthPanel() {
                 role="tab"
                 disabled={submitting}
                 aria-selected={mode === value}
-                className={`min-h-11 text-sm ${mode === value ? 'bg-bright text-on-bright' : 'text-zinc-400 hover:text-bright'}`}
+                className={`min-h-11 rounded text-sm ${mode === value ? 'bg-bright text-on-bright' : 'text-zinc-400 hover:text-bright'}`}
                 onClick={() => switchTo(value)}
               >
                 {label}
@@ -193,7 +194,7 @@ export default function AuthPanel() {
               type="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              className="bg-field border border-zinc-700 text-bright text-sm normal-case tracking-normal p-3 focus:outline-none focus:border-bright transition-colors"
+              className="rounded-md bg-field border border-zinc-700 text-bright text-sm p-3 transition-colors"
               autoComplete="email"
               disabled={disabled}
               required
@@ -209,7 +210,7 @@ export default function AuthPanel() {
                     type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
-                    className="bg-field border border-zinc-700 text-bright text-sm tracking-normal p-3 focus:outline-none focus:border-bright transition-colors flex-1 min-w-0"
+                    className="rounded-md bg-field border border-zinc-700 text-bright text-sm p-3 transition-colors rounded-r-none flex-1 min-w-0"
                     autoComplete={isSignup ? 'new-password' : 'current-password'}
                     disabled={disabled}
                     minLength={MIN_PASSWORD_LENGTH}
@@ -219,7 +220,7 @@ export default function AuthPanel() {
                   <button
                     type="button"
                     onClick={() => setShowPassword((current) => !current)}
-                    className="border border-l-0 border-zinc-700 px-3 text-[13px] text-zinc-300"
+                    className="rounded-r-md border border-l-0 border-zinc-700 px-3 text-[13px] text-zinc-300"
                     disabled={disabled}
                   >
                     {showPassword ? 'Hide' : 'Show'}
@@ -241,7 +242,7 @@ export default function AuthPanel() {
                     type={showPassword ? 'text' : 'password'}
                     value={confirmPassword}
                     onChange={(event) => setConfirmPassword(event.target.value)}
-                    className="bg-field border border-zinc-700 text-bright text-sm tracking-normal p-3 focus:outline-none focus:border-bright transition-colors"
+                    className="rounded-md bg-field border border-zinc-700 text-bright text-sm p-3 transition-colors"
                     autoComplete="new-password"
                     disabled={disabled}
                     required
@@ -274,7 +275,7 @@ export default function AuthPanel() {
           <button
             type="submit"
             disabled={disabled}
-            className="bg-bright text-on-bright font-bold text-sm min-h-12 mt-1 hover:bg-zinc-300 transition-colors disabled:opacity-50"
+            className={`mt-1 ${PRIMARY_BUTTON}`}
           >
             {submitting ? 'Working...' : isForgot ? 'Send Recovery Link' : isSignup ? 'Create Account' : 'Sign In'}
           </button>
@@ -293,7 +294,7 @@ export default function AuthPanel() {
               type="button"
               disabled={disabled}
               onClick={handleGoogleSignIn}
-              className="min-h-11 w-full border border-zinc-700 text-bright font-bold text-sm hover:border-bright transition-colors disabled:opacity-50"
+              className={`w-full ${SECONDARY_BUTTON}`}
             >
               Continue With Google
             </button>

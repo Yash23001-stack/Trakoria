@@ -7,8 +7,8 @@ import history from './releases.json';
  * Only list what that release contains. Tests check the order, the version and the wording.
  */
 export type Release = {
-  /** Null for updates before v3.1.1, which had no version number. */
-  version: string | null;
+  /** Releases before v3.1.1 got their number afterwards, on 30 December 2026. */
+  version: string;
   /** Release day, YYYY-MM-DD. Null until it is known; the page then shows no date. */
   date: string | null;
   new: string[];

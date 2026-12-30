@@ -34,8 +34,10 @@ describe('release history', () => {
     const known = dates.filter((date): date is string => Boolean(date));
     for (const date of known) expect(new Date(`${date}T00:00:00Z`).toISOString().slice(0, 10)).toBe(date);
     expect(known).toEqual([...new Set(known)].sort().reverse());
-    const versions = RELEASES.flatMap(({ version: number }) => number ?? []);
+    const versions = RELEASES.map(({ version: number }) => number);
+    for (const number of versions) expect(number).toMatch(/^\d+\.\d+\.\d+$/);
     expect(new Set(versions).size).toBe(versions.length);
+    expect(versions).toEqual([...versions].sort((a, b) => b.localeCompare(a, 'en', { numeric: true })));
     const changes = RELEASES.flatMap((release) => [...release.new, ...release.improved, ...release.fixed]);
     expect(new Set(changes).size).toBe(changes.length);
   });

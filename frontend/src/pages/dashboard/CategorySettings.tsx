@@ -2,8 +2,8 @@ import { useState, type FormEvent } from 'react';
 import NewCategory from '../../components/ui/NewCategory';
 import type { TransactionType } from '../../types/transaction';
 import { MAX_CATEGORY_NAME, sortCategories, useCategoryStore, type Category } from '../../utils/categories';
+import { FIELD, PRIMARY_BUTTON, SECONDARY_BUTTON } from '../../utils/styles';
 
-const SMALL_BUTTON = 'min-h-9 rounded-md border border-line-strong px-3 text-[13px] text-muted hover:text-bright disabled:opacity-50';
 
 function CategoryRow({ category }: { category: Category }) {
   const { rename, setHidden, editable } = useCategoryStore();
@@ -35,9 +35,9 @@ function CategoryRow({ category }: { category: Category }) {
     <li className="py-3">
       {editing ? (
         <form onSubmit={save} className="flex flex-wrap gap-2">
-          <input value={name} onChange={(event) => setName(event.target.value)} maxLength={MAX_CATEGORY_NAME} autoFocus aria-label={`New name for ${category.name}`} className="h-10 min-w-0 flex-1 rounded-md border border-line-strong bg-field px-3 text-sm text-bright" />
-          <button disabled={busy} className={SMALL_BUTTON}>{busy ? 'Saving...' : 'Save'}</button>
-          <button type="button" disabled={busy} onClick={() => { setEditing(false); setError(''); }} className={SMALL_BUTTON}>Cancel</button>
+          <input value={name} onChange={(event) => setName(event.target.value)} maxLength={MAX_CATEGORY_NAME} autoFocus aria-label={`New name for ${category.name}`} className={`${FIELD} flex-1`} />
+          <button type="button" disabled={busy} onClick={() => { setEditing(false); setError(''); }} className={SECONDARY_BUTTON}>Cancel</button>
+          <button disabled={busy} className={PRIMARY_BUTTON}>{busy ? 'Saving...' : 'Save'}</button>
         </form>
       ) : (
         <div className="flex items-center justify-between gap-3">
@@ -47,8 +47,8 @@ function CategoryRow({ category }: { category: Category }) {
           </span>
           {editable && (
             <span className="flex shrink-0 gap-2">
-              {!category.is_default && <button type="button" disabled={busy} aria-label={`Rename ${category.name}`} onClick={() => { setName(category.name); setEditing(true); }} className={SMALL_BUTTON}>Rename</button>}
-              <button type="button" disabled={busy} aria-label={`${category.hidden ? 'Show' : 'Hide'} ${category.name}`} onClick={() => void run(() => setHidden(category.id, !category.hidden))} className={SMALL_BUTTON}>{category.hidden ? 'Show' : 'Hide'}</button>
+              {!category.is_default && <button type="button" disabled={busy} aria-label={`Rename ${category.name}`} onClick={() => { setName(category.name); setEditing(true); }} className={SECONDARY_BUTTON}>Rename</button>}
+              <button type="button" disabled={busy} aria-label={`${category.hidden ? 'Show' : 'Hide'} ${category.name}`} onClick={() => void run(() => setHidden(category.id, !category.hidden))} className={SECONDARY_BUTTON}>{category.hidden ? 'Show' : 'Hide'}</button>
             </span>
           )}
         </div>
@@ -77,7 +77,7 @@ export default function CategorySettings() {
     return (
       <div>
         <p className="text-sm text-muted">Your categories could not be loaded. You can still use the default ones.</p>
-        <button type="button" onClick={reload} className={`mt-4 ${SMALL_BUTTON}`}>Try again</button>
+        <button type="button" onClick={reload} className={`mt-4 ${SECONDARY_BUTTON}`}>Try again</button>
       </div>
     );
   }

@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { FEEDBACK_EMAIL, FEEDBACK_KINDS, feedbackText, type FeedbackKind } from '../../utils/feedback';
+import { PRIMARY_BUTTON, SECONDARY_BUTTON } from '../../utils/styles';
 
 const FIELD = 'mt-2 w-full rounded-md border border-line-strong bg-field p-3 text-sm normal-case tracking-normal text-bright';
 const LABEL = 'text-[13px] text-muted';
-const BUTTON = 'min-h-11 rounded-md px-4 py-3 text-sm font-bold';
 
 /** Prepares a report and hands it to an app the tester chooses. */
 export default function FeedbackForm() {
@@ -64,12 +64,12 @@ export default function FeedbackForm() {
       {error && <div role="alert" className="text-xs text-danger">{error}</div>}
       <div role="status" className="text-xs text-accent">{status}</div>
       <div className="flex flex-wrap gap-3">
-        {canShare && <button type="button" onClick={() => void share()} className={`${BUTTON} bg-accent text-on-accent`}>Share feedback</button>}
-        <button type="button" onClick={() => void copy()} className={`${BUTTON} ${canShare ? 'border border-line-strong text-ink' : 'bg-accent text-on-accent'}`}>Copy feedback</button>
+        {canShare && <button type="button" onClick={() => void share()} className={PRIMARY_BUTTON}>Share feedback</button>}
+        <button type="button" onClick={() => void copy()} className={canShare ? SECONDARY_BUTTON : PRIMARY_BUTTON}>Copy feedback</button>
         {FEEDBACK_EMAIL && (
           <a
             href={`mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent('Trakoria feedback')}&body=${encodeURIComponent(report)}`}
-            onClick={(event) => { if (!ready()) event.preventDefault(); }} className={`${BUTTON} border border-line-strong text-ink`}
+            onClick={(event) => { if (!ready()) event.preventDefault(); }} className={SECONDARY_BUTTON}
           >
             Email feedback
           </a>

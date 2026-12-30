@@ -5,10 +5,10 @@ import {
   type SupportCategory, type SupportErrors, type SupportRequest,
 } from '../../utils/support';
 import { APP_BUILD } from '../../utils/feedback';
+import { PRIMARY_BUTTON, SECONDARY_BUTTON } from '../../utils/styles';
 
 const FIELD = 'mt-2 w-full rounded-md border border-line-strong bg-field p-3 text-sm normal-case tracking-normal text-bright';
 const LABEL = 'text-[13px] text-muted';
-const PLAIN_BUTTON = 'min-h-11 rounded-md border border-line-strong px-4 py-3 text-sm font-bold text-ink';
 const EMPTY: SupportRequest = { category: 'Bug Report', subject: '', description: '', email: '' };
 
 const FAILURES: Record<Exclude<SupportOutcome, 'accepted'>, string> = {
@@ -72,7 +72,7 @@ export default function SupportForm({ accountEmail }: { accountEmail?: string })
       <div>
         <p role="status" className="text-sm text-accent">Your request was sent to Trakoria support.</p>
         <p className="mt-2 text-xs text-muted">We reply only if you gave a contact email.</p>
-        <button type="button" onClick={() => setOutcome(null)} className={`mt-4 ${PLAIN_BUTTON}`}>Send another</button>
+        <button type="button" onClick={() => setOutcome(null)} className={`mt-4 ${SECONDARY_BUTTON}`}>Send another</button>
       </div>
     );
   }
@@ -120,14 +120,14 @@ export default function SupportForm({ accountEmail }: { accountEmail?: string })
           {outcome === 'offline' ? "You're offline. Your words are still here; send them when you're connected." : FAILURES[outcome]}
           {(outcome === 'rejected' || outcome === 'limited' || outcome === 'unconfirmed') && (
             <span className="mt-3 flex flex-wrap items-center gap-3">
-              <a href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`Trakoria support: ${request.subject.trim()}`)}&body=${encodeURIComponent(supportText(request))}`} className={PLAIN_BUTTON}>Email support</a>
-              <button type="button" onClick={() => void copy()} className={PLAIN_BUTTON}>Copy my request</button>
+              <a href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`Trakoria support: ${request.subject.trim()}`)}&body=${encodeURIComponent(supportText(request))}`} className={SECONDARY_BUTTON}>Email support</a>
+              <button type="button" onClick={() => void copy()} className={SECONDARY_BUTTON}>Copy my request</button>
               <span role="status" className="text-muted">{copied}</span>
             </span>
           )}
         </div>
       )}
-      <button type="submit" disabled={busy} className="min-h-11 rounded-md bg-accent px-4 py-3 text-sm font-bold text-on-accent disabled:opacity-60">
+      <button type="submit" disabled={busy} className={PRIMARY_BUTTON}>
         {busy ? 'Sending...' : 'Send request'}
       </button>
     </form>

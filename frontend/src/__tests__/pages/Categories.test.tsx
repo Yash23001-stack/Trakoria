@@ -104,7 +104,7 @@ it('editing an entry or budget keeps its hidden category', async () => {
   await go('Budgets');
   expect(screen.getByRole('button', { name: 'Budget category' })).toHaveTextContent('food');
   await user.click(screen.getByRole('button', { name: /^edit$/i }));
-  await user.click(screen.getByRole('button', { name: /update budget/i }));
+  await user.click(screen.getByRole('button', { name: /save changes/i }));
   await waitFor(() => expect(save).toHaveBeenCalledWith('b1', expect.objectContaining({ category: 'drink' })));
 });
 
