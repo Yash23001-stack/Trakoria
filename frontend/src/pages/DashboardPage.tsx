@@ -201,11 +201,13 @@ function Sidebar({
 
 function TopBar({
   screen,
+  showMonth,
   selectedMonth,
   onMonthChange,
   onAdd,
 }: {
   screen: Screen;
+  showMonth: boolean;
   selectedMonth: string;
   onMonthChange: (value: string) => void;
   onAdd: () => void;
@@ -217,7 +219,7 @@ function TopBar({
         <p className="mt-1 text-xs text-muted">{new Date().toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short' })}</p>
       </div>
       <div className="flex items-center gap-2">
-        <div className="field-box flex h-11 items-center rounded-md border border-line-strong bg-panel">
+        {showMonth && <div className="field-box flex h-11 items-center rounded-md border border-line-strong bg-panel">
         <button type="button" onClick={() => onMonthChange(shiftMonthKey(selectedMonth, -1))} aria-label="Previous month" className="h-full px-3 text-lg text-muted hover:text-bright">‹</button>
         <select
           value={selectedMonth}
@@ -230,7 +232,7 @@ function TopBar({
           ))}
         </select>
         <button type="button" onClick={() => onMonthChange(shiftMonthKey(selectedMonth, 1))} aria-label="Next month" className="h-full px-3 text-lg text-muted hover:text-bright">›</button>
-        </div>
+        </div>}
         <button
           type="button"
           onClick={onAdd}
@@ -652,7 +654,9 @@ function TransactionsScreen({
   const [type, setType] = useState<'all' | TransactionType>('all');
   const [category, setCategory] = useState('all');
   const [dateFilter, setDateFilter] = useState<DateFilter>('month');
-  const [selectedDay, setSelectedDay] = useState('');
+  const [chosenDay, setSelectedDay] = useState('');
+  // Applies in its own month only: elsewhere it would hide every entry, with no day marked in the calendar.
+  const selectedDay = chosenDay.startsWith(selectedMonth) ? chosenDay : '';
   /** The entry whose Edit and Delete are showing. */
   const [openId, setOpenId] = useState<string | null>(null);
   const [editing, setEditing] = useState<Transaction | null>(null);
@@ -941,7 +945,7 @@ function StatePanel({ title, subtitle, action, onAction }: { title: string; subt
   );
 }
 
-function DataScreen({ accountEmail, identityVerified, onExport }: { accountEmail?: string; identityVerified: boolean; onExport?: (kind: ExportKind) => Promise<Blob> }) {
+function DataScreen({ accountEmail, selectedMonth, identityVerified, onExport }: { accountEmail?: string; selectedMonth: string; identityVerified: boolean; onExport?: (kind: ExportKind) => Promise<Blob> }) {
   // Exports come from the server and contain every transaction (BUG-009);
   // the dashboard itself only holds the viewed month.
   const [busy, setBusy] = useState<ExportKind | null>(null);
@@ -963,11 +967,11 @@ function DataScreen({ accountEmail, identityVerified, onExport }: { accountEmail
   return (
     <section className="rounded-xl border border-line bg-panel p-6">
       <h2 className="text-sm font-semibold text-muted">Data operations</h2>
-      <p className="mt-3 text-sm text-muted">Exports include every transaction in {accountEmail || 'this account'}, not only the month on screen. Keep them somewhere safe: they cannot be loaded back into Trakoria yet.</p>
+      <p className="mt-3 text-sm text-muted">Exports include every transaction in {accountEmail || 'this account'}, from every month. Keep them somewhere safe: they cannot be loaded back into Trakoria yet.</p>
       {exportError && <div role="alert" className="mt-3 text-xs text-danger">{exportError}</div>}
       <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <button disabled={disabled} onClick={() => void runExport('csv')} className="rounded-md border border-line-strong p-4 text-left disabled:opacity-40"><span className="block text-sm font-bold text-bright">{busy === 'csv' ? 'Exporting...' : 'CSV'}</span><span className="text-xs text-muted">All transactions, spreadsheet-friendly</span></button>
-        <button disabled={disabled} onClick={() => void runExport('json')} className="rounded-md border border-line-strong p-4 text-left disabled:opacity-40"><span className="block text-sm font-bold text-bright">{busy === 'json' ? 'Exporting...' : 'JSON'}</span><span className="text-xs text-muted">All transactions and budgets</span></button>
+        <button disabled={disabled} onClick={() => void runExport('json')} className="rounded-md border border-line-strong p-4 text-left disabled:opacity-40"><span className="block text-sm font-bold text-bright">{busy === 'json' ? 'Exporting...' : 'JSON'}</span><span className="text-xs text-muted">All transactions and budgets, with budget figures for {monthLabel(selectedMonth)}</span></button>
         <div className="rounded-md border border-line-strong p-4"><span className="block text-sm font-bold text-bright">Status</span><span className="text-xs text-muted">{identityVerified ? 'Signed in and ready to export' : 'Account access unavailable'}</span></div>
       </div>
     </section>
@@ -1038,8 +1042,10 @@ export default function DashboardPage({
   const budgets = config.budgetItems || [];
   const monthTxns = useMemo(() => txns.filter((txn) => isSameMonth(txn.date, selectedMonth)), [selectedMonth, txns]);
 
-  // Never present missing data as zeros. Data, Settings and Help do not show the month.
-  const waitingForMonth = !dataReady && !['data', 'settings', 'help'].includes(screen);
+  // Data, Settings and Help do not show the month, so they neither offer it nor wait for it.
+  const showsMonth = !['data', 'settings', 'help'].includes(screen);
+  // Never present missing data as zeros.
+  const waitingForMonth = !dataReady && showsMonth;
 
   const addTransaction = async (transaction: TransactionInput) => {
     const result = await onAddTransaction(transaction);
@@ -1054,7 +1060,7 @@ export default function DashboardPage({
         <Sidebar preview={preview} newRelease={newRelease} active={screen} email={accountEmail} onNavigate={navigate} onOpenSettings={openSettings} onLogout={onLogout} />
         <main className="min-w-0 flex-1 px-4 pb-28 pt-5 md:px-8 lg:pb-10">
           {preview && <PreviewBanner screen={screen} />}
-          <TopBar screen={screen} selectedMonth={selectedMonth} onMonthChange={setSelectedMonth} onAdd={() => setAddOpen(true)} />
+          <TopBar screen={screen} showMonth={showsMonth} selectedMonth={selectedMonth} onMonthChange={setSelectedMonth} onAdd={() => setAddOpen(true)} />
           <SyncNotice error={financialError} reconnecting={reconnecting} showingData={dataReady} onRetry={() => void onRetryLoad()} />
           <EntryFailureNotice message={entryFailure} onDismiss={() => setEntryFailure(null)} />
           <div className="mt-5">
@@ -1088,7 +1094,7 @@ export default function DashboardPage({
               />
             )}
             {screen === 'insights' && <InsightsScreen txns={monthTxns} budgets={budgets} selectedMonth={selectedMonth} loadMonth={loadMonth} onOpen={navigate} />}
-            {screen === 'data' && <DataScreen accountEmail={accountEmail} identityVerified={identityVerified} onExport={onExport} />}
+            {screen === 'data' && <DataScreen accountEmail={accountEmail} selectedMonth={selectedMonth} identityVerified={identityVerified} onExport={onExport} />}
             {screen === 'help' && <HelpScreen preview={preview} newRelease={newRelease} accountEmail={accountEmail} topic={helpTopic} onOpen={openPage} onBack={overlay.back} onOpenData={() => navigate('data')} />}
             {screen === 'settings' && <MoreScreens preview={preview} newRelease={newRelease} onOpen={navigate} />}
             {screen === 'settings' && (

@@ -3514,3 +3514,13 @@ Requested by the owner. On `dev` over `eb22c33`, uncommitted. Frontend only; no 
 - **Same rules:** 80% used is still the limit for "at risk". Pace and coverage come from `budgetPace.ts`, so Insights and Budgets cannot disagree.
 - **Tests:** `InsightDetails.test.tsx` is new.
 - **Not run:** a real account, a real phone, a screen reader.
+
+## 2026-12-30 - Month selector only where it matters; stuck calendar day
+
+Requested by the owner. On `dev` over `6e056dd`, uncommitted, after v3.1.2 went live. No version number or release note yet. Frontend only; no dependency, API, database or calculation change.
+
+- **Month selector:** hidden on Data, Settings and Help & feedback. It stays on Overview, Transactions, Budgets and Insights. The chosen month is kept in `App.tsx`, so it is the same after visiting the other screens.
+- **Data:** exports always hold every month, so the selector suggested a filter that does not exist. The budget figures inside the JSON backup are for the chosen month, so its button now names that month.
+- **Calendar fix:** a day chosen in one month stayed active in the next one and hid every entry, with no day marked. It now applies in its own month only, and is back when that month is.
+- **Tests:** `MonthSelector.test.tsx` is new.
+- **Not run:** a real account, a real phone, a screen reader.
