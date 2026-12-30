@@ -1,12 +1,13 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import CategoryBars from '../../components/insights/CategoryBars';
 import DailySpending from '../../components/insights/DailySpending';
+import InsightDetails, { type Detail } from '../../components/insights/InsightDetails';
 import { Card, MetricCard } from '../../components/ui/Card';
 import { usePreviousMonth, type LoadMonth } from '../../hooks/usePreviousMonth';
 import type { Budget, Transaction } from '../../types/transaction';
 import { monthName, shiftMonthKey, todayISO } from '../../utils/date';
-import { monthInsights, monthNotes, previousComparison, type Note } from '../../utils/insights';
-import { ratio, toPaise } from '../../utils/money';
+import { budgetsAtRisk, monthInsights, monthNotes, previousComparison, type Note } from '../../utils/insights';
+import { toPaise } from '../../utils/money';
 import { useMoney } from '../../utils/moneyFormat';
 
 const NOTE_MARKS: Record<Note['tone'], { mark: string; color: string; label: string }> = {
@@ -16,11 +17,19 @@ const NOTE_MARKS: Record<Note['tone'], { mark: string; color: string; label: str
   info: { mark: 'i', color: 'border-line-strong text-muted', label: 'Note' },
 };
 
-export default function InsightsScreen({ txns, budgets, selectedMonth, loadMonth }: {
+export default function InsightsScreen({ txns, budgets, selectedMonth, loadMonth, onOpen }: {
   txns: Transaction[]; budgets: Budget[]; selectedMonth: string; loadMonth?: LoadMonth;
+  onOpen?: (screen: 'transactions' | 'budgets') => void;
 }) {
   const money = useMoney();
   const today = todayISO();
+  const [detail, setDetail] = useState<Detail | null>(null);
+  // Scroll only when the details open below the edge of a small screen, so the cards stay in view.
+  useEffect(() => {
+    const panel = detail && document.getElementById('insight-details');
+    if (panel && panel.getBoundingClientRect().top > window.innerHeight - 200) panel.scrollIntoView();
+  }, [detail]);
+  const card = (id: Detail) => ({ open: detail === id, controls: 'insight-details', onToggle: () => setDetail(detail === id ? null : id) });
   const month = useMemo(() => monthInsights(txns, selectedMonth, today), [selectedMonth, today, txns]);
   const previousMonth = shiftMonthKey(selectedMonth, -1);
   const previous = usePreviousMonth(previousMonth, loadMonth);
@@ -44,7 +53,7 @@ export default function InsightsScreen({ txns, budgets, selectedMonth, loadMonth
         : difference === 0 ? `Same as ${comparison.label}`
           : `${money(Math.abs(difference))} ${difference > 0 ? 'more' : 'less'} than ${comparison.label}`;
   const active = budgets.filter((budget) => budget.active !== false);
-  const atRisk = active.filter((budget) => ratio(toPaise(budget.spent), toPaise(budget.amount)) >= 0.8).length;
+  const atRisk = budgetsAtRisk(active).length;
   const notes = monthNotes(month, budgets, comparison, selectedMonth, money);
 
   const noticed = notes.length > 0 && (
@@ -63,14 +72,15 @@ export default function InsightsScreen({ txns, budgets, selectedMonth, loadMonth
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <MetricCard label="Spent" value={money(month.spent)} note={compared} />
-        <MetricCard label="Average per day" value={month.daysCounted > 0 ? money(month.averagePerDay) : '-'} note={month.daysCounted > 0 ? `Over ${month.daysCounted} days` : 'This month has not started'} />
+        <MetricCard {...card('spent')} label="Spent" value={money(month.spent)} note={compared} />
+        <MetricCard {...card('average')} label="Average per day" value={month.daysCounted > 0 ? money(month.averagePerDay) : '-'} note={month.daysCounted > 0 ? `Over ${month.daysCounted} ${month.daysCounted === 1 ? 'day' : 'days'}` : 'This month has not started'} />
         <MetricCard
-          label={month.kept < 0 ? 'Overspent' : 'Kept'} value={money(Math.abs(month.kept))} tone={month.kept < 0 ? 'bad' : 'good'}
+          {...card('kept')} label={month.kept < 0 ? 'Overspent' : 'Kept'} value={money(Math.abs(month.kept))} tone={month.kept < 0 ? 'bad' : 'good'}
           note={month.earned > 0 ? `${money(month.earned)} income` : 'No income entered'}
         />
-        <MetricCard label="Budgets at risk" value={active.length > 0 ? `${atRisk} of ${active.length}` : '-'} tone={atRisk > 0 ? 'bad' : 'muted'} note={active.length > 0 ? '80% or more used' : 'No active budgets'} />
+        <MetricCard {...card('risk')} label="Budgets at risk" value={active.length > 0 ? `${atRisk} of ${active.length}` : '-'} tone={atRisk > 0 ? 'bad' : 'muted'} note={active.length > 0 ? '80% or more used' : 'No active budgets'} />
       </div>
+      {detail && <InsightDetails detail={detail} month={month} txns={txns.filter((txn) => txn.date.startsWith(selectedMonth))} budgets={budgets} comparison={comparison} compared={compared} selectedMonth={selectedMonth} onOpen={onOpen} />}
 
       {month.highestDay ? (
         <div className="grid items-start gap-4 xl:grid-cols-2">

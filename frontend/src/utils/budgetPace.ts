@@ -80,7 +80,8 @@ export function budgetElapsed(budget: Budget, today: string): Elapsed | null {
   return elapsedIn([window], unit, today);
 }
 
-function covers(budget: Budget, txn: Transaction): boolean {
+/** Whether the expense counts towards the budget. */
+export function coveredBy(budget: Budget, txn: Transaction): boolean {
   const start = budget.period_start?.slice(0, 10);
   const end = budget.period_end?.slice(0, 10);
   const date = txn.date.slice(0, 10);
@@ -97,12 +98,12 @@ function laterSpend(budget: Budget, txns: Transaction[], today: string): Paise |
   if (budget.spent_after_today != null) return toPaise(budget.spent_after_today);
   const oneMonth = budget.period_start?.slice(0, 7) === budget.period_end?.slice(0, 7);
   if (budget.period !== 'monthly' && !(budget.period === 'weekly' && oneMonth)) return null;
-  return sumPaise(txns.filter((txn) => txn.date.slice(0, 10) > today && covers(budget, txn)).map((txn) => txn.amount));
+  return sumPaise(txns.filter((txn) => txn.date.slice(0, 10) > today && coveredBy(budget, txn)).map((txn) => txn.amount));
 }
 
 /** Expenses that none of these budgets covers. */
 export function outsideSpend(budgets: Budget[], txns: Transaction[]): Paise {
-  return sumPaise(txns.filter((txn) => txn.type.toLowerCase() === 'expense' && !budgets.some((budget) => covers(budget, txn))).map((txn) => txn.amount));
+  return sumPaise(txns.filter((txn) => txn.type.toLowerCase() === 'expense' && !budgets.some((budget) => coveredBy(budget, txn))).map((txn) => txn.amount));
 }
 
 export function paceOf(spent: Paise, total: Paise, elapsed: Elapsed, later: Paise = 0): Pace {
@@ -134,7 +135,7 @@ export function monthlyPace(budgets: Budget[], txns: Transaction[], monthKey: st
   const groups = [...byCategory.values()].map((items) => {
     const windows = joined(items.map(({ period_start: start, period_end: end }) => (
       start?.startsWith(monthKey) && end ? { start: start.slice(0, 10), end: end.slice(0, 10) } : month)));
-    const covered = items.length > 1 ? txns.filter((txn) => items.some((budget) => covers(budget, txn))) : [];
+    const covered = items.length > 1 ? txns.filter((txn) => items.some((budget) => coveredBy(budget, txn))) : [];
     const spent = items.length > 1 ? sumPaise(covered.map((txn) => txn.amount)) : toPaise(items[0].spent);
     const later = items.length > 1 ? sumPaise(covered.filter((txn) => txn.date.slice(0, 10) > today).map((txn) => txn.amount)) : laterSpend(items[0], txns, today) ?? 0;
     return { windows, spent, later, elapsed: elapsedIn(windows, 'month', today, true) };

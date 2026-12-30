@@ -1087,7 +1087,7 @@ export default function DashboardPage({
                 onDeleteBudget={onDeleteBudget}
               />
             )}
-            {screen === 'insights' && <InsightsScreen txns={monthTxns} budgets={budgets} selectedMonth={selectedMonth} loadMonth={loadMonth} />}
+            {screen === 'insights' && <InsightsScreen txns={monthTxns} budgets={budgets} selectedMonth={selectedMonth} loadMonth={loadMonth} onOpen={navigate} />}
             {screen === 'data' && <DataScreen accountEmail={accountEmail} identityVerified={identityVerified} onExport={onExport} />}
             {screen === 'help' && <HelpScreen preview={preview} newRelease={newRelease} accountEmail={accountEmail} topic={helpTopic} onOpen={openPage} onBack={overlay.back} onOpenData={() => navigate('data')} />}
             {screen === 'settings' && <MoreScreens preview={preview} newRelease={newRelease} onOpen={navigate} />}

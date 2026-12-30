@@ -3504,3 +3504,13 @@ Requested by the owner. On `dev` over `8f2621f`, uncommitted, together with the 
 - **Release numbers:** older releases had none. By their size: 19 Dec is 2.0.0, 20 Dec is 2.0.1, 25 Dec is 3.0.0 and 28 Dec is 3.1.0. A test wants a number on every release, in falling order. Documents of v3.1.1 keep their name: they are records of that release.
 - **Tests:** `consistentButtons.test.ts` is new and fails when a screen writes its own filled button.
 - **Not run:** a real account, a real phone, a screen reader.
+
+## 2026-12-30 - Details behind the Insights figures; release date (v3.1.2)
+
+Requested by the owner. On `dev` over `eb22c33`, uncommitted. Frontend only; no dependency, API or database change.
+
+- **Release date:** v3.1.2 is dated 30 December 2026, the owner's release day.
+- **Insights:** the four figures are buttons. One at a time opens its details under the row (`InsightDetails.tsx`): what was spent and what changed since last month; the sum behind the average, with the days that raise it; income against spending; and every budget at risk with its pace, the reason and its largest expenses. Budgets that are not at risk are named too.
+- **Same rules:** 80% used is still the limit for "at risk". Pace and coverage come from `budgetPace.ts`, so Insights and Budgets cannot disagree.
+- **Tests:** `InsightDetails.test.tsx` is new.
+- **Not run:** a real account, a real phone, a screen reader.
