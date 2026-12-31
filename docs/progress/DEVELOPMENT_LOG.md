@@ -3535,3 +3535,12 @@ Requested by the owner. On `dev` over `b0b6593`, uncommitted. No version number 
 - **Edit and Delete:** the same size, inside the open entry; half the width each on phones. Budgets use the same row (`ITEM_ACTIONS` in `utils/styles.ts`).
 - **Tests:** added to `MonthSelector.test.tsx`; two colour pairs added to the contrast test.
 - **Not run:** a real account, a real phone, a screen reader.
+
+## 2026-12-31 - API trial on Vercel prepared (BUG-030)
+
+Requested by the owner after the live API answered `429` again and nobody could sign in. On `dev` over `110f8cc`, uncommitted. **Nothing deployed**; the live site still uses Render.
+
+- **Seen today:** `trakoria-api` gave `429` with `cf-mitigated: challenge` to every request, also from a browser on the live site. `trakoria-api-2`, same commit, woke in about 30 seconds and answered with the right CORS header. Later both answered. Not a code or CORS fault.
+- **Added:** `backend/index.py`, `backend/vercel.json`, and the Vercel commit id in `/healthz`. The API is unchanged.
+- **Checked:** a clean Python 3.12 copy gave the same answer as the current API in 373 of 373 comparisons with invented data. 498 backend tests pass on 3.11 and 3.12.
+- **Not run:** Vercel's own build, wake-up time, a real account. Steps, pass marks and the way back: `docs/VERCEL_API_TRIAL.md`.

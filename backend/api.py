@@ -35,8 +35,8 @@ def api_docs_urls(environ=os.environ) -> dict:
 
 
 def deployed_revision(environ=os.environ) -> str | None:
-    """Short commit id of the running deploy (Render sets RENDER_GIT_COMMIT)."""
-    commit = str(environ.get("RENDER_GIT_COMMIT", "")).strip().lower()
+    """Short commit id of the running deploy (set by Render or Vercel)."""
+    commit = str(environ.get("RENDER_GIT_COMMIT") or environ.get("VERCEL_GIT_COMMIT_SHA") or "").strip().lower()
     if len(commit) >= 7 and len(commit) <= 40 and all(c in "0123456789abcdef" for c in commit):
         return commit[:7]
     return None
