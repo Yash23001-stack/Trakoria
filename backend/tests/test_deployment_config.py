@@ -61,7 +61,8 @@ def test_api_docs_switch(value, expected):
 ])
 def test_deployed_revision(commit, expected):
     from backend.api import deployed_revision
-    assert deployed_revision({} if commit is None else {"RENDER_GIT_COMMIT": commit}) == expected
+    for name in ("RENDER_GIT_COMMIT", "VERCEL_GIT_COMMIT_SHA"):
+        assert deployed_revision({} if commit is None else {name: commit}) == expected
 
 
 def test_health_reports_revision_when_deployed(client, monkeypatch):
