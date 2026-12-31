@@ -3558,4 +3558,4 @@ The owner chose Vercel after reading the privacy finding in `docs/VERCEL_API_TRI
 
 - v3.1.3 is live (`main` `79cc44a`). The owner confirmed that AI training is off in Vercel and changed `VITE_API_BASE_URL`; the live site has used `https://trakoria.vercel.app` since 10:13 UTC at the latest.
 - Before the switch, five visits after 21 quiet minutes each answered in 0.8 to 2.2 s without an error.
-- Render stays as the way back for two weeks. A signed-in check by the owner follows.
+- Render stays as the way back for two weeks. The owner signed in on the live site and added, edited and deleted one entry: all worked (reported by the owner). A real phone was not reported.

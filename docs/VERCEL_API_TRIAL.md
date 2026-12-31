@@ -36,7 +36,7 @@ The API itself is unchanged.
 | Backend tests on Python 3.11 and 3.12 | PASS: 498 each; 49 skipped, they need a database |
 | On Vercel: build, health, CORS for the live and a foreign site, access without sign-in, forged token | PASS |
 | On Vercel: five visits, each after 21 quiet minutes | PASS: all answered, 0.8 to 2.2 s, no 429 or 5xx |
-| Real accounts | NOT RUN |
+| Owner's account on the live site: sign in, add, edit and delete one entry | PASS (reported by the owner, 2026-12-31) |
 
 ## Step 1: put it on `main`
 
