@@ -1,6 +1,6 @@
 # API trial on Vercel (BUG-030)
 
-Written 2026-12-31 on `dev` over `110f8cc`. Deployed by the owner the same day at `https://trakoria.vercel.app` (`385ea96`). **The live site still uses Render. Owner's decision, 2026-12-31: use Vercel, knowing the finding below.**
+Written 2026-12-31 on `dev` over `110f8cc`. Deployed by the owner the same day at `https://trakoria.vercel.app` (`385ea96`). **The live site uses Vercel since 2026-12-31, 10:13 UTC (v3.1.3). Owner's decision, 2026-12-31: use Vercel, knowing the finding below.**
 
 Why: Render's free server sleeps after 15 minutes, and its edge sometimes answers `429` instead of waking it. Nobody can sign in then.
 
@@ -35,7 +35,7 @@ The API itself is unchanged.
 | Permission check of the browser (CORS), allowed and foreign site | PASS: same answers |
 | Backend tests on Python 3.11 and 3.12 | PASS: 498 each; 49 skipped, they need a database |
 | On Vercel: build, health, CORS for the live and a foreign site, access without sign-in, forged token | PASS |
-| On Vercel: wake-up after quiet time | Running |
+| On Vercel: five visits, each after 21 quiet minutes | PASS: all answered, 0.8 to 2.2 s, no 429 or 5xx |
 | Real accounts | NOT RUN |
 
 ## Step 1: put it on `main`

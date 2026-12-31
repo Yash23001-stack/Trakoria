@@ -3553,3 +3553,9 @@ The owner chose Vercel after reading the privacy finding in `docs/VERCEL_API_TRI
 - **Policies:** Vercel is named as server and Render as backup. The Privacy Policy says that Vercel's data processing terms do not cover the free plan, that Vercel may use content to improve its services, and that AI training is switched off. The last point needs the owner's setting before the release.
 - **Version 3.1.3:** also describes the calendar, month list and buttons that went live without notes. It announces the new provider, as the policy promises.
 - **Not run:** a real account through Vercel, a real phone, legal review.
+
+### Switched to Vercel, 2026-12-31
+
+- v3.1.3 is live (`main` `79cc44a`). The owner confirmed that AI training is off in Vercel and changed `VITE_API_BASE_URL`; the live site has used `https://trakoria.vercel.app` since 10:13 UTC at the latest.
+- Before the switch, five visits after 21 quiet minutes each answered in 0.8 to 2.2 s without an error.
+- Render stays as the way back for two weeks. A signed-in check by the owner follows.
