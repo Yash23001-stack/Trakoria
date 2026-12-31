@@ -1,5 +1,19 @@
 [
   {
+    "version": "3.1.3",
+    "date": "2026-12-31",
+    "new": [
+      "Our server is moving to Vercel, a new company that your entries pass through. This is meant to make opening Trakoria faster and more reliable. Vercel's free plan has weaker data terms: please read \"Who handles data for us\" in the Privacy Policy.",
+      "The calendar in Transactions shows lighter and heavier spending days, marks income, and sums up the month or the day you choose."
+    ],
+    "improved": [
+      "Choose any month from a clear list by year.",
+      "The month appears only on screens that use it.",
+      "Edit and Delete are the same size and stay inside the entry you opened."
+    ],
+    "fixed": ["A day chosen in the calendar no longer hides the entries of another month."]
+  },
+  {
     "version": "3.1.2",
     "date": "2026-12-30",
     "new": [

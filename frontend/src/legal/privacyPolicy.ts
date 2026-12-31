@@ -12,6 +12,7 @@ export const privacyPolicy: LegalDocument = {
   highlights: [
     { title: 'Never sold, no ads', text: 'We store what you enter so that you can track your money. We do not sell it, show ads or use tracking tools.' },
     { title: 'Stored outside India', text: 'Your data is stored in Australia and passes through other countries.' },
+    { title: 'A server with weaker terms', text: 'Your entries pass through Vercel on a free plan. Its data protection agreement does not cover that plan. See "Who handles data for us".' },
     { title: 'Who can see it', text: 'Other users cannot see your entries. The operator manages the database and could technically read them.' },
     { title: 'You stay in charge', text: `Export your data in the app. To see, correct or delete it, email ${SUPPORT_EMAIL}.` },
   ],
@@ -34,7 +35,7 @@ export const privacyPolicy: LegalDocument = {
       'To store your entries and work out totals, budgets and insights.',
       'To keep the service running, find faults and prevent misuse.',
       'To answer your requests.',
-    ] }, 'We do not use your entries for advertising, profiling for others or training AI models.'] },
+    ] }, 'We do not use your entries for advertising, profiling for others or training AI models. Vercel, which runs our server, has its own terms; see "Who handles data for us".'] },
     { title: 'What stays on your device', body: [{ list: [
       'Your sign-in session, until you log out.',
       'Your choice of light or dark, your currency and number format, whether you hid the first steps, and the last version whose changes you were shown.',

@@ -10,7 +10,7 @@ function Fact({ title, children }: { title: string; children: ReactNode }) {
 export default function PrivacyFacts() {
   return (
     <ul className="flex flex-col divide-y divide-line leading-6">
-      <Fact title="Where your entries are">Your entries are stored online in a database run by Supabase, not on your phone. Render and Cloudflare run the app.</Fact>
+      <Fact title="Where your entries are">Your entries are stored online in a database run by Supabase, not on your phone. Vercel and Cloudflare run the app, with Render as a backup.</Fact>
       <Fact title="Who can see them">Other users cannot see your entries. The operator, {OPERATOR}, manages the database and could technically read it. Entries are not end-to-end encrypted.</Fact>
       <Fact title="No bank link, no ads">Trakoria never connects to your bank, and shows no ads or tracking.</Fact>
       <Fact title="When you contact support">

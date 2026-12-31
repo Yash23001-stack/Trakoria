@@ -10,7 +10,7 @@ The policy texts live in one place, `frontend/src/legal/`, and are shown at `/le
 Browser
   |-- page and files ------------> Cloudflare Pages
   |-- sign-in, session ----------> Supabase Auth (Sydney) <--> Google, if chosen
-  |-- user's token + entries ----> Render, FastAPI --> Supabase REST --> PostgreSQL + RLS (Sydney)
+  |-- user's token + entries ----> Vercel, FastAPI (Render as backup) --> Supabase REST --> PostgreSQL + RLS (Sydney)
   |-- support request -----------> Web3Forms --> Gmail inbox
 Owner's computer <-- manual database copies -- Supabase
 ```
@@ -19,7 +19,8 @@ Owner's computer <-- manual database copies -- Supabase
 |---|---|---|---|---|---|---|
 | Cloudflare Pages | IP, browser, pages requested; browser reports on failed connections | Traffic data | Worldwide; mainly US and EEA | No fixed period stated | Processor for traffic, controller for some data | Live headers (`Server`, `Nel`); its policy |
 | Supabase Auth and PostgreSQL | Email, password, Google profile, IP, browser, all entries | Yes | **AWS `ap-southeast-2`, Sydney** | Until deleted; service logs 1 day on Free | Processor | Code; migration 001; public address of the database host looked up in AWS's published ranges |
-| Render | Everything viewed or saved, token, IP | No entries; logs | Singapore (recorded by the owner, **not verified from outside**); US company | Logs 7 days on Hobby | Processor | Code; its documentation |
+| Vercel (from the switch on) | Everything viewed or saved, token, IP, browser | No entries; logs, traffic data | Singapore (`sin1`, seen in its answers); US company | Logs 1 hour on Hobby; other traffic data not stated | **Not a processor under its DPA:** that covers Pro and Enterprise only. General terms apply; AI training is on by default and must be switched off | Its [terms](https://vercel.com/legal/terms), [DPA](https://vercel.com/legal/dpa), [privacy notice](https://vercel.com/legal/privacy-notice), read 2026-12-31 |
+| Render (backup) | Everything viewed or saved, token, IP | No entries; logs | Singapore (recorded by the owner, **not verified from outside**); US company | Logs 7 days on Hobby | Processor | Code; its documentation |
 | Google sign-in | That the person signs in to Trakoria | Its own records | Worldwide | Set by Google | Independent service (our reading) | `signInWithGoogle` asks for no extra scopes; Supabase source: email, name, picture, id |
 | Web3Forms | Support request, app version, browser, system, IP | Yes | India; AWS, Hetzner, Cloudflare | 7 days (owner's setting) plus a few days; spam 30 days | Processor | Code; its policy of 18 December 2026 |
 | Gmail | Support request | Yes | Worldwide | Until deleted by hand | Independent service (our reading) | Owner confirmed delivery |

@@ -40,7 +40,7 @@ export const securityOverview: LegalDocument = {
       'An independent security review.',
     ] }] },
     { title: 'Who runs the systems', body: [
-      'Cloudflare delivers the website, Render runs the server, and Supabase runs sign-in and the database. The Privacy Policy lists what each one receives.',
+      'Cloudflare delivers the website, Vercel runs the server with Render as a backup, and Supabase runs sign-in and the database. The Privacy Policy lists what each one receives.',
       { links: [{ label: 'Privacy Policy', href: '/legal/privacy' }] },
     ] },
     { title: 'If something goes wrong', body: [

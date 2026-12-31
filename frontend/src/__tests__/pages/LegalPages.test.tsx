@@ -61,7 +61,7 @@ describe('policy pages', () => {
 describe('policy claims', () => {
   it('names a provider for every outside address the site may contact', () => {
     const hosts = [...headers.match(/connect-src ([^;]+)/)![1].matchAll(/(?:https|wss):\/\/([^\s]+)/g)].map(([, host]) => host);
-    const owners: Record<string, string> = { 'onrender.com': 'Render', 'supabase.co': 'Supabase', 'web3forms.com': 'Web3Forms' };
+    const owners: Record<string, string> = { 'vercel.app': 'Vercel', 'onrender.com': 'Render', 'supabase.co': 'Supabase', 'web3forms.com': 'Web3Forms' };
     expect(hosts.length).toBeGreaterThan(0);
     for (const host of hosts) {
       const owner = owners[host.split('.').slice(-2).join('.')];
@@ -74,6 +74,14 @@ describe('policy claims', () => {
     expect(everything).toMatch(/not end-to-end encrypted/i);
     expect(everything).toMatch(/could technically read/i);
     expect(everything.replace(/not end-to-end encrypted/gi, '')).not.toMatch(/end-to-end|zero.knowledge|bank.grade|military|100%|fully compliant|DPDP compliant|ISO 27001|SOC 2|Pvt|Private Limited|LLP|lawyer|legally reviewed|audited|registered company|guaranteed/i);
+  });
+
+  it('says openly what the free Vercel plan allows (docs/VERCEL_API_TRIAL.md)', () => {
+    const vercel = PROVIDERS.find(({ name }) => name.startsWith('Vercel'))!;
+    expect(vercel.role).toMatch(/cover only its paid plans, not the free plan we use/);
+    expect(vercel.role).toMatch(/improve its services/);
+    expect(vercel.role).toMatch(/switched off its option to use content for training AI models/);
+    expect(JSON.stringify(legalDocumentAt('/legal/privacy')!.highlights)).toMatch(/Vercel/);
   });
 
   it('repeats the retention set in Web3Forms', () => {
