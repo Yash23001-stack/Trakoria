@@ -3544,3 +3544,12 @@ Requested by the owner after the live API answered `429` again and nobody could 
 - **Added:** `backend/index.py`, `backend/vercel.json`, and the Vercel commit id in `/healthz`. The API is unchanged.
 - **Checked:** a clean Python 3.12 copy gave the same answer as the current API in 373 of 373 comparisons with invented data. 498 backend tests pass on 3.11 and 3.12.
 - **Not run:** Vercel's own build, wake-up time, a real account. Steps, pass marks and the way back: `docs/VERCEL_API_TRIAL.md`.
+
+## 2026-12-31 - v3.1.3: site prepared for the API on Vercel (BUG-030)
+
+The owner chose Vercel after reading the privacy finding in `docs/VERCEL_API_TRIAL.md`. On `dev` over `d35b087`, uncommitted. The live site still uses Render until `VITE_API_BASE_URL` changes.
+
+- **Security header:** `connect-src` allows `https://trakoria.vercel.app`. Both Render addresses stay, for the way back.
+- **Policies:** Vercel is named as server and Render as backup. The Privacy Policy says that Vercel's data processing terms do not cover the free plan, that Vercel may use content to improve its services, and that AI training is switched off. The last point needs the owner's setting before the release.
+- **Version 3.1.3:** also describes the calendar, month list and buttons that went live without notes. It announces the new provider, as the policy promises.
+- **Not run:** a real account through Vercel, a real phone, legal review.
